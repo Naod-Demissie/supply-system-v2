@@ -43,7 +43,7 @@ const TABS: SalesTab[] = [
   },
   {
     key: "reconciliation",
-    label: "End-of-Day Reconciliation",
+    label: "Cash Reconciliation",
     href: "/sales/reconciliation",
     icon: ClipboardCheck,
     permission: "sale:readOwn",

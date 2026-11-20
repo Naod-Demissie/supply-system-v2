@@ -271,6 +271,8 @@ model User {
   recordedDiscrepancies   DiscrepancyRecord[] @relation("DiscrepancyRecordedBy")
   dayCloses               DayClose[]         @relation("DayCloseUser")
   approvedDayCloses       DayClose[]         @relation("DayCloseApprovedBy")
+  salesReconciliations    SalesCashReconciliation[] @relation("ReconciliationSalesRep")
+  createdReconciliations  SalesCashReconciliation[] @relation("ReconciliationCreatedBy")
 
   @@index([role])
   @@index([isActive])
@@ -1541,6 +1543,26 @@ model DayClose {
 
   @@index([userId, date])
   @@index([status])
+}
+
+model SalesCashReconciliation {
+  id              String   @id @default(cuid())
+  salesRepId      String
+  createdById     String
+  warehouseId     String?
+  date            DateTime @db.Date
+  cashCollected   Decimal  @db.Decimal(14, 2)
+  bankTransfers   Json
+  creditCollected Decimal  @db.Decimal(14, 2)
+  totalSales      Decimal  @db.Decimal(14, 2)
+  createdAt       DateTime @default(now())
+
+  salesRep  User @relation("ReconciliationSalesRep", fields: [salesRepId], references: [id], onDelete: Restrict)
+  createdBy User @relation("ReconciliationCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([salesRepId, date])
+  @@index([createdById])
+  @@index([warehouseId, date])
 }
 
 // ==========================================

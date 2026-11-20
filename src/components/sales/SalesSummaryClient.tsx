@@ -4,16 +4,19 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
+  ArrowLeft,
   Banknote,
   CreditCard,
   FileText,
   Landmark,
   Layers,
+  Search,
   Users,
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { DateFilterDropdown } from "@/components/shared/DateFilterDropdown";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
 import { formatETB } from "@/lib/money";
@@ -34,6 +37,7 @@ export interface DaySaleItem {
   soldAtIso: string;
   soldById: string;
   soldByName: string;
+  soldByImage: string | null;
   customerId: string;
   customerName: string;
   customerPhone: string;
@@ -53,12 +57,21 @@ interface SalesSummaryClientProps {
   dailyRows: DailySummaryRow[];
   sales: DaySaleItem[];
   initialSelectedDate: string;
+  detailView: boolean;
+  bankAccounts: Array<{
+    id: string;
+    name: string;
+    bankName: string | null;
+    accountNumber: string | null;
+  }>;
 }
 
 export function SalesSummaryClient({
   dailyRows,
   sales,
   initialSelectedDate,
+  detailView,
+  bankAccounts,
 }: SalesSummaryClientProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -70,11 +83,8 @@ export function SalesSummaryClient({
   const filterDateTo = searchParams.get("dateTo") ?? "";
   const hasActiveFilter = Boolean(filterDate || filterDateFrom || filterDateTo);
 
-  const [selectedDate, setSelectedDate] = useState<string>(initialSelectedDate);
-
-  const activeDate = dailyRows.some((r) => r.date === selectedDate)
-    ? selectedDate
-    : dailyRows[0]?.date ?? "";
+  const [detailFilter, setDetailFilter] = useState("");
+  const activeDate = initialSelectedDate;
 
   const updateFilters = (updates: Record<string, string | null>) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -93,7 +103,6 @@ export function SalesSummaryClient({
     );
   };
 
-  // Filter sales for the clicked day
   const daySales = sales.filter((s) => s.date === activeDate);
   const cashSales = daySales.filter((s) => s.paymentMethod === "CASH");
   const bankSales = daySales.filter((s) => s.paymentMethod === "BANK_TRANSFER");
@@ -116,6 +125,16 @@ export function SalesSummaryClient({
       amount: number;
     }
   >();
+  for (const account of bankAccounts) {
+    bankMap.set(account.id, {
+      id: account.id,
+      bankName: account.bankName || account.name,
+      accountNumber: account.accountNumber || "—",
+      accountHolder: account.name,
+      count: 0,
+      amount: 0,
+    });
+  }
   for (const s of bankSales) {
     const key = s.bankAccountId ?? "unassigned";
     const existing = bankMap.get(key);
@@ -143,6 +162,7 @@ export function SalesSummaryClient({
     {
       id: string;
       name: string;
+      image: string | null;
       count: number;
       cash: number;
       bank: number;
@@ -156,6 +176,7 @@ export function SalesSummaryClient({
       rep = {
         id: s.soldById,
         name: s.soldByName,
+        image: s.soldByImage,
         count: 0,
         cash: 0,
         bank: 0,
@@ -173,29 +194,60 @@ export function SalesSummaryClient({
   const repOverview = Array.from(repMap.values()).sort((a, b) =>
     a.name.localeCompare(b.name)
   );
+  const normalizedFilter = detailFilter.trim().toLowerCase();
+  const matchesFilter = (...values: string[]) =>
+    !normalizedFilter || values.some((value) => value.toLowerCase().includes(normalizedFilter));
+  const filteredDaySales = daySales.filter((sale) =>
+    matchesFilter(
+      sale.number,
+      sale.soldByName,
+      sale.customerName,
+      sale.paymentMethod,
+      sale.bankName,
+      sale.accountNumber,
+      sale.reference
+    )
+  );
+  const filteredBankBreakdown = bankBreakdown.filter((account) =>
+    matchesFilter(account.bankName, account.accountNumber, account.accountHolder)
+  );
+  const filteredRepOverview = repOverview.filter((rep) => matchesFilter(rep.name));
+
+  const openDayDetails = (date: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("date", date);
+    params.set("view", "details");
+    startTransition(() => router.push(`${pathname}?${params.toString()}`));
+  };
+
+  const backParams = new URLSearchParams(searchParams.toString());
+  backParams.delete("date");
+  backParams.delete("view");
+  const backHref = backParams.size ? `${pathname}?${backParams.toString()}` : pathname;
 
   return (
     <div className="space-y-6">
-      {/* Date Filter Toolbar (matching Return & Issue pages) */}
-      <div className="flex flex-wrap items-center gap-2">
-        <DateFilterDropdown
-          date={filterDate}
-          dateFrom={filterDateFrom}
-          dateTo={filterDateTo}
-          onChange={updateFilters}
-        />
-        {hasActiveFilter && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={resetFilters}
-            disabled={isPending}
-          >
-            Clear filter
-          </Button>
-        )}
-      </div>
+      {!detailView && (
+        <div className="flex flex-wrap items-center gap-2">
+          <DateFilterDropdown
+            date={filterDate}
+            dateFrom={filterDateFrom}
+            dateTo={filterDateTo}
+            onChange={updateFilters}
+          />
+          {hasActiveFilter && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={resetFilters}
+              disabled={isPending}
+            >
+              Clear filter
+            </Button>
+          )}
+        </div>
+      )}
 
       {/* Daily Records Table */}
       <section className="bg-card overflow-hidden rounded-xl border">
@@ -218,24 +270,22 @@ export function SalesSummaryClient({
               </thead>
               <tbody className="divide-y">
                 {dailyRows.map((row) => {
-                  const isSelected = row.date === activeDate;
                   return (
                     <tr
                       key={row.date}
-                      onClick={() => setSelectedDate(row.date)}
-                      className={`cursor-pointer transition-colors ${
-                        isSelected
-                          ? "bg-primary/5 font-medium"
-                          : "hover:bg-muted/30"
-                      } ${isPending ? "opacity-70" : ""}`}
+                      className={`transition-colors hover:bg-muted/30 ${isPending ? "opacity-70" : ""}`}
                     >
                       <td className="px-4 py-3 font-mono font-semibold">
-                        <span className="text-primary">{row.date}</span>
-                        {isSelected && (
-                          <Badge variant="secondary" className="ml-2 text-[10px]">
-                            Selected
-                          </Badge>
-                        )}
+                        <Link
+                          href={`${pathname}?date=${row.date}&view=details`}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            openDayDetails(row.date);
+                          }}
+                          className="text-primary hover:underline"
+                        >
+                          {row.date}
+                        </Link>
                       </td>
                       <td className="px-4 py-3 text-center font-mono">
                         {row.invoiceCount}
@@ -261,14 +311,46 @@ export function SalesSummaryClient({
         )}
       </section>
 
-      {/* Selected Day 4-Tab Breakdown */}
-      {activeDate && (
+      {detailView && activeDate && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3 border-b pb-4">
+            <Button asChild size="sm" variant="outline" className="gap-2">
+              <Link href={backHref}>
+                <ArrowLeft className="size-4" />
+                Back
+              </Link>
+            </Button>
+            <div className="h-7 border-l" />
             <h2 className="text-base font-semibold">
-              Details for{" "}
-              <span className="font-mono text-primary">{activeDate}</span>
+              Daily sales details <span className="font-mono text-primary">{activeDate}</span>
             </h2>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="bg-card rounded-lg border p-4">
+              <div className="text-muted-foreground flex items-center justify-between text-xs font-medium uppercase">
+                <span>Cash Collection</span><Banknote className="size-4 text-emerald-600" />
+              </div>
+              <p className="mt-2 font-mono text-xl font-bold text-emerald-600 dark:text-emerald-400">{formatETB(dayCashTotal)}</p>
+            </div>
+            <div className="bg-card rounded-lg border p-4">
+              <div className="text-muted-foreground flex items-center justify-between text-xs font-medium uppercase">
+                <span>Bank / Telebirr</span><Landmark className="size-4 text-blue-600" />
+              </div>
+              <p className="mt-2 font-mono text-xl font-bold text-blue-600 dark:text-blue-400">{formatETB(dayBankTotal)}</p>
+            </div>
+            <div className="bg-card rounded-lg border p-4">
+              <div className="text-muted-foreground flex items-center justify-between text-xs font-medium uppercase">
+                <span>Credit Sales</span><CreditCard className="size-4 text-amber-600" />
+              </div>
+              <p className="mt-2 font-mono text-xl font-bold text-amber-600 dark:text-amber-400">{formatETB(dayCreditTotal)}</p>
+            </div>
+            <div className="bg-card rounded-lg border p-4">
+              <div className="text-muted-foreground flex items-center justify-between text-xs font-medium uppercase">
+                <span>Total Sales</span><FileText className="size-4" />
+              </div>
+              <p className="mt-2 font-mono text-xl font-bold">{formatETB(dayTotal)}</p>
+            </div>
           </div>
 
           <Tabs defaultValue="by-type" className="w-full space-y-4">
@@ -320,73 +402,44 @@ export function SalesSummaryClient({
               </TabsList>
             </div>
 
-            {/* Tab 1: Sales by Type (Cash, Bank, Credit) + Cash Collected */}
-            <TabsContent value="by-type" className="mt-0 space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="bg-card rounded-xl border p-4">
-                  <div className="text-muted-foreground flex items-center justify-between text-xs font-medium uppercase">
-                    <span>Cash Collected ({cashSales.length})</span>
-                    <Banknote className="h-4 w-4 text-emerald-600" />
-                  </div>
-                  <p className="mt-1 font-mono text-2xl font-bold text-emerald-600 dark:text-emerald-400">
-                    {formatETB(dayCashTotal)}
-                  </p>
-                </div>
+            <div className="relative max-w-sm">
+              <Search className="text-muted-foreground absolute left-3 top-1/2 size-4 -translate-y-1/2" />
+              <Input
+                value={detailFilter}
+                onChange={(event) => setDetailFilter(event.target.value)}
+                placeholder="Filter detail tables"
+                className="pl-9"
+                aria-label="Filter detail tables"
+              />
+            </div>
 
-                <div className="bg-card rounded-xl border p-4">
-                  <div className="text-muted-foreground flex items-center justify-between text-xs font-medium uppercase">
-                    <span>Bank Transfers ({bankSales.length})</span>
-                    <Landmark className="h-4 w-4 text-blue-600" />
-                  </div>
-                  <p className="mt-1 font-mono text-2xl font-bold text-blue-600 dark:text-blue-400">
-                    {formatETB(dayBankTotal)}
-                  </p>
-                </div>
-
-                <div className="bg-card rounded-xl border p-4">
-                  <div className="text-muted-foreground flex items-center justify-between text-xs font-medium uppercase">
-                    <span>Credit Sales ({creditSales.length})</span>
-                    <CreditCard className="h-4 w-4 text-amber-600" />
-                  </div>
-                  <p className="mt-1 font-mono text-2xl font-bold text-amber-600 dark:text-amber-400">
-                    {formatETB(dayCreditTotal)}
-                  </p>
-                </div>
-
-                <div className="bg-card rounded-xl border p-4">
-                  <div className="text-muted-foreground flex items-center justify-between text-xs font-medium uppercase">
-                    <span>Total Sales ({daySales.length})</span>
-                    <FileText className="h-4 w-4" />
-                  </div>
-                  <p className="mt-1 font-mono text-2xl font-bold">
-                    {formatETB(dayTotal)}
-                  </p>
-                </div>
-              </div>
-
+            <TabsContent value="by-type" className="mt-0">
               <section className="bg-card overflow-hidden rounded-xl border">
                 <div className="border-b px-4 py-3">
                   <h3 className="text-sm font-semibold">
-                    Cash Collected Invoices ({cashSales.length})
+                    Sales by Type ({filteredDaySales.length})
                   </h3>
                 </div>
-                {cashSales.length === 0 ? (
+                {filteredDaySales.length === 0 ? (
                   <div className="p-6">
-                    <TableEmptyState title="No cash sales on this date." />
+                    <TableEmptyState title="No sales match this filter." />
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[640px] text-sm">
+                    <table className="w-full min-w-[760px] text-sm">
                       <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs font-semibold uppercase">
                         <tr>
                           <th className="px-4 py-2.5">Invoice</th>
                           <th className="px-4 py-2.5">Sales Rep</th>
                           <th className="px-4 py-2.5">Customer</th>
-                          <th className="px-4 py-2.5 text-right">Amount</th>
+                          <th className="px-4 py-2.5">Payment</th>
+                          <th className="px-4 py-2.5 text-right">Paid</th>
+                          <th className="px-4 py-2.5 text-right">Due</th>
+                          <th className="px-4 py-2.5 text-right">Total</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y">
-                        {cashSales.map((s) => (
+                        {filteredDaySales.map((s) => (
                           <tr key={s.id} className="hover:bg-muted/30">
                             <td className="px-4 py-2.5 font-mono text-xs font-semibold">
                               <Link
@@ -398,8 +451,11 @@ export function SalesSummaryClient({
                             </td>
                             <td className="px-4 py-2.5 text-xs">{s.soldByName}</td>
                             <td className="px-4 py-2.5 text-xs">{s.customerName}</td>
+                            <td className="px-4 py-2.5 text-xs">{s.paymentMethod.replace("_", " ")}</td>
+                            <td className="px-4 py-2.5 text-right font-mono text-xs">{formatETB(s.amountPaid)}</td>
+                            <td className="px-4 py-2.5 text-right font-mono text-xs">{formatETB(s.amountDue)}</td>
                             <td className="px-4 py-2.5 text-right font-mono text-xs font-semibold">
-                              {formatETB(s.amountPaid)}
+                              {formatETB(s.total)}
                             </td>
                           </tr>
                         ))}
@@ -418,7 +474,7 @@ export function SalesSummaryClient({
                     Bank Transfer Summary by Bank Account
                   </h3>
                 </div>
-                {bankBreakdown.length === 0 ? (
+                {filteredBankBreakdown.length === 0 ? (
                   <div className="p-6">
                     <TableEmptyState title="No bank transfers recorded on this date." />
                   </div>
@@ -435,9 +491,11 @@ export function SalesSummaryClient({
                         </tr>
                       </thead>
                       <tbody className="divide-y">
-                        {bankBreakdown.map((b) => (
+                        {filteredBankBreakdown.map((b) => (
                           <tr key={b.id}>
-                            <td className="px-4 py-2.5 font-medium">{b.bankName}</td>
+                            <td className="px-4 py-2.5 font-medium">
+                              <span className="inline-flex items-center gap-2"><Landmark className="size-4 text-muted-foreground" />{b.bankName}</span>
+                            </td>
                             <td className="px-4 py-2.5 font-mono text-xs">
                               {b.accountNumber}
                             </td>
@@ -491,7 +549,7 @@ export function SalesSummaryClient({
                         </tr>
                       </thead>
                       <tbody className="divide-y">
-                        {bankSales.map((s) => (
+                        {filteredDaySales.filter((s) => s.paymentMethod === "BANK_TRANSFER").map((s) => (
                           <tr key={s.id} className="hover:bg-muted/30">
                             <td className="px-4 py-2.5 font-mono text-xs font-semibold">
                               <Link
@@ -527,7 +585,7 @@ export function SalesSummaryClient({
             {/* Tab 3: Credit Table with Linked Invoices & Sales Reps */}
             <TabsContent value="credit" className="mt-0">
               <section className="bg-card overflow-hidden rounded-xl border">
-                {creditSales.length === 0 ? (
+                {filteredDaySales.filter((s) => s.paymentMethod === "CREDIT").length === 0 ? (
                   <div className="p-6">
                     <TableEmptyState title="No credit sales recorded on this date." />
                   </div>
@@ -545,7 +603,7 @@ export function SalesSummaryClient({
                         </tr>
                       </thead>
                       <tbody className="divide-y">
-                        {creditSales.map((s) => (
+                        {filteredDaySales.filter((s) => s.paymentMethod === "CREDIT").map((s) => (
                           <tr key={s.id} className="hover:bg-muted/30">
                             <td className="px-4 py-3 font-mono font-semibold">
                               <Link
@@ -596,7 +654,7 @@ export function SalesSummaryClient({
             {/* Tab 4: Sales Representatives Overview */}
             <TabsContent value="reps" className="mt-0">
               <section className="bg-card overflow-hidden rounded-xl border">
-                {repOverview.length === 0 ? (
+                {filteredRepOverview.length === 0 ? (
                   <div className="p-6">
                     <TableEmptyState title="No sales representatives recorded on this date." />
                   </div>
@@ -615,7 +673,7 @@ export function SalesSummaryClient({
                         </tr>
                       </thead>
                       <tbody className="divide-y">
-                        {repOverview.map((rep) => (
+                        {filteredRepOverview.map((rep) => (
                           <tr key={rep.id} className="hover:bg-muted/30">
                             <td className="px-4 py-3 font-medium">{rep.name}</td>
                             <td className="px-4 py-3 text-center font-mono">

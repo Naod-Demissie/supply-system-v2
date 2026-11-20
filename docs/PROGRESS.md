@@ -1,5 +1,12 @@
 # Progress
 
+## Sales summary and cash reconciliation
+
+- The daily sales summary now opens a selected date in a dedicated detail view with a back control, four totals, tabbed tables, and a shared detail filter; the overview remains a date-filtered daily table.
+- End-of-day reconciliation now shows per-rep totals and circular profile photos, with a rep filter and a create dialog containing automatically calculated cash, bank-account/Telebirr, and credit cards.
+- Added server-side validation, rep ownership and warehouse checks, duplicate protection, and a `SalesCashReconciliation` snapshot model with a migration. Sales reps can create their own records; Admin and System Admin can create for any active sales rep.
+- Validation: VS Code diagnostics report no errors in the changed TypeScript or Prisma schema. The migration is not applied; Prisma validation, lint, typecheck, tests, production build, and browser preview remain unverified because the local command runner did not return executable output.
+
 ## Generate buttons for human-entered identifiers
 
 - Added optional secure-random ID generation for inventory batch numbers, supplier invoice references, and warehouse codes, using readable prefixes and an alphabet that omits visually ambiguous characters.

@@ -1,12 +1,11 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { PaymentMethod, Role, SaleStatus } from "@prisma/client";
+import { BankAccountType, PaymentMethod, Role, SaleStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireActiveUser } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/rbac/guards";
 import { can } from "@/lib/rbac/permissions";
 import { getActiveWarehouseId } from "@/features/inventory/warehouse-helper";
-import { getSalesFilterOptions } from "@/features/sales/queries";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SalesNavTabs } from "@/components/sales/SalesNavTabs";
 import { EndOfDayReconciliationClient } from "@/components/sales/EndOfDayReconciliationClient";
@@ -15,7 +14,7 @@ import { BRAND } from "@/config/brand";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "End-of-Day Reconciliation",
+  title: "Cash Reconciliation",
 };
 
 interface ReconciliationPageProps {
@@ -54,11 +53,24 @@ export default async function EndOfDayReconciliationPage({
   }
 
   const canSwitchRep = can(user.role, "sale:read");
-  const [{ salesReps }, setting] = await Promise.all([
-    getSalesFilterOptions(),
+  const canCreateReconciliation =
+    user.role === Role.SALES ||
+    user.role === Role.ADMIN ||
+    user.role === Role.SYSTEM_ADMIN;
+  const [salesReps, setting, bankAccounts] = await Promise.all([
+    db.user.findMany({
+      where: { isActive: true, role: Role.SALES },
+      select: { id: true, name: true, image: true },
+      orderBy: { name: "asc" },
+    }),
     db.setting.findUnique({
       where: { id: "singleton" },
       select: { companyName: true },
+    }),
+    db.bankAccount.findMany({
+      where: { isActive: true, type: BankAccountType.BANK },
+      select: { id: true, name: true, bankName: true, accountNumber: true },
+      orderBy: [{ bankName: "asc" }, { name: "asc" }],
     }),
   ]);
 
@@ -67,15 +79,16 @@ export default async function EndOfDayReconciliationPage({
       ? queryParams.date
       : getTodayDateString();
 
-  const repOptions =
-    salesReps.length > 0
-      ? salesReps.map((r) => ({ id: r.id, name: r.name }))
-      : [{ id: user.id, name: user.name }];
+  const repOptions = salesReps.length > 0
+    ? salesReps
+    : user.role === Role.SALES
+      ? [{ id: user.id, name: user.name, image: user.image }]
+      : [];
 
   const selectedRepId = canSwitchRep
     ? queryParams.soldById && repOptions.some((r) => r.id === queryParams.soldById)
       ? queryParams.soldById
-      : repOptions[0].id
+      : (repOptions[0]?.id ?? "")
     : user.id;
 
   const selectedRepName =
@@ -133,6 +146,7 @@ export default async function EndOfDayReconciliationPage({
         return {
           id: rep.id,
           name: rep.name,
+          image: rep.image,
           count: repSales.length,
           cash,
           bank,
@@ -156,6 +170,7 @@ export default async function EndOfDayReconciliationPage({
     .map((s) => ({
       id: s.id,
       number: s.number,
+      bankAccountId: s.bankAccount?.id ?? null,
       bankName: s.bankAccount?.bankName || s.bankAccount?.name || "Bank Transfer",
       accountNumber: s.bankAccount?.accountNumber || "—",
       reference: s.reference || "",
@@ -179,8 +194,8 @@ export default async function EndOfDayReconciliationPage({
     <div className="space-y-6">
       <div className="print:hidden">
         <PageHeader
-          title="End-of-Day Reconciliation"
-          description="Daily sales and cash reconciliation form per sales representative"
+          title="Cash Reconciliation"
+          description="Daily cash reconciliation by sales representative"
         />
         <div className="mt-4">
           <SalesNavTabs />
@@ -193,7 +208,9 @@ export default async function EndOfDayReconciliationPage({
         selectedRepId={selectedRepId}
         selectedRepName={selectedRepName}
         salesReps={repOptions}
+        bankAccounts={bankAccounts}
         canSwitchRep={canSwitchRep}
+        canCreateReconciliation={canCreateReconciliation}
         cashRows={cashRows}
         bankRows={bankRows}
         creditRows={creditRows}

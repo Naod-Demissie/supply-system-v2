@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { PaymentMethod, Role, SaleStatus } from "@prisma/client";
+import { BankAccountType, PaymentMethod, Role, SaleStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireActiveUser } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/rbac/guards";
@@ -24,6 +24,7 @@ interface SalesSummaryPageProps {
     date?: string;
     dateFrom?: string;
     dateTo?: string;
+    view?: string;
   }>;
 }
 
@@ -82,7 +83,10 @@ export default async function SalesSummaryPage({
         : {}),
     },
     include: {
-      soldBy: { select: { id: true, name: true } },
+      soldBy: { select: { id: true, name: true, image: true } },
+      bankAccount: {
+        select: { id: true, bankName: true, accountNumber: true, name: true },
+      },
       customer: { select: { id: true, businessName: true, phone: true } },
       bankAccount: {
         select: { id: true, bankName: true, accountNumber: true, name: true },
@@ -145,7 +149,16 @@ export default async function SalesSummaryPage({
   const dailyRows = Array.from(dailyMap.values()).sort((a, b) =>
     b.date.localeCompare(a.date)
   );
-  const initialSelectedDate = dailyRows[0]?.date ?? "";
+  const initialSelectedDate =
+    dailyRows.find((row) => row.date === queryParams.date)?.date ??
+    dailyRows[0]?.date ??
+    "";
+  const bankAccounts = await db.bankAccount.findMany({
+    where: { isActive: true, type: BankAccountType.BANK },
+    select: { id: true, name: true, bankName: true, accountNumber: true },
+    orderBy: [{ bankName: "asc" }, { name: "asc" }],
+  });
+  soldByImage: s.soldBy.image,
 
   return (
     <div className="space-y-6">
@@ -158,6 +171,8 @@ export default async function SalesSummaryPage({
         dailyRows={dailyRows}
         sales={sales}
         initialSelectedDate={initialSelectedDate}
+        detailView={queryParams.view === "details"}
+        bankAccounts={bankAccounts}
       />
     </div>
   );
