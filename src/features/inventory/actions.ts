@@ -19,6 +19,7 @@ import {
 } from "@/lib/rbac/guards";
 import { StockMovementType, StockCountStatus, Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+import { getNextSequenceNumber } from "@/lib/sequences";
 
 function toUtcMidnight(dateStr: string): Date {
   const d = new Date(dateStr);
@@ -242,10 +243,13 @@ export const startStockCountAction = permissionAction("stock:count")
       select: { code: true },
     });
 
-    const now = new Date();
-    const countNumber = `SC-${warehouse?.code || "BR"}-${now.getUTCFullYear()}-${Date.now().toString().slice(-4)}`;
-
     const stockCount = await db.$transaction(async (tx) => {
+      const countNumber = await getNextSequenceNumber(tx, {
+        warehouseId: parsedInput.warehouseId,
+        branchCode: warehouse?.code || "BR",
+        docType: "SC",
+      });
+
       const count = await tx.stockCount.create({
         data: {
           warehouseId: parsedInput.warehouseId,

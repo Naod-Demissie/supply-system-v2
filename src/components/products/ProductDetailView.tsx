@@ -8,15 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   updateProductPriceAction,
-  updateWarehouseProductAction,
   toggleProductActiveAction,
   addProductUnitAction,
 } from "@/features/products/actions";
@@ -35,7 +27,6 @@ import {
   Edit,
   History,
   Layers,
-  Building2,
   Pencil,
   Plus,
   Package,
@@ -134,15 +125,12 @@ export function ProductDetailView({
   priceHistories,
   canEditProduct,
   canEditPrice,
-  warehouses,
   stockSummary,
 }: ProductDetailViewProps) {
   const locale = "en" as "en" | "am";
   const calendarPreference = useCalendarPreference();
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<
-    "units" | "warehouses" | "history"
-  >("units");
+  const [activeTab, setActiveTab] = useState<"units" | "history">("units");
   const [showDeactivateDialog, setShowDeactivateDialog] = useState(false);
   const [isDeactivating, setIsDeactivating] = useState(false);
   const [editingPriceUnitId, setEditingPriceUnitId] = useState<string | null>(
@@ -150,14 +138,6 @@ export function ProductDetailView({
   );
   const [newPrice, setNewPrice] = useState<string>("");
   const [isSavingPrice, setIsSavingPrice] = useState(false);
-
-  // Warehouse override state
-  const [editingWarehouseId, setEditingWarehouseId] = useState<string | null>(null);
-  const [branchPriceInput, setBranchPriceInput] = useState<string>("");
-  const [branchReorderInput, setBranchReorderInput] = useState<string | number>("");
-  const [branchUnitId, setBranchUnitId] = useState<string>(
-    product.units[0]?.id || ""
-  );
   const [showStockBreakdown, setShowStockBreakdown] = useState(false);
 
   // Add Unit Dialog state
@@ -176,13 +156,6 @@ export function ProductDetailView({
     locale === "am"
       ? product.descriptionAm || product.description
       : product.description || product.descriptionAm;
-
-  // Add Warehouse Override Dialog state
-  const [addOverrideOpen, setAddOverrideOpen] = useState(false);
-  const [overrideWarehouseId, setOverrideBranchId] = useState(warehouses[0]?.id || "");
-  const [overrideReorder, setOverrideReorder] = useState("0");
-  const [overrideUnitId, setOverrideUnitId] = useState(product.units[0]?.id || "");
-  const [overridePrice, setOverridePrice] = useState("");
 
   const handleAddUnit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -213,35 +186,6 @@ export function ProductDetailView({
       toast.error("Failed to add packaging unit");
     } finally {
       setIsAddingUnit(false);
-    }
-  };
-
-  const handleAddBranchOverrideDialog = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!overrideWarehouseId) return;
-    setIsSavingPrice(true);
-    try {
-      if (overridePrice.trim() && overrideUnitId) {
-        await updateProductPriceAction({
-          productUnitId: overrideUnitId,
-          warehouseId: overrideWarehouseId,
-          price: overridePrice.trim(),
-        });
-      }
-      await updateWarehouseProductAction({
-        productId: product.id,
-        warehouseId: overrideWarehouseId,
-        reorderLevel: Number(overrideReorder) || 0,
-        isListed: true,
-      });
-      toast.success("Branch Settings Saved");
-      setAddOverrideOpen(false);
-      setOverridePrice("");
-      router.refresh();
-    } catch {
-      toast.error("Failed to save warehouse override");
-    } finally {
-      setIsSavingPrice(false);
     }
   };
 
@@ -280,35 +224,6 @@ export function ProductDetailView({
       }
     } catch {
       toast.error("Failed to update price");
-    } finally {
-      setIsSavingPrice(false);
-    }
-  };
-
-  const handleSaveBranchOverride = async (warehouseId: string) => {
-    setIsSavingPrice(true);
-    try {
-      if (branchPriceInput.trim()) {
-        await updateProductPriceAction({
-          productUnitId: branchUnitId,
-          warehouseId,
-          price: branchPriceInput.trim(),
-        });
-      }
-
-      await updateWarehouseProductAction({
-        productId: product.id,
-        warehouseId,
-        reorderLevel: Number(branchReorderInput) || 0,
-        isListed: true,
-      });
-
-      toast.success("Branch Settings Saved");
-      setEditingWarehouseId(null);
-      setBranchPriceInput("");
-      router.refresh();
-    } catch {
-      toast.error("Failed to save warehouse settings");
     } finally {
       setIsSavingPrice(false);
     }
@@ -424,7 +339,7 @@ export function ProductDetailView({
                   {"Size Variant"}
                 </dt>
                 <dd className="break-words text-sm font-medium">
-                  {[product.size, product.variant].filter(Boolean).join(" • ") ||
+                  {[product.size, product.variant].filter(Boolean).join(" â€¢ ") ||
                     "None"}
                 </dd>
               </div>
@@ -552,20 +467,6 @@ export function ProductDetailView({
 
           <button
             type="button"
-            onClick={() => setActiveTab("warehouses")}
-            className={cn(
-              productDetailTabBaseClass,
-              activeTab === "warehouses"
-                ? productDetailTabActiveClass
-                : productDetailTabInactiveClass
-            )}
-          >
-            <Building2 className="h-4 w-4" />
-            {"Branch Overrides"}
-          </button>
-
-          <button
-            type="button"
             onClick={() => setActiveTab("history")}
             className={cn(
               productDetailTabBaseClass,
@@ -651,7 +552,7 @@ export function ProductDetailView({
                             onClick={() => handleSaveDefaultPrice(unit.id)}
                             disabled={isSavingPrice}
                           >
-                            ✓
+                            âœ“
                           </Button>
                           <Button
                             size="icon-xs"
@@ -659,7 +560,7 @@ export function ProductDetailView({
                             onClick={() => setEditingPriceUnitId(null)}
                             disabled={isSavingPrice}
                           >
-                            ✕
+                            âœ•
                           </Button>
                         </div>
                       ) : (
@@ -752,7 +653,7 @@ export function ProductDetailView({
                             onClick={() => handleSaveDefaultPrice(unit.id)}
                             disabled={isSavingPrice}
                           >
-                            ✓
+                            âœ“
                           </Button>
                           <Button
                             size="icon-xs"
@@ -760,283 +661,12 @@ export function ProductDetailView({
                             onClick={() => setEditingPriceUnitId(null)}
                             disabled={isSavingPrice}
                           >
-                            ✕
+                            âœ•
                           </Button>
                         </div>
                       ) : (
                         <p className="mt-1 min-w-0 break-words text-sm font-semibold">
                           {formatETB(unit.defaultPrice as string)}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Tab 2: Warehouse Overrides */}
-      {activeTab === "warehouses" && (
-        <div className="space-y-3">
-          {(canEditProduct || canEditPrice) && warehouses.length > 0 && (
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => setAddOverrideOpen(true)}
-                className="gap-1.5"
-              >
-                <Plus className="h-4 w-4" />
-                {"Add Branch Override"}
-              </Button>
-            </div>
-          )}
-          <div className="bg-card hidden overflow-x-auto rounded-lg border shadow-xs md:block">
-          <table className="w-full min-w-[600px] text-sm">
-            <thead className="bg-muted/40 text-muted-foreground border-b text-xs font-semibold">
-              <tr>
-                <th className="px-4 py-3 text-left">{"Warehouse"}</th>
-                <th className="px-4 py-3 text-left">
-                  {"Reorder Level"} ({product.baseUnitName})
-                </th>
-                <th className="px-4 py-3 text-left">{"Branch Price Override"}</th>
-                <th className="px-4 py-3 text-right">{"Actions"}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-border divide-y">
-              {warehouses.map((b) => {
-                const bp = product.warehouseProducts.find(
-                  (p) => p.warehouseId === b.id
-                );
-                const isEditing = editingWarehouseId === b.id;
-
-                return (
-                  <tr key={b.id} className="hover:bg-muted/20">
-                    <td className="px-4 py-3 font-medium">
-                      {b.name}{" "}
-                      <span className="text-muted-foreground font-mono text-xs">
-                        ({b.code})
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      {isEditing ? (
-                        <Input
-                          type="number"
-                          min={0}
-                          placeholder="0"
-                          value={branchReorderInput}
-                          onChange={(e) =>
-                            setBranchReorderInput(e.target.value)
-                          }
-                          className="h-7 w-24 text-xs"
-                        />
-                      ) : (
-                        <span>
-                          {bp?.reorderLevel ?? 0} {product.baseUnitName}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      {isEditing ? (
-                        <div className="flex items-center gap-2">
-                          <Select
-                            value={branchUnitId}
-                            onValueChange={(val) => {
-                              if (val) setBranchUnitId(val);
-                            }}
-                          >
-                            <SelectTrigger className="h-7 min-w-[90px] text-xs">
-                              <SelectValue>
-                                {product.units.find((u) => u.id === branchUnitId)?.name}
-                              </SelectValue>
-                            </SelectTrigger>
-                            <SelectContent className="max-h-56">
-                              {product.units.map((u) => (
-                                <SelectItem key={u.id} value={u.id} className="text-xs">
-                                  {u.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <Input
-                            placeholder={"Branch Price Override"}
-                            value={branchPriceInput}
-                            onChange={(e) =>
-                              setBranchPriceInput(e.target.value)
-                            }
-                            className="h-7 w-28 font-mono text-xs"
-                          />
-                        </div>
-                      ) : (
-                        <div className="space-y-1 text-xs">
-                          <span className="text-muted-foreground italic">
-                            {"Using Default Prices"}
-                          </span>
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {isEditing ? (
-                        <div className="flex items-center justify-end gap-1.5">
-                          <Button
-                            size="xs"
-                            onClick={() => handleSaveBranchOverride(b.id)}
-                            disabled={isSavingPrice}
-                          >
-                            {"Save"}
-                          </Button>
-                          <Button
-                            size="xs"
-                            variant="ghost"
-                            onClick={() => setEditingWarehouseId(null)}
-                            disabled={isSavingPrice}
-                          >
-                            {"Cancel"}
-                          </Button>
-                        </div>
-                      ) : (
-                        <TableRowActions>
-                          <DropdownMenuItem
-                            onClick={() => {
-                              setEditingWarehouseId(b.id);
-                              setBranchReorderInput(bp?.reorderLevel ? String(bp.reorderLevel) : "");
-                              setBranchPriceInput("");
-                            }}
-                          >
-                            <Pencil />
-                            {"Configure"}
-                          </DropdownMenuItem>
-                        </TableRowActions>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          </div>
-          <div className="space-y-3 md:hidden">
-            {warehouses.map((b) => {
-              const bp = product.warehouseProducts.find(
-                (p) => p.warehouseId === b.id
-              );
-              const isEditing = editingWarehouseId === b.id;
-
-              return (
-                <div
-                  key={b.id}
-                  className="bg-card space-y-3 rounded-lg border p-4 shadow-xs"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h3 className="break-words font-semibold">{b.name}</h3>
-                      <p className="text-muted-foreground font-mono text-xs">
-                        {b.code}
-                      </p>
-                    </div>
-                    {isEditing ? (
-                      <div className="flex shrink-0 items-center gap-1">
-                        <Button
-                          size="xs"
-                          onClick={() => handleSaveBranchOverride(b.id)}
-                          disabled={isSavingPrice}
-                        >
-                          {"Save"}
-                        </Button>
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          onClick={() => setEditingWarehouseId(null)}
-                          disabled={isSavingPrice}
-                        >
-                          {"Cancel"}
-                        </Button>
-                      </div>
-                    ) : (
-                      <TableRowActions>
-                        <DropdownMenuItem
-                          onClick={() => {
-                            setEditingWarehouseId(b.id);
-                            setBranchReorderInput(
-                              bp?.reorderLevel ? String(bp.reorderLevel) : ""
-                            );
-                            setBranchPriceInput("");
-                          }}
-                        >
-                          <Pencil />
-                          {"Configure"}
-                        </DropdownMenuItem>
-                      </TableRowActions>
-                    )}
-                  </div>
-                  <div className="space-y-3">
-                    <div className="rounded-md bg-muted/30 p-2.5">
-                      <p className="text-muted-foreground text-[10px] font-semibold uppercase">
-                        {"Reorder Level"} ({product.baseUnitName})
-                      </p>
-                      {isEditing ? (
-                        <Input
-                          type="number"
-                          min={0}
-                          placeholder="0"
-                          value={branchReorderInput}
-                          onChange={(e) =>
-                            setBranchReorderInput(e.target.value)
-                          }
-                          className="mt-1 h-8 text-xs"
-                        />
-                      ) : (
-                        <p className="mt-1 text-sm font-medium">
-                          {bp?.reorderLevel ?? 0} {product.baseUnitName}
-                        </p>
-                      )}
-                    </div>
-                    <div className="rounded-md bg-muted/30 p-2.5">
-                      <p className="text-muted-foreground text-[10px] font-semibold uppercase">
-                        {"Branch Price Override"}
-                      </p>
-                      {isEditing ? (
-                        <div className="mt-1 grid grid-cols-2 gap-2">
-                          <Select
-                            value={branchUnitId}
-                            onValueChange={(val) => {
-                              if (val) setBranchUnitId(val);
-                            }}
-                          >
-                            <SelectTrigger className="h-8 min-w-0 text-xs">
-                              <SelectValue>
-                                {product.units.find(
-                                  (u) => u.id === branchUnitId
-                                )?.name}
-                              </SelectValue>
-                            </SelectTrigger>
-                            <SelectContent className="max-h-56">
-                              {product.units.map((u) => (
-                                <SelectItem
-                                  key={u.id}
-                                  value={u.id}
-                                  className="text-xs"
-                                >
-                                  {u.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <Input
-                            placeholder={"Branch Price Override"}
-                            value={branchPriceInput}
-                            onChange={(e) =>
-                              setBranchPriceInput(e.target.value)
-                            }
-                            className="h-8 min-w-0 font-mono text-xs"
-                          />
-                        </div>
-                      ) : (
-                        <p className="mt-1 text-xs italic text-muted-foreground">
-                          {"Using Default Prices"}
                         </p>
                       )}
                     </div>
@@ -1079,7 +709,7 @@ export function ProductDetailView({
                           })}
                         </td>
                         <td className="px-4 py-3 font-medium">
-                          {h.productUnit?.name || "—"}
+                          {h.productUnit?.name || "â€”"}
                         </td>
                         <td className="px-4 py-3">
                           {h.warehouse ? (
@@ -1146,7 +776,7 @@ export function ProductDetailView({
                         {"Unit"}
                       </p>
                       <p className="mt-1 font-semibold">
-                        {h.productUnit?.name || "—"}
+                        {h.productUnit?.name || "â€”"}
                       </p>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
@@ -1260,93 +890,6 @@ export function ProductDetailView({
               </Button>
               <Button type="submit" disabled={isAddingUnit}>
                 {isAddingUnit ? "Saving..." : "Save"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Add Warehouse Override Dialog */}
-      <Dialog open={addOverrideOpen} onOpenChange={setAddOverrideOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{"Add Branch Override"}</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleAddBranchOverrideDialog} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label>{"Warehouse"}</Label>
-              <Select
-                value={overrideWarehouseId}
-                onValueChange={(val) => val && setOverrideBranchId(val)}
-              >
-                <SelectTrigger className="h-9 w-full">
-                  <SelectValue>
-                    {warehouses.find((b) => b.id === overrideWarehouseId)?.name}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {warehouses.map((b) => (
-                    <SelectItem key={b.id} value={b.id}>
-                      {b.name} ({b.code})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="override-reorder">
-                {"Reorder Level"} ({product.baseUnitName})
-              </Label>
-              <Input
-                id="override-reorder"
-                type="number"
-                min={0}
-                value={overrideReorder}
-                onChange={(e) => setOverrideReorder(e.target.value)}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>{"Unit"}</Label>
-                <Select
-                  value={overrideUnitId}
-                  onValueChange={(val) => val && setOverrideUnitId(val)}
-                >
-                  <SelectTrigger className="h-9 w-full">
-                    <SelectValue>
-                      {product.units.find((u) => u.id === overrideUnitId)?.name}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {product.units.map((u) => (
-                      <SelectItem key={u.id} value={u.id}>
-                        {u.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="override-price">{"Branch Price Override"}</Label>
-                <Input
-                  id="override-price"
-                  placeholder="0.00"
-                  value={overridePrice}
-                  onChange={(e) => setOverridePrice(e.target.value)}
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setAddOverrideOpen(false)}
-                disabled={isSavingPrice}
-              >
-                {"Cancel"}
-              </Button>
-              <Button type="submit" disabled={isSavingPrice}>
-                {isSavingPrice ? "Saving..." : "Save"}
               </Button>
             </DialogFooter>
           </form>

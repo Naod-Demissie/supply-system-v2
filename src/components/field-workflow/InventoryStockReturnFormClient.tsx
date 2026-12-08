@@ -134,36 +134,7 @@ export function InventoryStockReturnFormClient({
       </CardHeader>
       <CardContent>
         <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label>{"Destination"}</Label>
-              <Controller
-                control={form.control}
-                name="warehouseId"
-                render={({ field }) => (
-                  <Select
-                    value={field.value}
-                    onValueChange={(value) => field.onChange(value ?? "")}
-                    disabled={warehouses.length === 0}
-                  >
-                    <SelectTrigger>
-                      <SelectValue>
-                        {warehouses.find(
-                          (warehouse) => warehouse.id === field.value
-                        )?.name ?? ""}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {warehouses.map((warehouse) => (
-                        <SelectItem key={warehouse.id} value={warehouse.id}>
-                          {warehouse.name} ({warehouse.code})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </div>
+          <div className="grid gap-4">
             <div className="space-y-2">
               <Label>{"Sales Rep"}</Label>
               <Controller

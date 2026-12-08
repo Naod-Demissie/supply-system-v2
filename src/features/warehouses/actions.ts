@@ -150,7 +150,7 @@ export const createVanAction = permissionAction("warehouse:create")
       where: { code: parsedInput.code },
     });
     if (existing) {
-      throw new ConflictError(`Van code '${parsedInput.code}' is already in use.`);
+      throw new ConflictError(`Van plate '${parsedInput.code}' is already in use.`);
     }
 
     const van = await db.$transaction(async (tx) => {
@@ -189,7 +189,7 @@ export const updateVanAction = permissionAction("warehouse:update")
         where: { code: parsedInput.code },
       });
       if (codeConflict) {
-        throw new ConflictError(`Van code '${parsedInput.code}' is already in use.`);
+        throw new ConflictError(`Van plate '${parsedInput.code}' is already in use.`);
       }
     }
 

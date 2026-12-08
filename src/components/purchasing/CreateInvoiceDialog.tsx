@@ -164,7 +164,7 @@ function CreateInvoiceInner({
             required
             value={invoiceNo}
             onChange={(e) => setInvoiceNo(e.target.value)}
-            placeholder="e.g. INV-2026-0042"
+            placeholder="e.g. INV-2026-12-08-001"
             className="min-w-0 flex-1"
           />
           <GenerateIdentifierButton

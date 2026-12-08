@@ -428,7 +428,7 @@ export function GoodsReceiptForm({
                 id="supplier-invoice-no"
                 value={supplierInvoiceNo}
                 onChange={(e) => setSupplierInvoiceNo(e.target.value)}
-                placeholder="e.g. INV-2026-891"
+                placeholder="e.g. INV-2026-12-08-001"
                 className="min-w-0 flex-1"
               />
               <GenerateIdentifierButton

@@ -45,15 +45,15 @@ export const vanSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(2, "Van name must be at least 2 characters")
-    .max(80, "Van name cannot exceed 80 characters"),
+    .min(2, "Van brand must be at least 2 characters")
+    .max(80, "Van brand cannot exceed 80 characters"),
   code: z
     .string()
     .trim()
     .toUpperCase()
     .regex(
-      /^[A-Z0-9-]{2,16}$/,
-      "Code must be 2-16 uppercase letters, numbers, or hyphens"
+      /^[A-Z0-9 -]{2,20}$/,
+      "Van plate must be 2-20 uppercase letters, numbers, spaces, or hyphens"
     ),
   ownerUserId: z.string().trim().optional().or(z.literal("")),
   isActive: z.boolean(),

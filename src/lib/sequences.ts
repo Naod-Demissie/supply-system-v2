@@ -24,8 +24,8 @@ export interface SequenceOptions {
 
 /**
  * Atomically increments DocumentSequence and returns a formatted document number.
- * Format: {docType}-{YYMM}-{0001}
- * e.g., PO-2612-0001
+ * Format: {docType}-{YYYY}-{MM}-{DD}-{001}
+ * e.g., PO-2026-12-08-001
  */
 export async function getNextSequenceNumber(
   tx: Prisma.TransactionClient,
@@ -33,8 +33,8 @@ export async function getNextSequenceNumber(
 ): Promise<string> {
   const now = new Date();
   const currentYear = options.year ?? now.getUTCFullYear();
-  const shortYear = String(currentYear).slice(-2);
   const month = String(now.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(now.getUTCDate()).padStart(2, "0");
 
   // Use a single canonical warehouse row so sequence numbers are globally unique
   // without needing branch codes in the document number.
@@ -65,6 +65,6 @@ export async function getNextSequenceNumber(
     },
   });
 
-  const formattedSeq = String(seq.lastNumber).padStart(4, "0");
-  return `${options.docType}-${shortYear}${month}-${formattedSeq}`;
+  const formattedSeq = String(seq.lastNumber).padStart(3, "0");
+  return `${options.docType}-${currentYear}-${month}-${day}-${formattedSeq}`;
 }

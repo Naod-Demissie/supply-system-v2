@@ -26,10 +26,9 @@ import { TableRowActions } from "@/components/shared/TableRowActions";
 import { Can } from "@/components/shared/Can";
 import { createVanAction, updateVanAction } from "../actions";
 import type { WarehouseItem } from "./warehouses-table-client";
-import { Truck, UserCheck, Pencil, Plus, Sparkles } from "lucide-react";
+import { Truck, UserCheck, Pencil, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { generateHumanIdentifier } from "@/lib/human-identifiers";
 
 export interface SalesRepOption {
   id: string;
@@ -75,11 +74,6 @@ export function VansTableClient({
     setDialogOpen(true);
   };
 
-  const handleGenerateCode = () => {
-    const generated = generateHumanIdentifier("warehouse").replace(/^WH/, "VAN-");
-    setCode(generated.slice(0, 16));
-  };
-
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
@@ -123,7 +117,7 @@ export function VansTableClient({
   const columns: Column<WarehouseItem>[] = [
     {
       key: "name",
-      header: "Van Name",
+      header: "Van Brand",
       sortValue: (van) => van.name,
       cell: (van) => (
         <div className="flex flex-col">
@@ -237,13 +231,13 @@ export function VansTableClient({
           <form onSubmit={handleSave} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="van-name" required>
-                {"Van Name"}
+                {"Van Brand"}
               </Label>
               <Input
                 id="van-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Isuzu NPR - Bole"
+                placeholder="e.g. Isuzu NPR"
                 required
                 disabled={isSaving}
               />
@@ -251,29 +245,16 @@ export function VansTableClient({
 
             <div className="space-y-1.5">
               <Label htmlFor="van-code" required>
-                {"Van Code"}
+                {"Van Plate"}
               </Label>
-              <div className="flex gap-2">
-                <Input
-                  id="van-code"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  placeholder="VAN-01"
-                  required
-                  disabled={isSaving}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleGenerateCode}
-                  disabled={isSaving}
-                  className="shrink-0"
-                >
-                  <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-                  {"Generate ID"}
-                </Button>
-              </div>
+              <Input
+                id="van-code"
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                placeholder="e.g. AA-3-12345"
+                required
+                disabled={isSaving}
+              />
             </div>
 
             <div className="space-y-1.5">
