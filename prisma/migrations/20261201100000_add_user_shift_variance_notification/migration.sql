@@ -1,0 +1,2 @@
+ALTER TABLE "User"
+  ADD COLUMN IF NOT EXISTS "notifyShiftVariance" BOOLEAN NOT NULL DEFAULT true;

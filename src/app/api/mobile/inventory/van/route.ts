@@ -1,0 +1,129 @@
+import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { requireMobileSalesUser } from "@/lib/auth/mobile";
+
+export async function GET() {
+  const authResult = await requireMobileSalesUser("field:access");
+  if (authResult.errorResponse) return authResult.errorResponse;
+  const { user } = authResult;
+
+  const [van, issues, returns, requests, warehouses] = await Promise.all([
+    db.warehouse.findFirst({
+      where: { kind: "VAN", ownerUserId: user.id, isActive: true },
+      include: {
+        stockBatches: {
+          where: { quantityOnHand: { gt: 0 } },
+          include: {
+            product: {
+              select: { id: true, name: true, sku: true, baseUnitName: true, imageUrl: true },
+            },
+          },
+          orderBy: { expiryDate: "asc" },
+        },
+      },
+    }),
+    db.stockIssue.findMany({
+      where: { salesUserId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 25,
+      include: {
+        warehouse: { select: { id: true, name: true } },
+        items: {
+          include: {
+            product: { select: { id: true, name: true, baseUnitName: true } },
+            batch: { select: { batchNumber: true, expiryDate: true } },
+          },
+        },
+      },
+    }),
+    db.stockReturn.findMany({
+      where: { salesUserId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 25,
+      include: {
+        warehouse: { select: { id: true, name: true } },
+        _count: { select: { items: true } },
+      },
+    }),
+    db.stockRequest.findMany({
+      where: { salesUserId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 25,
+      include: {
+        items: {
+          include: {
+            product: { select: { id: true, name: true } },
+            productUnit: { select: { id: true, name: true, factor: true } },
+          },
+        },
+      },
+    }),
+    db.warehouse.findMany({
+      where: { kind: "WAREHOUSE", isActive: true },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, code: true },
+    }),
+  ]);
+
+  return NextResponse.json({
+    van: van
+      ? {
+          id: van.id,
+          name: van.name,
+          code: van.code,
+          batches: van.stockBatches.map((b) => ({
+            id: b.id,
+            productId: b.productId,
+            productName: b.product.name,
+            productImageUrl: b.product.imageUrl,
+            sku: b.product.sku,
+            baseUnitName: b.product.baseUnitName,
+            batchNumber: b.batchNumber,
+            expiryDate: b.expiryDate.toISOString(),
+            quantityOnHand: b.quantityOnHand,
+            unitCost: b.unitCost.toString(),
+          })),
+        }
+      : null,
+    issues: issues.map((issue) => ({
+      id: issue.id,
+      number: issue.number,
+      status: issue.status,
+      warehouseName: issue.warehouse.name,
+      createdAt: issue.createdAt.toISOString(),
+      notes: issue.notes,
+      items: issue.items.map((item) => ({
+        id: item.id,
+        productId: item.productId,
+        productName: item.product.name,
+        baseUnitName: item.product.baseUnitName,
+        batchNumber: item.batch.batchNumber,
+        quantity: item.quantity,
+        receivedQty: item.receivedQty,
+      })),
+    })),
+    returns: returns.map((ret) => ({
+      id: ret.id,
+      number: ret.number,
+      status: ret.status,
+      warehouseName: ret.warehouse.name,
+      itemCount: ret._count.items,
+      createdAt: ret.createdAt.toISOString(),
+      notes: ret.notes,
+    })),
+    requests: requests.map((req) => ({
+      id: req.id,
+      number: req.number,
+      status: req.status,
+      notes: req.notes,
+      createdAt: req.createdAt.toISOString(),
+      items: req.items.map((item) => ({
+        id: item.id,
+        productName: item.product.name,
+        unitName: item.productUnit.name,
+        quantity: item.quantity,
+      })),
+    })),
+    warehouses,
+  });
+}

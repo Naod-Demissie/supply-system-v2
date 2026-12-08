@@ -1,0 +1,443 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { RecordPageHeader } from "@/components/shared/RecordPageHeader";
+import {
+  confirmOnlineOrderAction,
+  cancelOnlineOrderAction,
+  verifyOrderPaymentAction,
+  dispatchOnlineOrderAction,
+  deliverOnlineOrderAction,
+} from "@/features/orders/actions";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { toast } from "sonner";
+import { Check, X, Truck, PackageCheck } from "lucide-react";
+import { PdfActions } from "@/components/shared/PdfActions";
+
+interface OrderDetailProps {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  order: any;
+  warehouses: Array<{ id: string; name: string; code: string }>;
+  stockMap: Record<string, Record<string, number>>;
+  permissions: {
+    canConfirm: boolean;
+    canDispatch: boolean;
+    canDeliver: boolean;
+    canVerifyPayment: boolean;
+  };
+}
+
+export function OrderDetailClient({
+  order,
+  warehouses,
+  stockMap,
+  permissions,
+}: OrderDetailProps) {
+  const router = useRouter();
+  const [warehouseId, setWarehouseId] = useState<string>(
+    order.warehouseId || warehouses[0]?.id || ""
+  );
+  const [qtys, setQtys] = useState<Record<string, number>>(() => {
+    const map: Record<string, number> = {};
+    for (const item of order.items) {
+      map[item.id] = item.confirmedQuantity ?? item.quantity;
+    }
+    return map;
+  });
+  const [cancelReason, setCancelReason] = useState("");
+  const [codCollected, setCodCollected] = useState(
+    order.paymentMethod === "CASH"
+  );
+  const [busy, setBusy] = useState(false);
+
+  const addr = order.addressSnapshot as Record<string, string> | null;
+
+  const runAction = async (
+    fn: () => Promise<{ data?: unknown; serverError?: string }>,
+    okMsg: string
+  ) => {
+    setBusy(true);
+    try {
+      const res = await fn();
+      if (res?.serverError) {
+        toast.error(res.serverError);
+        return;
+      }
+      toast.success(okMsg);
+      router.refresh();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Operation failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <RecordPageHeader
+        backHref="/orders"
+        backLabel="Back to Orders"
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <PdfActions pdfHref={`/api/orders/${order.id}/delivery-note`} />
+            {order.status === "CONFIRMED" && permissions.canDispatch && (
+              <Button
+                size="sm"
+                disabled={busy}
+                onClick={() =>
+                  runAction(
+                    () => dispatchOnlineOrderAction({ orderId: order.id }),
+                    "Order dispatched and stock deducted via FEFO"
+                  )
+                }
+              >
+                <Truck className="mr-1.5 h-4 w-4" />
+                Dispatch Order
+              </Button>
+            )}
+          </div>
+        }
+      >
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold">{order.number}</h1>
+            <Badge variant="outline">{order.status}</Badge>
+            <Badge variant="secondary">
+              {order.paymentVerification.replace("_", " ")}
+            </Badge>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {order.customer.businessName} ({order.customer.code}) •{" "}
+            {order.customer.phone}
+          </p>
+        </div>
+      </RecordPageHeader>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Order Items &amp; Confirmation</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {order.status === "PENDING" && permissions.canConfirm && (
+                <div className="grid gap-3 rounded-md border bg-muted/30 p-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>Fulfillment Warehouse</Label>
+                    <Select
+                      value={warehouseId}
+                      onValueChange={(v) => setWarehouseId(v ?? "")}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select warehouse">
+                          {warehouses.find((warehouse) => warehouse.id === warehouseId)
+                            ?.name}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {warehouses.map((w) => (
+                          <SelectItem key={w.id} value={w.id}>
+                            {w.name} ({w.code})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              )}
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="border-b text-left text-xs uppercase text-muted-foreground">
+                    <tr>
+                      <th className="py-2 pr-3">Product</th>
+                      <th className="px-2 py-2 text-right">Ordered</th>
+                      <th className="px-2 py-2 text-right">Confirmed</th>
+                      <th className="px-2 py-2 text-right">Avail (Base)</th>
+                      <th className="py-2 pl-2 text-right">Line Total</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                    {order.items.map((item: any) => {
+                      const avail = warehouseId
+                        ? stockMap[warehouseId]?.[item.productId] ?? 0
+                        : 0;
+                      const neededBase =
+                        (qtys[item.id] ?? item.quantity) * item.productUnit.factor;
+                      const enough = avail >= neededBase;
+                      return (
+                        <tr key={item.id}>
+                          <td className="py-2.5 pr-3">
+                            <div className="font-medium">{item.product.name}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {item.productUnit.name} (×{item.productUnit.factor}) @{" "}
+                              {Number(item.unitPrice).toFixed(2)} ETB
+                            </div>
+                          </td>
+                          <td className="px-2 py-2.5 text-right">{item.quantity}</td>
+                          <td className="px-2 py-2.5 text-right">
+                            {order.status === "PENDING" && permissions.canConfirm ? (
+                              <Input
+                                type="number"
+                                min={0}
+                                max={item.quantity}
+                                value={qtys[item.id] ?? item.quantity}
+                                onChange={(e) =>
+                                  setQtys({
+                                    ...qtys,
+                                    [item.id]: Math.max(
+                                      0,
+                                      Math.min(
+                                        item.quantity,
+                                        Number(e.target.value) || 0
+                                      )
+                                    ),
+                                  })
+                                }
+                                className="ml-auto w-20 text-right"
+                              />
+                            ) : (
+                              item.confirmedQuantity ?? item.quantity
+                            )}
+                          </td>
+                          <td
+                            className={`px-2 py-2.5 text-right text-xs font-medium ${
+                              enough ? "text-emerald-700" : "text-destructive"
+                            }`}
+                          >
+                            {avail} / {neededBase}
+                          </td>
+                          <td className="py-2.5 pl-2 text-right font-medium">
+                            {Number(item.lineTotal).toFixed(2)} ETB
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {order.status === "PENDING" && permissions.canConfirm && (
+                <div className="flex flex-wrap items-end justify-between gap-3 border-t pt-4">
+                  <Button
+                    disabled={busy || !warehouseId}
+                    onClick={() =>
+                      runAction(
+                        () =>
+                          confirmOnlineOrderAction({
+                            orderId: order.id,
+                            warehouseId,
+                            items: order.items.map(
+                              (i: { id: string; quantity: number }) => ({
+                                itemId: i.id,
+                                confirmedQty: qtys[i.id] ?? i.quantity,
+                              })
+                            ),
+                          }),
+                        "Order confirmed"
+                      )
+                    }
+                  >
+                    <Check className="mr-1.5 h-4 w-4" />
+                    Confirm Order
+                  </Button>
+
+                  <div className="flex items-center gap-2">
+                    <Input
+                      placeholder="Cancellation reason..."
+                      value={cancelReason}
+                      onChange={(e) => setCancelReason(e.target.value)}
+                      className="w-56"
+                    />
+                    <Button
+                      variant="destructive"
+                      disabled={busy || cancelReason.trim().length < 3}
+                      onClick={() =>
+                        runAction(
+                          () =>
+                            cancelOnlineOrderAction({
+                              orderId: order.id,
+                              reason: cancelReason,
+                            }),
+                          "Order cancelled"
+                        )
+                      }
+                    >
+                      <X className="mr-1.5 h-4 w-4" />
+                      Reject / Cancel
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {order.status === "DISPATCHED" && permissions.canDeliver && (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+                  {order.paymentMethod === "CASH" ? (
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        id="codCollected"
+                        checked={codCollected}
+                        onCheckedChange={(v) => setCodCollected(v === true)}
+                      />
+                      <Label htmlFor="codCollected">
+                        COD cash collected ({Number(order.total).toFixed(2)} ETB)
+                      </Label>
+                    </div>
+                  ) : (
+                    <span className="text-sm text-muted-foreground">
+                      Bank Transfer verification: {order.paymentVerification}
+                    </span>
+                  )}
+                  <Button
+                    disabled={busy}
+                    onClick={() =>
+                      runAction(
+                        () =>
+                          deliverOnlineOrderAction({
+                            orderId: order.id,
+                            codCollected,
+                          }),
+                        "Order marked as delivered"
+                      )
+                    }
+                  >
+                    <PackageCheck className="mr-1.5 h-4 w-4" />
+                    Mark Delivered
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Totals &amp; Payment</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Subtotal</span>
+                <span>{Number(order.subtotal).toFixed(2)} ETB</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">VAT</span>
+                <span>{Number(order.vatAmount).toFixed(2)} ETB</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Delivery Fee</span>
+                <span>{Number(order.deliveryFee).toFixed(2)} ETB</span>
+              </div>
+              <div className="flex justify-between border-t pt-2 font-bold">
+                <span>Total</span>
+                <span>{Number(order.total).toFixed(2)} ETB</span>
+              </div>
+
+              <div className="space-y-1 pt-2">
+                <p>
+                  <span className="text-muted-foreground">Method:</span>{" "}
+                  {order.paymentMethod.replace("_", " ")}
+                </p>
+                {order.sale && (
+                  <p>
+                    <span className="text-muted-foreground">Sale Invoice:</span>{" "}
+                    {order.sale.number}
+                  </p>
+                )}
+              </div>
+
+              {order.paymentProofUrl && (
+                <div className="pt-2">
+                  <p className="mb-1 text-xs text-muted-foreground">Payment Proof</p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={order.paymentProofUrl}
+                    alt="Payment proof"
+                    className="max-h-48 rounded border object-contain"
+                  />
+                </div>
+              )}
+
+              {order.paymentMethod === "BANK_TRANSFER" &&
+                order.paymentVerification !== "VERIFIED" &&
+                permissions.canVerifyPayment && (
+                  <div className="flex gap-2 pt-3">
+                    <Button
+                      size="sm"
+                      disabled={busy}
+                      onClick={() =>
+                        runAction(
+                          () =>
+                            verifyOrderPaymentAction({
+                              orderId: order.id,
+                              approved: true,
+                            }),
+                          "Payment verified"
+                        )
+                      }
+                    >
+                      Verify Payment
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      disabled={busy}
+                      onClick={() =>
+                        runAction(
+                          () =>
+                            verifyOrderPaymentAction({
+                              orderId: order.id,
+                              approved: false,
+                            }),
+                          "Payment rejected"
+                        )
+                      }
+                    >
+                      Reject
+                    </Button>
+                  </div>
+                )}
+            </CardContent>
+          </Card>
+
+          {addr && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Delivery Address</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-1 text-sm text-muted-foreground">
+                <p className="font-medium text-foreground">
+                  {addr.label || "Delivery"}
+                </p>
+                <p>
+                  {addr.recipientName} — {addr.phone}
+                </p>
+                <p>{addr.streetAddress}</p>
+                <p>
+                  {addr.city}, {addr.region}
+                </p>
+                {order.customerNote && (
+                  <p className="pt-1 text-xs italic">Note: {order.customerNote}</p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

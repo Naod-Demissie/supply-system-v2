@@ -1,0 +1,3 @@
+ALTER TABLE IF EXISTS "ProductUnit"
+  DROP COLUMN IF EXISTS "isSellable",
+  DROP COLUMN IF EXISTS "isPurchasable";

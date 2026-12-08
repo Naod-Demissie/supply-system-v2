@@ -1,0 +1,148 @@
+import { db } from "@/lib/db";
+import { OrderStatus, VerificationStatus, Prisma } from "@prisma/client";
+import type { SortDirection } from "@/lib/table-sorting";
+
+export const ONLINE_ORDER_SORT_FIELDS = [
+  "number",
+  "customer",
+  "warehouse",
+  "paymentMethod",
+  "status",
+  "total",
+  "createdAt",
+] as const;
+
+export type OnlineOrderSortField = (typeof ONLINE_ORDER_SORT_FIELDS)[number];
+
+export async function listOnlineOrders(params?: {
+  status?: OrderStatus;
+  paymentVerification?: VerificationStatus;
+  q?: string;
+  page?: number;
+  pageSize?: number;
+  sortBy?: OnlineOrderSortField;
+  sortDirection?: SortDirection;
+}) {
+  const {
+    status,
+    paymentVerification,
+    q,
+    page = 1,
+    pageSize = 10,
+    sortBy = "createdAt",
+    sortDirection = "desc",
+  } = params ?? {};
+  const where: Prisma.SalesOrderWhereInput = {};
+  if (status) where.status = status;
+  if (paymentVerification) where.paymentVerification = paymentVerification;
+  if (q?.trim()) {
+    const term = q.trim();
+    where.OR = [
+      { number: { contains: term, mode: "insensitive" } },
+      { customer: { businessName: { contains: term, mode: "insensitive" } } },
+      { customer: { phone: { contains: term, mode: "insensitive" } } },
+    ];
+  }
+
+  const orderBy: Prisma.SalesOrderOrderByWithRelationInput[] = [
+    sortBy === "customer"
+      ? { customer: { businessName: sortDirection } }
+      : sortBy === "warehouse"
+        ? { warehouse: { name: sortDirection } }
+        : { [sortBy]: sortDirection },
+    { id: sortDirection },
+  ];
+
+  const [items, total] = await Promise.all([
+    db.salesOrder.findMany({
+      where,
+      orderBy,
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      include: {
+        customer: {
+          select: { id: true, code: true, businessName: true, phone: true },
+        },
+        warehouse: { select: { id: true, name: true, code: true } },
+        _count: { select: { items: true } },
+      },
+    }),
+    db.salesOrder.count({ where }),
+  ]);
+
+  return {
+    items,
+    total,
+    page,
+    pageSize,
+    totalPages: Math.max(1, Math.ceil(total / pageSize)),
+  };
+}
+
+export async function getOnlineOrderDetail(id: string) {
+  const order = await db.salesOrder.findUnique({
+    where: { id },
+    include: {
+      customer: {
+        select: {
+          id: true,
+          code: true,
+          businessName: true,
+          contactPerson: true,
+          phone: true,
+          tin: true,
+        },
+      },
+      warehouse: { select: { id: true, name: true, code: true } },
+      confirmedBy: { select: { id: true, name: true } },
+      dispatchedBy: { select: { id: true, name: true } },
+      deliveredBy: { select: { id: true, name: true } },
+      paymentVerifiedBy: { select: { id: true, name: true } },
+      sale: { select: { id: true, number: true } },
+      items: {
+        include: {
+          product: {
+            select: {
+              id: true,
+              name: true,
+              sku: true,
+              vatApplicable: true,
+              chargeDelivery: true,
+              deliveryFee: true,
+            },
+          },
+          productUnit: {
+            select: { id: true, name: true, factor: true, defaultPrice: true },
+          },
+        },
+      },
+    },
+  });
+
+  if (!order) return null;
+
+  const warehouses = await db.warehouse.findMany({
+    where: { kind: "WAREHOUSE", isActive: true },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true, code: true },
+  });
+
+  const productIds = order.items.map((i) => i.productId);
+  const stockRows = await db.stockBatch.groupBy({
+    by: ["warehouseId", "productId"],
+    where: {
+      productId: { in: productIds },
+      warehouseId: { in: warehouses.map((w) => w.id) },
+      quantityOnHand: { gt: 0 },
+    },
+    _sum: { quantityOnHand: true },
+  });
+
+  const stockMap: Record<string, Record<string, number>> = {};
+  for (const r of stockRows) {
+    if (!stockMap[r.warehouseId]) stockMap[r.warehouseId] = {};
+    stockMap[r.warehouseId][r.productId] = r._sum.quantityOnHand ?? 0;
+  }
+
+  return { order, warehouses, stockMap };
+}
