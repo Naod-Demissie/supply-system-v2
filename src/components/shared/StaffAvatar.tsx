@@ -14,9 +14,9 @@ function getInitials(name: string) {
 }
 
 const SIZE_CLASSES = {
-  xs: "size-5 text-[9px]",
-  sm: "size-6 text-[10px]",
-  md: "size-7 text-xs",
+  xs: "size-7",
+  sm: "size-8",
+  md: "size-9",
 } as const;
 
 export function StaffAvatar({
@@ -33,7 +33,7 @@ export function StaffAvatar({
   return (
     <Avatar className={cn(SIZE_CLASSES[size], "shrink-0", className)}>
       <AvatarImage src={photoUrl ?? undefined} alt={name} />
-      <AvatarFallback className="font-medium">
+      <AvatarFallback className="text-[10px] font-medium leading-none">
         {getInitials(name) || "?"}
       </AvatarFallback>
     </Avatar>

@@ -20,6 +20,7 @@ import {
 import { createStockIssueAction } from "@/features/field-workflow/actions";
 import { StaffAvatar } from "@/components/shared/StaffAvatar";
 import { formatETB, formatNumber } from "@/lib/money";
+import { cn } from "@/lib/utils";
 
 interface IssueProductOption {
   id: string;
@@ -322,7 +323,14 @@ export function StockIssueFormClient({
                     const lineTotal = qtyNum > 0 ? qtyNum * unitPriceNum : 0;
 
                     return (
-                      <tr key={row.productId} className="hover:bg-muted/20">
+                      <tr
+                        key={row.productId}
+                        className={cn(
+                          qtyNum > 0
+                            ? "hover:bg-muted/20"
+                            : "bg-muted/50 text-muted-foreground"
+                        )}
+                      >
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3">
                             <div className="bg-muted/40 relative size-10 shrink-0 overflow-hidden rounded-md border">
@@ -442,7 +450,12 @@ export function StockIssueFormClient({
                 return (
                   <div
                     key={row.productId}
-                    className="bg-muted/20 grid gap-3 rounded-xl border p-3"
+                    className={cn(
+                      "grid gap-3 rounded-xl border p-3",
+                      qtyNum > 0
+                        ? "bg-card"
+                        : "bg-muted/50 text-muted-foreground"
+                    )}
                   >
                     <div className="flex items-center gap-3">
                       <div className="bg-muted/40 relative size-10 shrink-0 overflow-hidden rounded-md border">

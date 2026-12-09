@@ -26,6 +26,7 @@ import { createInventoryStockReturnAction } from "@/features/field-workflow/acti
 import { buildInventoryReturnItems } from "@/features/field-workflow/return-form-utils";
 import { StaffAvatar } from "@/components/shared/StaffAvatar";
 import { formatETB, formatNumber } from "@/lib/money";
+import { cn } from "@/lib/utils";
 
 interface ProductOption {
   id: string;
@@ -337,7 +338,11 @@ export function InventoryStockReturnFormClient({
                           return (
                             <tr
                               key={row.productId}
-                              className="hover:bg-muted/20"
+                              className={cn(
+                                qtyNum > 0
+                                  ? "hover:bg-muted/20"
+                                  : "bg-muted/50 text-muted-foreground"
+                              )}
                             >
                               <td className="px-4 py-3">
                                 <div className="flex items-center gap-3">
@@ -462,7 +467,12 @@ export function InventoryStockReturnFormClient({
                       return (
                         <div
                           key={row.productId}
-                          className="bg-muted/20 grid gap-3 rounded-xl border p-3"
+                          className={cn(
+                            "grid gap-3 rounded-xl border p-3",
+                            qtyNum > 0
+                              ? "bg-card"
+                              : "bg-muted/50 text-muted-foreground"
+                          )}
                         >
                           <div className="flex items-center gap-3">
                             <div className="bg-muted/40 relative size-10 shrink-0 overflow-hidden rounded-md border">
