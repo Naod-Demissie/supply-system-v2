@@ -1,43 +1,66 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { createFieldSaleAction } from "@/features/field/actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
+import { RecordPageHeader } from "@/components/shared/RecordPageHeader";
+import { Combobox } from "@/components/ui/combobox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Label, RequiredMark } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { compressAndUploadFile } from "@/lib/upload-client";
+import { formatETB, formatNumber } from "@/lib/money";
 import {
   computeFieldSaleTotals,
   fieldMoneyToCents,
   formatFieldMoney,
 } from "@/features/field/sale-totals";
+import { CustomerSource } from "@prisma/client";
 import { toast } from "sonner";
 import {
   Banknote,
   CheckCircle2,
   CreditCard,
   Landmark,
-  Minus,
   Plus,
-  Search,
   Share2,
+  ShoppingBag,
   Trash2,
   Upload,
 } from "lucide-react";
 
 type FieldPaymentMethod = "CASH" | "BANK_TRANSFER" | "CREDIT";
 
+interface DispatchedOrderSummary {
+  id: string;
+  number: string;
+  items: Array<{
+    productId: string;
+    productUnitId: string;
+    quantity: number;
+  }>;
+}
+
 interface FieldCustomer {
   id: string;
   businessName: string;
   email: string | null;
+  source: CustomerSource;
   creditEnabled: boolean;
   creditLimit: string;
   balance: string;
   hasOverdueInvoices: boolean;
+  dispatchedOrder: DispatchedOrderSummary | null;
 }
 
 interface FieldProduct {
@@ -57,10 +80,70 @@ interface FieldProduct {
   }>;
 }
 
-interface CartLine {
+interface SaleLine {
   productId: string;
-  unitId: string;
+  productUnitId: string;
   quantity: number;
+}
+
+function availableInUnit(
+  product: FieldProduct,
+  unit: FieldProduct["units"][number]
+) {
+  return Math.floor(product.availableBaseQuantity / unit.factor);
+}
+
+function buildVanLinesFromDispatchedOrder(
+  customer: FieldCustomer | undefined,
+  products: FieldProduct[]
+): { lines: SaleLine[]; missingCount: number } | null {
+  if (
+    !customer ||
+    customer.source !== "ONLINE" ||
+    !customer.dispatchedOrder?.items.length
+  ) {
+    return null;
+  }
+
+  const populated: SaleLine[] = [];
+  let missingCount = 0;
+
+  for (const item of customer.dispatchedOrder.items) {
+    const product = products.find((p) => p.id === item.productId);
+    if (!product || !product.units.length) {
+      missingCount++;
+      continue;
+    }
+    const unit =
+      product.units.find((u) => u.id === item.productUnitId) ??
+      product.units[0];
+    const maxQty = availableInUnit(product, unit);
+    if (maxQty < 1) {
+      missingCount++;
+      continue;
+    }
+    populated.push({
+      productId: product.id,
+      productUnitId: unit.id,
+      quantity: Math.min(Math.max(1, item.quantity), maxQty),
+    });
+  }
+
+  return { lines: populated, missingCount };
+}
+
+function getDefaultVanLines(products: FieldProduct[]): SaleLine[] {
+  const firstAvailable = products.find(
+    (p) => p.units[0] && availableInUnit(p, p.units[0]) >= 1
+  );
+  if (!firstAvailable || !firstAvailable.units[0]) return [];
+  return [
+    {
+      productId: firstAvailable.id,
+      productUnitId: firstAvailable.units[0].id,
+      quantity: 1,
+    },
+  ];
 }
 
 export function SalesVanSaleClient({
@@ -85,23 +168,27 @@ export function SalesVanSaleClient({
   initialCustomerId?: string;
   visitId?: string;
 }) {
-const tMessages: Record<string, string> = {"title":"New van sale","description":"Build one sale for a customer from your van stock.","officeSaleRestricted":"Sales representatives must record field sales from their assigned van.","customer":"Customer","searchCustomer":"Search your customers","balance":"Balance ETB {amount}","noCustomers":"No customers found for your route.","creditStatus":"Credit eligibility","creditAvailable":"Available","creditUnavailable":"Credit unavailable","creditBalance":"Balance ETB {balance} · Limit {limit}","noCreditLimit":"No limit","overdueWarning":"This customer has overdue invoices. Credit is blocked.","addProducts":"Add products","searchProducts":"Search van stock","noVanStock":"No sellable stock in your van","requestStockHint":"Request stock from your store keeper to make a sale.","noProductsMatch":"No matching products.","earliestExpiry":"FEFO from {date}","addProduct":"Add {product}","cartTitle":"Sale items ({count})","emptyCart":"Add a product to start this sale.","removeProduct":"Remove {product}","unit":"Sellable unit","decreaseQuantity":"Decrease quantity","increaseQuantity":"Increase quantity","paymentMethod":"Payment method","cash":"Cash","bankTransfer":"Bank transfer","credit":"Credit","bankAccount":"Deposit account","selectBankAccount":"Choose a bank account","bank":"Bank","noBankAccounts":"No active bank accounts are configured.","transferReference":"Transfer reference","transferProof":"Transfer proof (image or PDF, up to 5 MB)","uploadingProof":"Uploading proof…","proofTooLarge":"The proof file must be 5 MB or smaller.","proofUploadFailed":"Could not upload the transfer proof.","completeRequiredFields":"Choose a customer and add at least one product.","transferRequirements":"Choose the receiving account and upload transfer proof.","subtotal":"Subtotal","vat":"VAT","deliveryFees":"Delivery fees","total":"Total","recordingSale":"Recording sale…","completeSale":"Complete sale","saleRecorded":"Sale recorded","saleFailed":"Could not record the sale. Please try again.","invoice":"Sales invoice","invoiceNumber":"Invoice {number}","downloadInvoice":"Download invoice","shareInvoice":"Share invoice","invoiceShareText":"Sales invoice {number}","invoiceLinkCopied":"Invoice link copied.","startAnotherSale":"Start another sale"};
-const t = (key: string) => tMessages[key] ?? key;
   const locale = "en";
-  const [customerId, setCustomerId] = useState(
-    customers.some((customer) => customer.id === initialCustomerId)
-      ? initialCustomerId!
-      : ""
-  );
-  const [customerSearch, setCustomerSearch] = useState("");
-  const [productSearch, setProductSearch] = useState("");
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const initialCustomer = customers.find((c) => c.id === initialCustomerId);
+
+  const [customerId, setCustomerId] = useState(initialCustomer?.id ?? "");
+  const [lines, setLines] = useState<SaleLine[]>(() => {
+    const orderResult = buildVanLinesFromDispatchedOrder(
+      initialCustomer,
+      products
+    );
+    if (orderResult && orderResult.lines.length > 0) {
+      return orderResult.lines;
+    }
+    return getDefaultVanLines(products);
+  });
   const [paymentMethod, setPaymentMethod] =
     useState<FieldPaymentMethod>("CASH");
   const [bankAccountId, setBankAccountId] = useState(bankAccounts[0]?.id ?? "");
   const [reference, setReference] = useState("");
   const [proofUrl, setProofUrl] = useState("");
   const [proofName, setProofName] = useState("");
+  const [notes, setNotes] = useState("");
   const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
@@ -113,24 +200,35 @@ const t = (key: string) => tMessages[key] ?? key;
   const selectedCustomer = customers.find(
     (customer) => customer.id === customerId
   );
-  const filteredCustomers = customers
-    .filter((customer) =>
-      customer.businessName.toLowerCase().includes(customerSearch.toLowerCase())
-    )
-    .slice(0, 8);
-  const filteredProducts = products.filter((product) =>
-    product.name.toLowerCase().includes(productSearch.toLowerCase())
-  );
-  const cartDetails = cart.flatMap((line) => {
+
+  const customerOptions = customers.map((customer) => ({
+    value: customer.id,
+    label:
+      customer.balance !== "0"
+        ? `${customer.businessName} (Bal: ETB ${formatFieldMoney(fieldMoneyToCents(customer.balance), locale)})`
+        : customer.businessName,
+  }));
+
+  const productOptions = products.map((product) => {
+    const defaultUnit = product.units[0];
+    const available = defaultUnit ? availableInUnit(product, defaultUnit) : 0;
+    return {
+      value: product.id,
+      label: `${product.name} (${available} ${defaultUnit?.name ?? product.baseUnitName})`,
+    };
+  });
+
+  const lineDetails = lines.flatMap((line) => {
     const product = products.find((item) => item.id === line.productId);
-    const unit = product?.units.find((item) => item.id === line.unitId);
+    const unit = product?.units.find((item) => item.id === line.productUnitId);
     if (!product || !unit) return [];
     return [{ line, product, unit }];
   });
+
   const totals = useMemo(
     () =>
       computeFieldSaleTotals(
-        cartDetails.map(({ line, product, unit }) => ({
+        lineDetails.map(({ line, product, unit }) => ({
           quantity: line.quantity,
           unitPrice: unit.defaultPrice,
           vatApplicable: product.vatApplicable,
@@ -140,8 +238,9 @@ const t = (key: string) => tMessages[key] ?? key;
         vatRate,
         pricesIncludeVat
       ),
-    [cartDetails, pricesIncludeVat, vatRate]
+    [lineDetails, pricesIncludeVat, vatRate]
   );
+
   const selectedCustomerBalance = selectedCustomer
     ? fieldMoneyToCents(selectedCustomer.balance)
     : 0;
@@ -156,56 +255,47 @@ const t = (key: string) => tMessages[key] ?? key;
 
   const invalidateRequest = () => setIdempotencyKey(null);
 
-  const availableInUnit = (
-    product: FieldProduct,
-    unit: FieldProduct["units"][number]
-  ) => Math.floor(product.availableBaseQuantity / unit.factor);
-
-  const addProduct = (product: FieldProduct) => {
-    const unit = product.units[0];
-    if (!unit || availableInUnit(product, unit) < 1) return;
-    setCart((current) => {
-      if (current.some((line) => line.productId === product.id)) return current;
-      return [
-        ...current,
-        { productId: product.id, unitId: unit.id, quantity: 1 },
-      ];
-    });
+  const handleCustomerChange = (nextCustomerId: string) => {
+    setCustomerId(nextCustomerId);
     invalidateRequest();
+    const nextCustomer = customers.find((c) => c.id === nextCustomerId);
+    const orderResult = buildVanLinesFromDispatchedOrder(
+      nextCustomer,
+      products
+    );
+    if (orderResult && nextCustomer?.dispatchedOrder) {
+      if (orderResult.lines.length > 0) {
+        setLines(orderResult.lines);
+        toast.info(
+          `Pre-populated ${orderResult.lines.length} item(s) from dispatched order ${nextCustomer.dispatchedOrder.number}`
+        );
+      }
+      if (orderResult.missingCount > 0) {
+        toast.warning(
+          `${orderResult.missingCount} item(s) from order ${nextCustomer.dispatchedOrder.number} are not available in your van stock.`
+        );
+      }
+    }
   };
 
-  const changeQuantity = (line: CartLine, change: number) => {
-    const product = products.find((item) => item.id === line.productId);
-    const unit = product?.units.find((item) => item.id === line.unitId);
-    if (!product || !unit) return;
-    const maximum = availableInUnit(product, unit);
-    setCart((current) =>
-      current
-        .map((item) =>
-          item === line
-            ? { ...item, quantity: Math.min(maximum, item.quantity + change) }
-            : item
-        )
-        .filter((item) => item.quantity > 0)
-    );
-    invalidateRequest();
-  };
+  const addLine = () => {
+    const firstAvailable =
+      products.find(
+        (p) =>
+          p.units[0] &&
+          availableInUnit(p, p.units[0]) >= 1 &&
+          !lines.some((l) => l.productId === p.id)
+      ) ?? products.find((p) => p.units[0] && availableInUnit(p, p.units[0]) >= 1);
 
-  const changeUnit = (line: CartLine, unitId: string) => {
-    const product = products.find((item) => item.id === line.productId);
-    const unit = product?.units.find((item) => item.id === unitId);
-    if (!product || !unit) return;
-    setCart((current) =>
-      current.map((item) =>
-        item === line
-          ? {
-              ...item,
-              unitId,
-              quantity: Math.min(item.quantity, availableInUnit(product, unit)),
-            }
-          : item
-      )
-    );
+    if (!firstAvailable || !firstAvailable.units[0]) return;
+    setLines([
+      ...lines,
+      {
+        productId: firstAvailable.id,
+        productUnitId: firstAvailable.units[0].id,
+        quantity: 1,
+      },
+    ]);
     invalidateRequest();
   };
 
@@ -223,7 +313,9 @@ const t = (key: string) => tMessages[key] ?? key;
       invalidateRequest();
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Could not upload the transfer proof."
+        error instanceof Error
+          ? error.message
+          : "Could not upload the transfer proof."
       );
     } finally {
       setUploading(false);
@@ -232,7 +324,7 @@ const t = (key: string) => tMessages[key] ?? key;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerId || cart.length === 0) {
+    if (!customerId || lines.length === 0) {
       toast.error("Choose a customer and add at least one product.");
       return;
     }
@@ -254,13 +346,17 @@ const t = (key: string) => tMessages[key] ?? key;
         paymentMethod,
         bankAccountId:
           paymentMethod === "BANK_TRANSFER" ? bankAccountId : undefined,
-        reference: reference || undefined,
+        reference:
+          paymentMethod === "BANK_TRANSFER" && reference
+            ? reference
+            : undefined,
         proofUrl: paymentMethod === "BANK_TRANSFER" ? proofUrl : undefined,
+        notes: notes || undefined,
         visitId,
         idempotencyKey: requestKey,
-        items: cart.map((line) => ({
+        items: lines.map((line) => ({
           productId: line.productId,
-          productUnitId: line.unitId,
+          productUnitId: line.productUnitId,
           quantity: line.quantity,
         })),
       });
@@ -331,10 +427,11 @@ const t = (key: string) => tMessages[key] ?? key;
             className="h-11 sm:col-span-2"
             onClick={() => {
               setSaleResult(null);
-              setCart([]);
+              setLines(getDefaultVanLines(products));
               setProofUrl("");
               setProofName("");
               setReference("");
+              setNotes("");
               setIdempotencyKey(null);
             }}
           >
@@ -346,70 +443,138 @@ const t = (key: string) => tMessages[key] ?? key;
   }
 
   return (
-    <div className="space-y-4">
+    <form id="van-sale-form" onSubmit={handleSubmit} className="space-y-6">
+      <RecordPageHeader
+        backHref="/sales"
+        backLabel={"Back to Sales"}
+        actions={
+          <>
+            <Link
+              href="/sales"
+              className={buttonVariants({
+                variant: "outline",
+                className: "h-11",
+              })}
+            >
+              {"Cancel"}
+            </Link>
+            <Button
+              type="submit"
+              className="h-11"
+              disabled={
+                busy ||
+                uploading ||
+                !customerId ||
+                lines.length === 0 ||
+                (paymentMethod === "CREDIT" && creditBlocked) ||
+                (paymentMethod === "BANK_TRANSFER" &&
+                  (!bankAccountId || !proofUrl))
+              }
+            >
+              {busy ? "Recording sale…" : "Complete sale"}
+            </Button>
+          </>
+        }
+      >
+        <div>
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+            Record Van Sale
+          </h1>
+          <p className="text-muted-foreground text-sm">
+            Record a sale from your assigned van inventory with automatic FEFO
+            batch allocation
+          </p>
+        </div>
+      </RecordPageHeader>
+
       <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-lg">{"New van sale"}</CardTitle>
-          <p className="text-muted-foreground text-sm">{"Build one sale for a customer from your van stock."}</p>
+        <CardHeader className="border-b pb-4">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <ShoppingBag className="text-primary h-4 w-4" />
+            Sale Details
+          </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="field-sale-customer">{"Customer"}</Label>
-            <div className="relative">
-              <Search className="text-muted-foreground pointer-events-none absolute top-3 left-3 h-4 w-4" />
-              <Input
-                id="field-sale-customer"
-                value={customerSearch || selectedCustomer?.businessName || ""}
-                onChange={(event) => {
-                  setCustomerSearch(event.target.value);
-                  setCustomerId("");
+        <CardContent className="space-y-5 pt-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>
+                Customer <RequiredMark />
+              </Label>
+              <Combobox
+                options={customerOptions}
+                value={customerId}
+                onChange={handleCustomerChange}
+                placeholder="Select customer"
+                searchPlaceholder="Search your customers..."
+              />
+              {!customers.length && (
+                <p className="text-muted-foreground text-xs">
+                  No customers found for your route.
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>
+                Payment Method <RequiredMark />
+              </Label>
+              <Select
+                value={paymentMethod}
+                onValueChange={(v) => {
+                  setPaymentMethod((v as FieldPaymentMethod) ?? "CASH");
                   invalidateRequest();
                 }}
-                placeholder={"Search your customers"}
-                className="h-11 pl-9"
-                autoComplete="off"
-              />
-            </div>
-            {customerSearch && (
-              <div className="bg-card max-h-52 overflow-y-auto rounded-lg border">
-                {filteredCustomers.length ? (
-                  filteredCustomers.map((customer) => (
-                    <button
-                      key={customer.id}
-                      type="button"
-                      className="hover:bg-primary/5 flex min-h-11 w-full items-center justify-between border-b px-3 text-left text-sm last:border-0"
-                      onClick={() => {
-                        setCustomerId(customer.id);
-                        setCustomerSearch("");
-                        invalidateRequest();
-                      }}
-                    >
-                      <span className="font-medium">
-                        {customer.businessName}
-                      </span>
-                      {customer.balance !== "0" && (
-                        <span className="text-muted-foreground text-xs">
-                          {`Balance ETB ${formatFieldMoney(
-                              fieldMoneyToCents(customer.balance),
-                              locale
-                            )}`}
-                        </span>
+              >
+                <SelectTrigger className="h-9">
+                  <SelectValue>
+                    <span className="flex items-center gap-2">
+                      {paymentMethod === "CASH" ? (
+                        <>
+                          <Banknote className="text-muted-foreground h-4 w-4" />
+                          <span>Cash</span>
+                        </>
+                      ) : paymentMethod === "BANK_TRANSFER" ? (
+                        <>
+                          <Landmark className="text-muted-foreground h-4 w-4" />
+                          <span>Bank Transfer</span>
+                        </>
+                      ) : (
+                        <>
+                          <CreditCard className="text-muted-foreground h-4 w-4" />
+                          <span>Credit</span>
+                        </>
                       )}
-                    </button>
-                  ))
-                ) : (
-                  <p className="text-muted-foreground p-3 text-sm">
-                    {"No customers found for your route."}
-                  </p>
-                )}
+                    </span>
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="CASH">
+                    <Banknote className="text-muted-foreground h-4 w-4" />
+                    <span>Cash</span>
+                  </SelectItem>
+                  <SelectItem value="BANK_TRANSFER">
+                    <Landmark className="text-muted-foreground h-4 w-4" />
+                    <span>Bank Transfer</span>
+                  </SelectItem>
+                  <SelectItem value="CREDIT">
+                    <CreditCard className="text-muted-foreground h-4 w-4" />
+                    <span>Credit</span>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {selectedCustomer?.source === "ONLINE" &&
+            selectedCustomer.dispatchedOrder && (
+              <div className="border-primary/20 bg-primary/5 rounded-lg border px-3 py-2 text-sm">
+                Pre-populated from dispatched online order{" "}
+                <span className="font-mono font-semibold">
+                  {selectedCustomer.dispatchedOrder.number}
+                </span>
+                .
               </div>
             )}
-            {!customers.length && (
-              <p className="text-muted-foreground text-sm">
-                {"No customers found for your route."}
-              </p>
-            )}
-          </div>
 
           {selectedCustomer && paymentMethod === "CREDIT" && (
             <div
@@ -420,344 +585,326 @@ const t = (key: string) => tMessages[key] ?? key;
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium">{"Credit eligibility"}</span>
+                <span className="font-medium">Credit eligibility</span>
                 <Badge variant={creditBlocked ? "destructive" : "secondary"}>
-                  {creditBlocked
-                    ? "Credit unavailable"
-                    : "Available"}
+                  {creditBlocked ? "Credit unavailable" : "Available"}
                 </Badge>
               </div>
               <p className="text-muted-foreground mt-1">
-                {`Balance ETB ${formatFieldMoney(selectedCustomerBalance, locale)} · Limit ${selectedCustomerLimit > 0
-                      ? formatFieldMoney(selectedCustomerLimit, locale)
-                      : t("noCreditLimit")}`}
+                {`Balance ETB ${formatFieldMoney(selectedCustomerBalance, locale)} · Limit ${
+                  selectedCustomerLimit > 0
+                    ? formatFieldMoney(selectedCustomerLimit, locale)
+                    : "No limit"
+                }`}
               </p>
               {selectedCustomer.hasOverdueInvoices && (
-                <p className="text-destructive mt-1">{"This customer has overdue invoices. Credit is blocked."}</p>
+                <p className="text-destructive mt-1">
+                  This customer has overdue invoices. Credit is blocked.
+                </p>
               )}
             </div>
           )}
-        </CardContent>
-      </Card>
 
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">{"Add products"}</CardTitle>
-          <div className="relative pt-2">
-            <Search className="text-muted-foreground pointer-events-none absolute top-5 left-3 h-4 w-4" />
-            <Input
-              value={productSearch}
-              onChange={(event) => setProductSearch(event.target.value)}
-              placeholder={"Search van stock"}
-              className="h-11 pl-9"
-            />
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {!products.length ? (
-            <TableEmptyState
-              title={"No sellable stock in your van"}
-              description={"Request stock from your store keeper to make a sale."}
-              className="min-h-0 rounded-lg p-5"
-            />
-          ) : !filteredProducts.length ? (
-            <TableEmptyState
-              title={"No matching products."}
-              className="min-h-0 rounded-lg p-5"
-            />
-          ) : (
-            filteredProducts.map((product) => {
-              const defaultUnit = product.units[0];
-              const available = defaultUnit
-                ? availableInUnit(product, defaultUnit)
-                : 0;
-              return (
-                <div
-                  key={product.id}
-                  className="flex items-center justify-between gap-3 rounded-lg border p-3"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">{product.name}</p>
-                    <p className="text-muted-foreground text-xs">
-                      {available} {defaultUnit?.name ?? product.baseUnitName}
-                      {product.earliestExpiry
-                        ? ` · ${`FEFO from ${new Intl.DateTimeFormat(locale, {
-                              dateStyle: "medium",
-                            }).format(new Date(product.earliestExpiry))}`}`
-                        : ""}
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="outline"
-                    className="border-primary/30 text-primary hover:bg-primary/10 h-11 w-11 shrink-0 rounded-full"
-                    aria-label={`Add ${product.name}`}
-                    disabled={
-                      available < 1 ||
-                      cart.some((line) => line.productId === product.id)
-                    }
-                    onClick={() => addProduct(product)}
-                  >
-                    <Plus className="h-4 w-4" />
-                  </Button>
-                </div>
-              );
-            })
-          )}
-        </CardContent>
-      </Card>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">
-              {`Sale items (${cart.length})`}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {!cartDetails.length ? (
-              <p className="text-muted-foreground rounded-lg border border-dashed p-4 text-center text-sm">
-                {"Add a product to start this sale."}
-              </p>
-            ) : (
-              cartDetails.map(({ line, product, unit }) => {
-                const maxQuantity = availableInUnit(product, unit);
-                return (
-                  <div
-                    key={`${line.productId}-${line.unitId}`}
-                    className="space-y-3 rounded-lg border p-3"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="font-medium">{product.name}</p>
-                        <p className="text-muted-foreground text-sm">
-                          ETB {unit.defaultPrice} / {unit.name}
-                        </p>
-                      </div>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        className="text-muted-foreground hover:text-destructive h-9 w-9 shrink-0"
-                        aria-label={`Remove ${product.name}`}
-                        onClick={() => {
-                          setCart((current) =>
-                            current.filter((item) => item !== line)
-                          );
-                          invalidateRequest();
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <select
-                        value={line.unitId}
-                        onChange={(event) =>
-                          changeUnit(line, event.target.value)
-                        }
-                        className="border-input bg-background h-11 min-w-32 rounded-md border px-3 text-sm"
-                        aria-label={"Sellable unit"}
-                      >
-                        {product.units.map((option) => (
-                          <option key={option.id} value={option.id}>
-                            {option.name} · ETB {option.defaultPrice}
-                          </option>
-                        ))}
-                      </select>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="outline"
-                          className="h-11 w-11 rounded-full"
-                          aria-label={"Decrease quantity"}
-                          disabled={line.quantity <= 1}
-                          onClick={() => changeQuantity(line, -1)}
-                        >
-                          <Minus className="h-4 w-4" />
-                        </Button>
-                        <span className="min-w-6 text-center font-semibold">
-                          {line.quantity}
-                        </span>
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="outline"
-                          className="h-11 w-11 rounded-full"
-                          aria-label={"Increase quantity"}
-                          disabled={line.quantity >= maxQuantity}
-                          onClick={() => changeQuantity(line, 1)}
-                        >
-                          <Plus className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">{"Payment method"}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  ["CASH", Banknote, "cash"],
-                  ["BANK_TRANSFER", Landmark, "bankTransfer"],
-                  ["CREDIT", CreditCard, "credit"],
-                ] as const
-              ).map(([method, Icon, key]) => (
-                <button
-                  key={method}
-                  type="button"
-                  aria-pressed={paymentMethod === method}
-                  onClick={() => {
-                    setPaymentMethod(method);
+          {paymentMethod === "BANK_TRANSFER" && (
+            <div className="grid gap-4 rounded-lg border p-4 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="field-bank-account">
+                  Deposit Account <RequiredMark />
+                </Label>
+                <Select
+                  value={bankAccountId}
+                  onValueChange={(v) => {
+                    setBankAccountId(v ?? "");
                     invalidateRequest();
                   }}
-                  className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg border p-2 text-xs font-medium transition-colors ${
-                    paymentMethod === method
-                      ? "border-primary bg-primary/5 text-primary"
-                      : "border-border bg-card text-muted-foreground hover:bg-muted/70"
-                  }`}
                 >
-                  <Icon className="h-5 w-5" />
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-
-            {paymentMethod === "BANK_TRANSFER" && (
-              <div className="space-y-3 rounded-lg border p-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="field-bank-account">{"Deposit account"}</Label>
-                  <select
-                    id="field-bank-account"
-                    value={bankAccountId}
-                    onChange={(event) => {
-                      setBankAccountId(event.target.value);
-                      invalidateRequest();
-                    }}
-                    className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm"
-                    required
-                  >
-                    <option value="">{"Choose a bank account"}</option>
+                  <SelectTrigger id="field-bank-account" className="h-9">
+                    <SelectValue placeholder="Choose a bank account" />
+                  </SelectTrigger>
+                  <SelectContent>
                     {bankAccounts.map((account) => (
-                      <option key={account.id} value={account.id}>
+                      <SelectItem key={account.id} value={account.id}>
                         {account.bankName ?? "Bank"} · {account.name}
                         {account.accountNumber
                           ? ` · ${account.accountNumber}`
                           : ""}
-                      </option>
+                      </SelectItem>
                     ))}
-                  </select>
-                  {!bankAccounts.length && (
-                    <p className="text-destructive text-sm">
-                      {"No active bank accounts are configured."}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="field-transfer-reference">
-                    {"Transfer reference"}
-                  </Label>
-                  <Input
-                    id="field-transfer-reference"
-                    value={reference}
-                    onChange={(event) => {
-                      setReference(event.target.value);
-                      invalidateRequest();
-                    }}
-                    className="h-11"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="field-transfer-proof">
-                    {"Transfer proof (image or PDF, up to 5 MB)"}
-                  </Label>
-                  <Input
-                    id="field-transfer-proof"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,application/pdf"
-                    className="file:bg-primary/10 file:text-primary h-11 cursor-pointer file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-1 file:text-sm file:font-medium"
-                    onChange={(event) =>
-                      void uploadProof(event.target.files?.[0])
-                    }
-                    disabled={uploading}
-                    required={!proofUrl}
-                  />
-                  {uploading && (
-                    <p className="text-muted-foreground text-sm">
-                      {"Uploading proof…"}
-                    </p>
-                  )}
-                  {proofName && (
-                    <p className="text-primary flex items-center gap-2 text-sm">
-                      <Upload className="h-4 w-4" />
-                      {proofName}
-                    </p>
-                  )}
-                </div>
+                  </SelectContent>
+                </Select>
+                {!bankAccounts.length && (
+                  <p className="text-destructive text-xs">
+                    No active bank accounts are configured.
+                  </p>
+                )}
               </div>
-            )}
 
-            {paymentMethod === "CREDIT" && creditBlocked && (
-              <p className="border-destructive/30 bg-destructive/5 text-destructive rounded-lg border p-3 text-sm">
-                {"Credit unavailable"}
-              </p>
-            )}
-          </CardContent>
-        </Card>
+              <div className="space-y-1.5">
+                <Label htmlFor="field-transfer-reference">
+                  Transfer Reference ID
+                </Label>
+                <Input
+                  id="field-transfer-reference"
+                  placeholder="e.g. bank slip / receipt ref"
+                  value={reference}
+                  onChange={(event) => {
+                    setReference(event.target.value);
+                    invalidateRequest();
+                  }}
+                />
+              </div>
 
-        <Card className="border-primary/20">
-          <CardContent className="space-y-2 p-4">
-            <div className="text-muted-foreground flex justify-between text-sm">
-              <span>{"Subtotal"}</span>
-              <span>ETB {formatFieldMoney(totals.subtotalCents, locale)}</span>
+              <div className="space-y-1.5">
+                <Label htmlFor="field-transfer-proof">
+                  Transfer Screenshot / Proof <RequiredMark />
+                </Label>
+                <Input
+                  id="field-transfer-proof"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  className="file:bg-primary/10 file:text-primary h-9 cursor-pointer file:mr-3 file:rounded-md file:border-0 file:px-2.5 file:py-0.5 file:text-xs file:font-medium"
+                  onChange={(event) =>
+                    void uploadProof(event.target.files?.[0])
+                  }
+                  disabled={uploading}
+                  required={!proofUrl}
+                />
+                {uploading && (
+                  <p className="text-muted-foreground text-xs">
+                    Uploading proof…
+                  </p>
+                )}
+                {proofName && (
+                  <p className="text-primary flex items-center gap-1.5 text-xs">
+                    <Upload className="h-3.5 w-3.5" />
+                    <span className="truncate">{proofName}</span>
+                  </p>
+                )}
+              </div>
             </div>
-            <div className="text-muted-foreground flex justify-between text-sm">
-              <span>{"VAT"}</span>
-              <span>ETB {formatFieldMoney(totals.vatCents, locale)}</span>
+          )}
+
+          <div className="space-y-1.5">
+            <Label htmlFor="van-sale-notes">Notes</Label>
+            <Input
+              id="van-sale-notes"
+              placeholder="Delivery or invoice notes"
+              value={notes}
+              onChange={(e) => {
+                setNotes(e.target.value);
+                invalidateRequest();
+              }}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between border-b pb-4">
+          <CardTitle className="text-base">
+            Sale Items ({formatNumber(lines.length)})
+          </CardTitle>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={addLine}
+            disabled={!products.length}
+          >
+            <Plus className="mr-1.5 h-4 w-4" />
+            Add Item
+          </Button>
+        </CardHeader>
+        <CardContent className="space-y-4 pt-5">
+          {!products.length ? (
+            <TableEmptyState
+              title={"No sellable stock in your van"}
+              description={
+                "Request stock from your store keeper to make a sale."
+              }
+              className="min-h-0 rounded-lg p-5"
+            />
+          ) : lines.length === 0 ? (
+            <p className="text-muted-foreground py-6 text-center text-sm">
+              No items added yet. Click &ldquo;Add Item&rdquo; to start.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {lines.map((line, idx) => {
+                const prod = products.find((p) => p.id === line.productId);
+                const units = prod?.units ?? [];
+                const activeUnit = units.find(
+                  (u) => u.id === line.productUnitId
+                );
+                const unitPrice = Number(activeUnit?.defaultPrice ?? 0);
+                const lineTotal = unitPrice * line.quantity;
+                const maxQuantity =
+                  prod && activeUnit ? availableInUnit(prod, activeUnit) : 1;
+
+                return (
+                  <div
+                    key={idx}
+                    className="bg-muted/20 grid gap-3 rounded-xl border p-3 sm:grid-cols-12 sm:items-end"
+                  >
+                    <div className="space-y-1 sm:col-span-5">
+                      <Label className="text-muted-foreground text-xs">
+                        Product <RequiredMark />
+                      </Label>
+                      <Combobox
+                        options={productOptions}
+                        value={line.productId}
+                        onChange={(v) => {
+                          const nextP = products.find((p) => p.id === v);
+                          const nextUnit = nextP?.units[0];
+                          const nextMax =
+                            nextP && nextUnit
+                              ? Math.max(1, availableInUnit(nextP, nextUnit))
+                              : 1;
+                          const next = [...lines];
+                          next[idx] = {
+                            productId: v,
+                            productUnitId: nextUnit?.id ?? "",
+                            quantity: Math.min(line.quantity, nextMax),
+                          };
+                          setLines(next);
+                          invalidateRequest();
+                        }}
+                        placeholder="Select product"
+                        searchPlaceholder="Search van stock..."
+                      />
+                    </div>
+
+                    <div className="space-y-1 sm:col-span-3">
+                      <Label className="text-muted-foreground text-xs">
+                        Unit <RequiredMark />
+                      </Label>
+                      <Select
+                        value={line.productUnitId}
+                        onValueChange={(v) => {
+                          const nextUnit = units.find((u) => u.id === v);
+                          const nextMax =
+                            prod && nextUnit
+                              ? Math.max(1, availableInUnit(prod, nextUnit))
+                              : 1;
+                          const next = [...lines];
+                          next[idx] = {
+                            ...line,
+                            productUnitId: v ?? "",
+                            quantity: Math.min(line.quantity, nextMax),
+                          };
+                          setLines(next);
+                          invalidateRequest();
+                        }}
+                      >
+                        <SelectTrigger className="bg-card h-9">
+                          <SelectValue>
+                            {activeUnit
+                              ? `${activeUnit.name} — ${formatETB(activeUnit.defaultPrice)}`
+                              : ""}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {units.map((u) => (
+                            <SelectItem key={u.id} value={u.id}>
+                              {u.name} — {formatETB(u.defaultPrice)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-1 sm:col-span-2">
+                      <Label className="text-muted-foreground text-xs">
+                        Qty <RequiredMark />{" "}
+                        <span className="text-muted-foreground/80">
+                          (max {maxQuantity})
+                        </span>
+                      </Label>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={Math.max(1, maxQuantity)}
+                        value={line.quantity}
+                        onChange={(e) => {
+                          const parsed = Number(e.target.value) || 1;
+                          const clamped = Math.min(
+                            Math.max(1, parsed),
+                            Math.max(1, maxQuantity)
+                          );
+                          const next = [...lines];
+                          next[idx] = {
+                            ...line,
+                            quantity: clamped,
+                          };
+                          setLines(next);
+                          invalidateRequest();
+                        }}
+                        className="bg-card h-9 font-mono"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 sm:col-span-2 sm:justify-end">
+                      <div className="text-right">
+                        <span className="text-muted-foreground block text-[10px] uppercase">
+                          Subtotal
+                        </span>
+                        <span className="font-mono text-sm font-semibold">
+                          {formatETB(lineTotal)}
+                        </span>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={lines.length === 1}
+                        onClick={() => {
+                          setLines(lines.filter((_, i) => i !== idx));
+                          invalidateRequest();
+                        }}
+                        aria-label="Remove item"
+                      >
+                        <Trash2 className="text-destructive h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Summary & Form Footer */}
+          <div className="flex flex-col items-end gap-1.5 border-t pt-4 text-sm">
+            <div className="text-muted-foreground flex w-full max-w-xs justify-between">
+              <span>Subtotal</span>
+              <span className="font-mono">
+                ETB {formatFieldMoney(totals.subtotalCents, locale)}
+              </span>
+            </div>
+            <div className="text-muted-foreground flex w-full max-w-xs justify-between">
+              <span>VAT</span>
+              <span className="font-mono">
+                ETB {formatFieldMoney(totals.vatCents, locale)}
+              </span>
             </div>
             {totals.deliveryCents > 0 && (
-              <div className="text-muted-foreground flex justify-between text-sm">
-                <span>{"Delivery fees"}</span>
-                <span>
+              <div className="text-muted-foreground flex w-full max-w-xs justify-between">
+                <span>Delivery fees</span>
+                <span className="font-mono">
                   ETB {formatFieldMoney(totals.deliveryCents, locale)}
                 </span>
               </div>
             )}
-            <div className="flex justify-between border-t pt-3 text-lg font-bold">
-              <span>{"Total"}</span>
-              <span className="text-primary">
+            <div className="mt-1 flex w-full max-w-xs justify-between border-t pt-2">
+              <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+                Total
+              </span>
+              <span className="text-primary font-mono text-xl font-bold">
                 ETB {formatFieldMoney(totals.totalCents, locale)}
               </span>
             </div>
-            <Button
-              type="submit"
-              disabled={
-                busy ||
-                uploading ||
-                !customerId ||
-                cart.length === 0 ||
-                (paymentMethod === "CREDIT" && creditBlocked) ||
-                (paymentMethod === "BANK_TRANSFER" &&
-                  (!bankAccountId || !proofUrl))
-              }
-              className="mt-2 h-12 w-full text-base"
-            >
-              {busy ? "Recording sale…" : "Complete sale"}
-            </Button>
-          </CardContent>
-        </Card>
-      </form>
-    </div>
+          </div>
+        </CardContent>
+      </Card>
+    </form>
   );
 }

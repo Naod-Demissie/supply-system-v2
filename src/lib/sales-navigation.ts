@@ -1,11 +1,7 @@
 const NON_SALES_ROOTS = new Set([
-  "collections",
-  "day-close",
-  "day-closes",
   "inventory",
   "leave",
   "profile",
-  "remittances",
   "requests",
   "returns",
   "van-stock",

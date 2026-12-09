@@ -1,5 +1,4 @@
 import { db } from "@/lib/db";
-import { Prisma } from "@prisma/client";
 import { requireActiveUser } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/rbac/guards";
 
@@ -18,18 +17,12 @@ export async function getFieldHomeData(userId: string) {
     van,
     pendingIssues,
     pendingReturns,
-    rejectedRemittances,
-    pendingRemittances,
     todaySalesAgg,
-    cashSalesAgg,
-    cashCollectionsAgg,
-    verifiedRemittancesAgg,
     trackingSettings,
   ] = await Promise.all([
     db.fieldDay.findUnique({
       where: { userId_date: { userId, date: today } },
       include: {
-        dayClose: { select: { status: true } },
         visits: {
           orderBy: { checkInAt: "desc" },
           include: {
@@ -52,12 +45,6 @@ export async function getFieldHomeData(userId: string) {
     db.stockReturn.count({
       where: { salesUserId: userId, status: "DISCREPANCY" },
     }),
-    db.cashRemittance.count({
-      where: { submittedById: userId, status: "REJECTED" },
-    }),
-    db.cashRemittance.count({
-      where: { submittedById: userId, status: "PENDING" },
-    }),
     db.sale.aggregate({
       where: {
         soldById: userId,
@@ -67,48 +54,19 @@ export async function getFieldHomeData(userId: string) {
       _sum: { total: true },
       _count: { id: true },
     }),
-    db.sale.aggregate({
-      where: {
-        soldById: userId,
-        status: "COMPLETED",
-        paymentMethod: "CASH",
-      },
-      _sum: { amountPaid: true },
-    }),
-    db.customerPayment.aggregate({
-      where: {
-        receivedById: userId,
-        method: "CASH",
-      },
-      _sum: { amount: true },
-    }),
-    db.cashRemittance.aggregate({
-      where: {
-        submittedById: userId,
-        status: "VERIFIED",
-      },
-      _sum: { amount: true },
-    }),
     db.setting.findUnique({
       where: { id: "singleton" },
       select: { pingIntervalSeconds: true },
     }),
   ]);
 
-  const cashHeld = new Prisma.Decimal(cashSalesAgg._sum.amountPaid ?? 0)
-    .add(cashCollectionsAgg._sum.amount ?? 0)
-    .sub(verifiedRemittancesAgg._sum.amount ?? 0);
-
   return {
     fieldDay,
     van,
     pendingIssues,
     pendingReturns,
-    rejectedRemittances,
-    pendingRemittances,
     todaySalesTotal: (todaySalesAgg._sum.total ?? 0).toFixed(2),
     todaySalesCount: todaySalesAgg._count.id,
-    cashHeld: cashHeld.toFixed(2),
     pingIntervalSeconds: trackingSettings?.pingIntervalSeconds ?? 20,
   };
 }

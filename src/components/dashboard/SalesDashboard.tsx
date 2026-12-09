@@ -17,21 +17,13 @@ import {
   LogIn,
   LogOut,
   PlusCircle,
-  Wallet,
   Activity,
-  Landmark,
-  CheckSquare,
   AlertCircle,
   DollarSign,
   ArrowRight,
   Navigation,
   RotateCcw,
-  PackagePlus,
 } from "lucide-react";
-import {
-  formatFieldMoney,
-  signedFieldMoneyToCents,
-} from "@/features/field/sale-totals";
 
 type GpsStatus = "off" | "waiting" | "active" | "paused" | "offline";
 
@@ -74,16 +66,12 @@ interface SalesDashboardProps {
       outcome: string | null;
       customer: { id: string; businessName: string; phone: string };
     }>;
-    dayCloseStatus: string | null;
   } | null;
   vanName: string | null;
   pendingIssues: number;
   pendingReturns: number;
-  rejectedRemittances: number;
-  pendingRemittances: number;
   todaySalesTotal: string;
   todaySalesCount: number;
-  cashHeld: string;
   pingIntervalSeconds?: number;
 }
 
@@ -92,14 +80,10 @@ export function SalesDashboard({
   vanName,
   pendingIssues,
   pendingReturns,
-  rejectedRemittances,
-  pendingRemittances,
   todaySalesTotal,
   todaySalesCount,
-  cashHeld,
   pingIntervalSeconds = 20,
 }: SalesDashboardProps) {
-  const locale = "en";
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [gpsStatus, setGpsStatus] = useState<GpsStatus>("waiting");
@@ -109,14 +93,8 @@ export function SalesDashboard({
     () => "geolocation" in navigator,
     () => false
   );
-  const cashHeldCents = signedFieldMoneyToCents(cashHeld);
   const activeFieldDayId =
     fieldDay?.status === "ACTIVE" ? fieldDay.id : null;
-  const dayCloseDue =
-    fieldDay?.status === "COMPLETED" &&
-    fieldDay.dayCloseStatus !== "SUBMITTED" &&
-    fieldDay.dayCloseStatus !== "APPROVED";
-  const remittanceDue = cashHeldCents > 0 && pendingRemittances === 0;
   const visibleGpsStatus = activeFieldDayId
     ? !supportsGeolocation
       ? "paused"
@@ -323,18 +301,12 @@ export function SalesDashboard({
     }
   };
 
-  const hasPendingActions =
-    pendingIssues > 0 ||
-    pendingReturns > 0 ||
-    rejectedRemittances > 0 ||
-    pendingRemittances > 0 ||
-    remittanceDue ||
-    dayCloseDue;
+  const hasPendingActions = pendingIssues > 0 || pendingReturns > 0;
 
   return (
     <div className="space-y-6">
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card className="shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-muted-foreground text-xs font-semibold uppercase">
@@ -347,27 +319,6 @@ export function SalesDashboard({
             <p className="text-muted-foreground mt-1 text-xs">
               {todaySalesCount} {"Today".toLowerCase()}
             </p>
-          </CardContent>
-        </Card>
-
-        <Card className="shadow-sm">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-muted-foreground text-xs font-semibold uppercase">
-              {"Cash in custody"}
-            </CardTitle>
-            <Wallet className="text-muted-foreground h-4 w-4" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              ETB {formatFieldMoney(cashHeldCents, locale)}
-            </div>
-            <Link
-              href="/sales/remittances/submit"
-              className="text-primary mt-1 flex items-center gap-1 text-xs hover:underline"
-            >
-              <span>{"Submit remittance"}</span>
-              <ArrowRight className="h-3 w-3" />
-            </Link>
           </CardContent>
         </Card>
 
@@ -424,42 +375,6 @@ export function SalesDashboard({
           <span>{"New sale"}</span>
         </Link>
         <Link
-          href="/sales/collections/new"
-          className={buttonVariants({
-            variant: "outline",
-            size: "sm",
-            className:
-              "border-primary/60 bg-card text-foreground hover:border-primary hover:bg-primary/10 w-full justify-center text-xs font-semibold shadow-xs sm:w-auto",
-          })}
-        >
-          <Wallet className="text-muted-foreground mr-1.5 h-3.5 w-3.5" />
-          <span>{"Collect payment"}</span>
-        </Link>
-        <Link
-          href="/sales/day-close"
-          className={buttonVariants({
-            variant: "outline",
-            size: "sm",
-            className:
-              "border-primary/60 bg-card text-foreground hover:border-primary hover:bg-primary/10 w-full justify-center text-xs font-semibold shadow-xs sm:w-auto",
-          })}
-        >
-          <CheckSquare className="text-muted-foreground mr-1.5 h-3.5 w-3.5" />
-          <span>{"Day close"}</span>
-        </Link>
-        <Link
-          href="/sales/remittances/submit"
-          className={buttonVariants({
-            variant: "outline",
-            size: "sm",
-            className:
-              "border-primary/60 bg-card text-foreground hover:border-primary hover:bg-primary/10 w-full justify-center text-xs font-semibold shadow-xs sm:w-auto",
-          })}
-        >
-          <Landmark className="text-muted-foreground mr-1.5 h-3.5 w-3.5" />
-          <span>{"Submit remittance"}</span>
-        </Link>
-        <Link
           href="/sales/returns/new"
           className={buttonVariants({
             variant: "outline",
@@ -470,18 +385,6 @@ export function SalesDashboard({
         >
           <RotateCcw className="text-muted-foreground mr-1.5 h-3.5 w-3.5" />
           <span>{"New return"}</span>
-        </Link>
-        <Link
-          href="/sales/requests/new"
-          className={buttonVariants({
-            variant: "outline",
-            size: "sm",
-            className:
-              "border-primary/60 bg-card text-foreground hover:border-primary hover:bg-primary/10 w-full justify-center text-xs font-semibold shadow-xs sm:w-auto",
-          })}
-        >
-          <PackagePlus className="text-muted-foreground mr-1.5 h-3.5 w-3.5" />
-          <span>{"Request stock"}</span>
         </Link>
       </div>
 
@@ -579,30 +482,6 @@ export function SalesDashboard({
                   <PendingAction
                     href="/inventory/returns"
                     label={((pendingReturns) === 1 ? `${pendingReturns} stock return to acknowledge` : `${pendingReturns} stock returns to acknowledge`)}
-                  />
-                )}
-                {rejectedRemittances > 0 && (
-                  <PendingAction
-                    href="/sales/remittances/submit"
-                    label={((rejectedRemittances) === 1 ? `${rejectedRemittances} remittance needs attention` : `${rejectedRemittances} remittances need attention`)}
-                  />
-                )}
-                {pendingRemittances > 0 && (
-                  <PendingAction
-                    href="/sales/remittances/submit"
-                    label={((pendingRemittances) === 1 ? `${pendingRemittances} remittance pending review` : `${pendingRemittances} remittances pending review`)}
-                  />
-                )}
-                {remittanceDue && (
-                  <PendingAction
-                    href="/sales/remittances/submit"
-                    label={`Submit cash remittance (ETB ${formatFieldMoney(cashHeldCents, locale)})`}
-                  />
-                )}
-                {dayCloseDue && (
-                  <PendingAction
-                    href="/sales/day-close"
-                    label={"Submit today’s day close"}
                   />
                 )}
               </CardContent>

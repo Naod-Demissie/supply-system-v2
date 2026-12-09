@@ -17,7 +17,6 @@ describe("RBAC permissions for supply distribution roles", () => {
 
   it("grants ACCOUNTANT payment verification and payroll", () => {
     expect(can(Role.ACCOUNTANT, "order:verifyPayment")).toBe(true);
-    expect(can(Role.ACCOUNTANT, "remittance:verify")).toBe(true);
     expect(can(Role.ACCOUNTANT, "payroll:manage")).toBe(true);
   });
 

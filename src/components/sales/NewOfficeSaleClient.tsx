@@ -18,9 +18,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PaymentMethod } from "@prisma/client";
+import { compressAndUploadFile } from "@/lib/upload-client";
+import { CustomerSource, PaymentMethod } from "@prisma/client";
 import { toast } from "sonner";
-import { Plus, Trash2, ShoppingBag } from "lucide-react";
+import {
+  Banknote,
+  CreditCard,
+  Landmark,
+  Plus,
+  ShoppingBag,
+  Trash2,
+  Upload,
+} from "lucide-react";
 
 interface ProductOption {
   id: string;
@@ -28,35 +37,109 @@ interface ProductOption {
   units: Array<{ id: string; name: string; defaultPrice: string }>;
 }
 
+interface DispatchedOrderSummary {
+  id: string;
+  number: string;
+  items: Array<{
+    productId: string;
+    productUnitId: string;
+    quantity: number;
+  }>;
+}
+
+interface CustomerOption {
+  id: string;
+  businessName: string;
+  code: string;
+  source: CustomerSource;
+  dispatchedOrder: DispatchedOrderSummary | null;
+}
+
+interface BankAccountOption {
+  id: string;
+  bankName: string | null;
+  name: string;
+  accountNumber: string | null;
+}
+
+interface SaleLine {
+  productId: string;
+  productUnitId: string;
+  quantity: number;
+}
+
+function buildLinesFromDispatchedOrder(
+  customer: CustomerOption | undefined,
+  products: ProductOption[]
+): SaleLine[] | null {
+  if (
+    !customer ||
+    customer.source !== "ONLINE" ||
+    !customer.dispatchedOrder?.items.length
+  ) {
+    return null;
+  }
+
+  const populated: SaleLine[] = [];
+  for (const item of customer.dispatchedOrder.items) {
+    const product = products.find((p) => p.id === item.productId);
+    if (!product || !product.units.length) continue;
+    const unit =
+      product.units.find((u) => u.id === item.productUnitId) ??
+      product.units[0];
+    populated.push({
+      productId: product.id,
+      productUnitId: unit.id,
+      quantity: Math.max(1, item.quantity),
+    });
+  }
+
+  return populated.length > 0 ? populated : null;
+}
+
+function getDefaultLines(products: ProductOption[]): SaleLine[] {
+  return products[0]?.units[0]
+    ? [
+        {
+          productId: products[0].id,
+          productUnitId: products[0].units[0].id,
+          quantity: 1,
+        },
+      ]
+    : [];
+}
+
 export function NewOfficeSaleClient({
   warehouses,
   customers,
   products,
+  bankAccounts,
 }: {
   warehouses: Array<{ id: string; name: string; code: string }>;
-  customers: Array<{ id: string; businessName: string; code: string }>;
+  customers: CustomerOption[];
   products: ProductOption[];
+  bankAccounts: BankAccountOption[];
 }) {
   const router = useRouter();
+  const initialCustomer = customers[0];
   const [warehouseId, setWarehouseId] = useState(warehouses[0]?.id ?? "");
-  const [customerId, setCustomerId] = useState(customers[0]?.id ?? "");
+  const [customerId, setCustomerId] = useState(initialCustomer?.id ?? "");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("CASH");
+  const [bankAccountId, setBankAccountId] = useState(bankAccounts[0]?.id ?? "");
   const [reference, setReference] = useState("");
+  const [proofUrl, setProofUrl] = useState("");
+  const [proofName, setProofName] = useState("");
+  const [uploading, setUploading] = useState(false);
   const [notes, setNotes] = useState("");
-  const [lines, setLines] = useState<
-    Array<{ productId: string; productUnitId: string; quantity: number }>
-  >(() =>
-    products[0]?.units[0]
-      ? [
-          {
-            productId: products[0].id,
-            productUnitId: products[0].units[0].id,
-            quantity: 1,
-          },
-        ]
-      : []
-  );
+  const [lines, setLines] = useState<SaleLine[]>(() => {
+    return (
+      buildLinesFromDispatchedOrder(initialCustomer, products) ??
+      getDefaultLines(products)
+    );
+  });
   const [busy, setBusy] = useState(false);
+
+  const selectedCustomer = customers.find((c) => c.id === customerId);
 
   const warehouseOptions = warehouses.map((w) => ({
     value: w.id,
@@ -73,6 +156,18 @@ export function NewOfficeSaleClient({
     label: p.name,
   }));
 
+  const handleCustomerChange = (nextCustomerId: string) => {
+    setCustomerId(nextCustomerId);
+    const nextCustomer = customers.find((c) => c.id === nextCustomerId);
+    const orderLines = buildLinesFromDispatchedOrder(nextCustomer, products);
+    if (orderLines && nextCustomer?.dispatchedOrder) {
+      setLines(orderLines);
+      toast.info(
+        `Pre-populated ${orderLines.length} item(s) from dispatched order ${nextCustomer.dispatchedOrder.number}`
+      );
+    }
+  };
+
   const addLine = () => {
     const p = products[0];
     if (!p || !p.units[0]) return;
@@ -80,6 +175,28 @@ export function NewOfficeSaleClient({
       ...lines,
       { productId: p.id, productUnitId: p.units[0].id, quantity: 1 },
     ]);
+  };
+
+  const uploadProof = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("The proof file must be 5 MB or smaller.");
+      return;
+    }
+    setUploading(true);
+    try {
+      const url = await compressAndUploadFile(file, "payment-proofs");
+      setProofUrl(url);
+      setProofName(file.name);
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not upload the transfer proof."
+      );
+    } finally {
+      setUploading(false);
+    }
   };
 
   const estimatedTotal = lines.reduce((sum, line) => {
@@ -95,13 +212,23 @@ export function NewOfficeSaleClient({
       toast.error("Please select warehouse, customer, and at least one item.");
       return;
     }
+    if (paymentMethod === "BANK_TRANSFER" && (!bankAccountId || !proofUrl)) {
+      toast.error("Choose the receiving account and upload transfer proof.");
+      return;
+    }
     setBusy(true);
     try {
       const res = await createOfficeSaleAction({
         warehouseId,
         customerId,
         paymentMethod,
-        reference: reference || undefined,
+        bankAccountId:
+          paymentMethod === "BANK_TRANSFER" ? bankAccountId : undefined,
+        reference:
+          paymentMethod === "BANK_TRANSFER" && reference
+            ? reference
+            : undefined,
+        proofUrl: paymentMethod === "BANK_TRANSFER" ? proofUrl : undefined,
         notes: notes || undefined,
         idempotencyKey: `OFFICE-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         items: lines,
@@ -139,7 +266,13 @@ export function NewOfficeSaleClient({
             <Button
               type="submit"
               className="h-11"
-              disabled={busy || lines.length === 0}
+              disabled={
+                busy ||
+                uploading ||
+                lines.length === 0 ||
+                (paymentMethod === "BANK_TRANSFER" &&
+                  (!bankAccountId || !proofUrl))
+              }
             >
               {busy ? "Recording sale…" : "Complete sale"}
             </Button>
@@ -185,7 +318,7 @@ export function NewOfficeSaleClient({
               <Combobox
                 options={customerOptions}
                 value={customerId}
-                onChange={(v) => setCustomerId(v)}
+                onChange={handleCustomerChange}
                 placeholder="Select customer"
                 searchPlaceholder="Search customers..."
               />
@@ -203,41 +336,132 @@ export function NewOfficeSaleClient({
               >
                 <SelectTrigger className="h-9">
                   <SelectValue>
-                    {paymentMethod === "CASH"
-                      ? "Cash"
-                      : paymentMethod === "BANK_TRANSFER"
-                        ? "Bank Transfer"
-                        : "Credit"}
+                    <span className="flex items-center gap-2">
+                      {paymentMethod === "CASH" ? (
+                        <>
+                          <Banknote className="text-muted-foreground h-4 w-4" />
+                          <span>Cash</span>
+                        </>
+                      ) : paymentMethod === "BANK_TRANSFER" ? (
+                        <>
+                          <Landmark className="text-muted-foreground h-4 w-4" />
+                          <span>Bank Transfer</span>
+                        </>
+                      ) : (
+                        <>
+                          <CreditCard className="text-muted-foreground h-4 w-4" />
+                          <span>Credit</span>
+                        </>
+                      )}
+                    </span>
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="CASH">Cash</SelectItem>
-                  <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
-                  <SelectItem value="CREDIT">Credit</SelectItem>
+                  <SelectItem value="CASH">
+                    <Banknote className="text-muted-foreground h-4 w-4" />
+                    <span>Cash</span>
+                  </SelectItem>
+                  <SelectItem value="BANK_TRANSFER">
+                    <Landmark className="text-muted-foreground h-4 w-4" />
+                    <span>Bank Transfer</span>
+                  </SelectItem>
+                  <SelectItem value="CREDIT">
+                    <CreditCard className="text-muted-foreground h-4 w-4" />
+                    <span>Credit</span>
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="sale-ref">Reference</Label>
-              <Input
-                id="sale-ref"
-                placeholder="e.g. bank slip / receipt ref"
-                value={reference}
-                onChange={(e) => setReference(e.target.value)}
-              />
+          {selectedCustomer?.source === "ONLINE" &&
+            selectedCustomer.dispatchedOrder && (
+              <div className="border-primary/20 bg-primary/5 rounded-lg border px-3 py-2 text-sm">
+                Pre-populated from dispatched online order{" "}
+                <span className="font-mono font-semibold">
+                  {selectedCustomer.dispatchedOrder.number}
+                </span>
+                .
+              </div>
+            )}
+
+          {paymentMethod === "BANK_TRANSFER" && (
+            <div className="grid gap-4 rounded-lg border p-4 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="office-bank-account">
+                  Deposit Account <RequiredMark />
+                </Label>
+                <Select
+                  value={bankAccountId}
+                  onValueChange={(v) => setBankAccountId(v ?? "")}
+                >
+                  <SelectTrigger id="office-bank-account" className="h-9">
+                    <SelectValue placeholder="Choose a bank account" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {bankAccounts.map((account) => (
+                      <SelectItem key={account.id} value={account.id}>
+                        {account.bankName ?? "Bank"} · {account.name}
+                        {account.accountNumber
+                          ? ` · ${account.accountNumber}`
+                          : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {!bankAccounts.length && (
+                  <p className="text-destructive text-xs">
+                    No active bank accounts are configured.
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="sale-ref">Transfer Reference ID</Label>
+                <Input
+                  id="sale-ref"
+                  placeholder="e.g. bank slip / receipt ref"
+                  value={reference}
+                  onChange={(e) => setReference(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="office-transfer-proof">
+                  Transfer Screenshot / Proof <RequiredMark />
+                </Label>
+                <Input
+                  id="office-transfer-proof"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  className="file:bg-primary/10 file:text-primary h-9 cursor-pointer file:mr-3 file:rounded-md file:border-0 file:px-2.5 file:py-0.5 file:text-xs file:font-medium"
+                  onChange={(e) => void uploadProof(e.target.files?.[0])}
+                  disabled={uploading}
+                  required={!proofUrl}
+                />
+                {uploading && (
+                  <p className="text-muted-foreground text-xs">
+                    Uploading proof…
+                  </p>
+                )}
+                {proofName && (
+                  <p className="text-primary flex items-center gap-1.5 text-xs">
+                    <Upload className="h-3.5 w-3.5" />
+                    <span className="truncate">{proofName}</span>
+                  </p>
+                )}
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sale-notes">Notes</Label>
-              <Input
-                id="sale-notes"
-                placeholder="Delivery or invoice notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <Label htmlFor="sale-notes">Notes</Label>
+            <Input
+              id="sale-notes"
+              placeholder="Delivery or invoice notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
           </div>
         </CardContent>
       </Card>

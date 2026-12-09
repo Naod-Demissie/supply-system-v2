@@ -82,7 +82,6 @@ async function DashboardContent() {
                     outcome: visit.outcome,
                     customer: visit.customer,
                   })),
-                  dayCloseStatus: salesData.fieldDay.dayClose?.status ?? null,
                 }
               : null
           }
@@ -93,11 +92,8 @@ async function DashboardContent() {
           }
           pendingIssues={salesData.pendingIssues}
           pendingReturns={salesData.pendingReturns}
-          rejectedRemittances={salesData.rejectedRemittances}
-          pendingRemittances={salesData.pendingRemittances}
           todaySalesTotal={salesData.todaySalesTotal}
           todaySalesCount={salesData.todaySalesCount}
-          cashHeld={salesData.cashHeld}
           pingIntervalSeconds={salesData.pingIntervalSeconds}
         />
       )}

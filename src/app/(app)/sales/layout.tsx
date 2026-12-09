@@ -11,12 +11,6 @@ export default function SalesLayout({
         deferOnPaths={[
           "/sales",
           "/sales/new",
-          "/sales/collections",
-          "/sales/collections/new",
-          "/sales/remittances",
-          "/sales/remittances/submit",
-          "/sales/day-closes",
-          "/sales/day-close",
           "/sales/inventory",
           "/sales/van-stock",
           "/sales/requests/new",

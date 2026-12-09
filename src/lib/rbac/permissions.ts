@@ -43,9 +43,6 @@ export const PERMISSIONS = [
   "return:create",
   "return:count",
   "return:acknowledge",
-  "dayClose:submit",
-  "dayClose:approve",
-  "dayClose:read",
 
   // Supplier & Purchasing
   "supplier:read",
@@ -64,14 +61,11 @@ export const PERMISSIONS = [
   "order:deliver",
   "order:verifyPayment",
 
-  // Sales & Remittances
+  // Sales
   "sale:create",
   "sale:read",
   "sale:readOwn",
   "sale:void",
-  "remittance:submit",
-  "remittance:verify",
-  "remittance:read",
 
   // Customers & Collections
   "customer:read",
@@ -125,8 +119,6 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "stock:read",
     "stock:valuation",
     "issue:read",
-    "dayClose:read",
-    "dayClose:approve",
     "supplier:read",
     "purchase:read",
     "supplierInvoice:read",
@@ -136,8 +128,6 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "sale:read",
     "sale:readOwn",
     "sale:void",
-    "remittance:read",
-    "remittance:verify",
     "customer:read",
     "customer:creditSettings",
     "customer:collect",
@@ -184,13 +174,10 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "product:read",
     "issue:read",
     "issue:confirmReceipt",
-    "request:create",
     "return:create",
     "return:acknowledge",
-    "dayClose:submit",
     "sale:create",
     "sale:readOwn",
-    "remittance:submit",
     "customer:read",
     "customer:create",
     "customer:collect",

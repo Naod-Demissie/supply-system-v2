@@ -2,13 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Receipt,
-  DollarSign,
-  ClipboardCheck,
-  Landmark,
-  Wallet,
-} from "lucide-react";
+import { Receipt } from "lucide-react";
 import { Can } from "@/components/shared/Can";
 import { useCurrentUser } from "@/components/shared/CurrentUserContext";
 import { cn } from "@/lib/utils";
@@ -32,50 +26,6 @@ const TABS: SalesTab[] = [
     href: "/sales",
     icon: Receipt,
     permission: "sale:readOwn",
-  },
-  {
-    key: "collections",
-    labelKey: "salesCollections",
-    href: "/sales/collections",
-    icon: DollarSign,
-    permission: "customer:read",
-  },
-  {
-    key: "dayCloses",
-    labelKey: "salesDayCloses",
-    href: "/sales/day-closes",
-    icon: ClipboardCheck,
-    permission: "dayClose:read",
-  },
-  {
-    key: "remittances",
-    labelKey: "salesRemittances",
-    href: "/sales/remittances",
-    icon: Landmark,
-    permission: "remittance:read",
-  },
-  {
-    key: "collectPayment",
-    labelKey: "collectPayment",
-    href: "/sales/collections/new",
-    icon: DollarSign,
-    permission: "customer:collect",
-  },
-  {
-    key: "submitRemittance",
-    labelKey: "submitRemittance",
-    href: "/sales/remittances/submit",
-    icon: Wallet,
-    permission: "remittance:submit",
-    roles: [Role.SALES],
-  },
-  {
-    key: "submitDayClose",
-    labelKey: "submitDayClose",
-    href: "/sales/day-close",
-    icon: ClipboardCheck,
-    permission: "dayClose:submit",
-    roles: [Role.SALES],
   },
 ];
 

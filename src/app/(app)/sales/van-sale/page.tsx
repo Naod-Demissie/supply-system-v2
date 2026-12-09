@@ -3,7 +3,6 @@ import { requireActiveUser } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/rbac/guards";
 import { getFieldCustomerWhere } from "@/features/field/customer-scope";
 import { SalesVanSaleClient } from "@/components/sales/SalesVanSaleClient";
-import { PageHeader } from "@/components/shared/PageHeader";
 
 export default async function SalesVanSalePage({
   searchParams,
@@ -44,6 +43,7 @@ export default async function SalesVanSalePage({
         id: true,
         businessName: true,
         email: true,
+        source: true,
         creditEnabled: true,
         creditLimit: true,
         balance: true,
@@ -54,6 +54,23 @@ export default async function SalesVanSalePage({
             dueDate: { lt: overdueCutoff },
           },
           select: { id: true },
+        },
+        salesOrders: {
+          where: { status: "DISPATCHED" },
+          orderBy: { dispatchedAt: "desc" },
+          take: 1,
+          select: {
+            id: true,
+            number: true,
+            items: {
+              select: {
+                productId: true,
+                productUnitId: true,
+                quantity: true,
+                confirmedQuantity: true,
+              },
+            },
+          },
         },
       },
     }),
@@ -114,20 +131,28 @@ export default async function SalesVanSalePage({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={"Van Sale"}
-        description={"Record a sale from your assigned van inventory."}
-      />
       <SalesVanSaleClient
         customers={customers.map((customer) => ({
           id: customer.id,
           businessName: customer.businessName,
           email: customer.email,
+          source: customer.source,
           creditEnabled: customer.creditEnabled,
           creditLimit: customer.creditLimit.toString(),
           balance: customer.balance.toString(),
           hasOverdueInvoices:
             (setting?.blockSaleOnOverdue ?? true) && customer.sales.length > 0,
+          dispatchedOrder: customer.salesOrders[0]
+            ? {
+                id: customer.salesOrders[0].id,
+                number: customer.salesOrders[0].number,
+                items: customer.salesOrders[0].items.map((item) => ({
+                  productId: item.productId,
+                  productUnitId: item.productUnitId,
+                  quantity: item.confirmedQuantity ?? item.quantity,
+                })),
+              }
+            : null,
         }))}
         products={products.map((p) => ({
           id: p.id,

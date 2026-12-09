@@ -19,8 +19,6 @@ describe("RBAC Permissions Matrix", () => {
 
   it("ACCOUNTANT role permissions match spec", () => {
     expect(can(Role.ACCOUNTANT, "payroll:manage")).toBe(true);
-    expect(can(Role.ACCOUNTANT, "remittance:verify")).toBe(true);
-    expect(can(Role.ACCOUNTANT, "dayClose:approve")).toBe(true);
     expect(can(Role.ACCOUNTANT, "order:verifyPayment")).toBe(true);
     expect(can(Role.ACCOUNTANT, "settings:taxBank")).toBe(true);
     expect(can(Role.ACCOUNTANT, "stock:valuation")).toBe(true);
@@ -53,7 +51,6 @@ describe("RBAC Permissions Matrix", () => {
     expect(can(Role.SALES, "customer:collect")).toBe(true);
     expect(can(Role.SALES, "issue:confirmReceipt")).toBe(true);
     expect(can(Role.SALES, "return:create")).toBe(true);
-    expect(can(Role.SALES, "remittance:submit")).toBe(true);
     expect(can(Role.SALES, "leave:apply")).toBe(true);
     expect(can(Role.SALES, "payroll:read")).toBe(true);
     expect(can(Role.SALES, "dashboard:view")).toBe(true);

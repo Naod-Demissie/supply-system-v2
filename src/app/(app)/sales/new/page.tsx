@@ -3,7 +3,6 @@ import { requireActiveUser } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/rbac/guards";
 import { NewOfficeSaleClient } from "@/components/sales/NewOfficeSaleClient";
 import { SalesVanSaleClient } from "@/components/sales/SalesVanSaleClient";
-import { PageHeader } from "@/components/shared/PageHeader";
 import { getFieldCustomerWhere } from "@/features/field/customer-scope";
 import { serializeForClient } from "@/lib/serialize";
 import { Role } from "@prisma/client";
@@ -50,6 +49,7 @@ export default async function NewSalePage({
           id: true,
           businessName: true,
           email: true,
+          source: true,
           creditEnabled: true,
           creditLimit: true,
           balance: true,
@@ -60,6 +60,23 @@ export default async function NewSalePage({
               dueDate: { lt: overdueCutoff },
             },
             select: { id: true },
+          },
+          salesOrders: {
+            where: { status: "DISPATCHED" },
+            orderBy: { dispatchedAt: "desc" },
+            take: 1,
+            select: {
+              id: true,
+              number: true,
+              items: {
+                select: {
+                  productId: true,
+                  productUnitId: true,
+                  quantity: true,
+                  confirmedQuantity: true,
+                },
+              },
+            },
           },
         },
       }),
@@ -120,20 +137,28 @@ export default async function NewSalePage({
 
     return (
       <div className="space-y-6">
-        <PageHeader
-          title="Van Sale"
-          description="Record a sale from your assigned van inventory."
-        />
         <SalesVanSaleClient
           customers={customers.map((customer) => ({
             id: customer.id,
             businessName: customer.businessName,
             email: customer.email,
+            source: customer.source,
             creditEnabled: customer.creditEnabled,
             creditLimit: customer.creditLimit.toString(),
             balance: customer.balance.toString(),
             hasOverdueInvoices:
               (setting?.blockSaleOnOverdue ?? true) && customer.sales.length > 0,
+            dispatchedOrder: customer.salesOrders[0]
+              ? {
+                  id: customer.salesOrders[0].id,
+                  number: customer.salesOrders[0].number,
+                  items: customer.salesOrders[0].items.map((item) => ({
+                    productId: item.productId,
+                    productUnitId: item.productUnitId,
+                    quantity: item.confirmedQuantity ?? item.quantity,
+                  })),
+                }
+              : null,
           }))}
           products={products.map((p) => ({
             id: p.id,
@@ -162,7 +187,7 @@ export default async function NewSalePage({
     );
   }
 
-  const [warehouses, customers, products] = await Promise.all([
+  const [warehouses, customers, products, bankAccounts] = await Promise.all([
     db.warehouse.findMany({
       where: { kind: "WAREHOUSE", isActive: true },
       orderBy: { name: "asc" },
@@ -171,7 +196,29 @@ export default async function NewSalePage({
     db.customer.findMany({
       where: { isActive: true },
       orderBy: { businessName: "asc" },
-      select: { id: true, businessName: true, code: true },
+      select: {
+        id: true,
+        businessName: true,
+        code: true,
+        source: true,
+        salesOrders: {
+          where: { status: "DISPATCHED" },
+          orderBy: { dispatchedAt: "desc" },
+          take: 1,
+          select: {
+            id: true,
+            number: true,
+            items: {
+              select: {
+                productId: true,
+                productUnitId: true,
+                quantity: true,
+                confirmedQuantity: true,
+              },
+            },
+          },
+        },
+      },
     }),
     db.product.findMany({
       where: { isActive: true },
@@ -185,13 +232,34 @@ export default async function NewSalePage({
         },
       },
     }),
+    db.bankAccount.findMany({
+      where: { isActive: true, type: "BANK" },
+      orderBy: [{ bankName: "asc" }, { name: "asc" }],
+      select: { id: true, bankName: true, name: true, accountNumber: true },
+    }),
   ]);
 
   return (
     <div className="space-y-6">
       <NewOfficeSaleClient
         warehouses={warehouses}
-        customers={customers}
+        customers={customers.map((customer) => ({
+          id: customer.id,
+          businessName: customer.businessName,
+          code: customer.code,
+          source: customer.source,
+          dispatchedOrder: customer.salesOrders[0]
+            ? {
+                id: customer.salesOrders[0].id,
+                number: customer.salesOrders[0].number,
+                items: customer.salesOrders[0].items.map((item) => ({
+                  productId: item.productId,
+                  productUnitId: item.productUnitId,
+                  quantity: item.confirmedQuantity ?? item.quantity,
+                })),
+              }
+            : null,
+        }))}
         products={serializeForClient(
           products.map((p) => ({
             ...p,
@@ -201,6 +269,7 @@ export default async function NewSalePage({
             })),
           }))
         )}
+        bankAccounts={bankAccounts}
       />
     </div>
   );
