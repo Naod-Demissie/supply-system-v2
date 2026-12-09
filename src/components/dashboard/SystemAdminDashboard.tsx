@@ -67,14 +67,14 @@ export function SystemAdminDashboard({ locale, selectedWarehouseId, data }: Syst
         <Card className="shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase">
-              {"Today Sales"}
+              {"Today's Gross Sales"}
             </CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatETB(data.todayGrossSales, locale as "en" | "am")}</div>
             <p className="text-xs text-muted-foreground mt-1">
-              {data.todaySalesCount} {"Transactions Today"}
+              {data.todaySalesCount} {"transactions today"}
             </p>
           </CardContent>
         </Card>
@@ -83,7 +83,7 @@ export function SystemAdminDashboard({ locale, selectedWarehouseId, data }: Syst
         <Card className="shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase">
-              {"Month Profit"}
+              {"Profit This Month"}
             </CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -101,7 +101,7 @@ export function SystemAdminDashboard({ locale, selectedWarehouseId, data }: Syst
                   Margin: N/A
                 </Badge>
               )}
-              <span className="text-[10px] text-muted-foreground">{"This Month"}</span>
+              <span className="text-[10px] text-muted-foreground">{"This month"}</span>
             </div>
           </CardContent>
         </Card>
@@ -122,7 +122,7 @@ export function SystemAdminDashboard({ locale, selectedWarehouseId, data }: Syst
               href={`/${locale}/reports/low-stock${branchQuery}`}
               className="text-xs text-primary hover:underline flex items-center gap-1 mt-1"
             >
-              <span>{"View Shortage"}</span>
+              <span>{"View shortage report"}</span>
               <ArrowRight className="h-3 w-3" />
             </Link>
           </CardContent>
@@ -144,7 +144,7 @@ export function SystemAdminDashboard({ locale, selectedWarehouseId, data }: Syst
               href={`/${locale}/reports/expiry${branchQuery}`}
               className="text-xs text-primary hover:underline flex items-center gap-1 mt-1"
             >
-              <span>{"View Expiry Risk"}</span>
+              <span>{"View value at risk"}</span>
               <ArrowRight className="h-3 w-3" />
             </Link>
           </CardContent>
@@ -190,7 +190,7 @@ export function SystemAdminDashboard({ locale, selectedWarehouseId, data }: Syst
               </div>
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground uppercase font-medium">
-                  {"Credit Receivables"}
+                  {"Customer Credit"}
                 </p>
                 <div className="text-xl font-bold">
                   {formatETB(data.totalReceivable, locale as "en" | "am")}
@@ -263,7 +263,7 @@ export function SystemAdminDashboard({ locale, selectedWarehouseId, data }: Syst
         <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <CardTitle className="text-base font-semibold">
-              {"Branch Comparison"}
+              {"Warehouse Comparison"}
             </CardTitle>
             <CardDescription>
               Performance breakdown for all active warehouses this month (Organization-wide comparison)
@@ -277,7 +277,7 @@ export function SystemAdminDashboard({ locale, selectedWarehouseId, data }: Syst
               className: "text-xs w-full sm:w-auto justify-center",
             })}
           >
-            <span>{"Full Pl Report"}</span>
+            <span>{"Full P&L Report"}</span>
             <ArrowRight className="h-3 w-3 ml-1" />
           </Link>
         </CardHeader>
@@ -300,7 +300,7 @@ export function SystemAdminDashboard({ locale, selectedWarehouseId, data }: Syst
                 </div>
                 <div className="grid grid-cols-3 gap-2 pt-1 border-t text-xs">
                   <div>
-                    <span className="text-muted-foreground block text-[10px]">{"Sales Count Col"}</span>
+                    <span className="text-muted-foreground block text-[10px]">{"Sales Count"}</span>
                     <span className="font-medium">{b.salesCount}</span>
                   </div>
                   <div>
@@ -323,7 +323,7 @@ export function SystemAdminDashboard({ locale, selectedWarehouseId, data }: Syst
                 <TableRow>
                   <TableHead className="whitespace-nowrap">{"Warehouse"}</TableHead>
                   <TableHead className="whitespace-nowrap">{"Code"}</TableHead>
-                  <TableHead className="text-right whitespace-nowrap">{"Sales Count Col"}</TableHead>
+                  <TableHead className="text-right whitespace-nowrap">{"Sales Count"}</TableHead>
                   <TableHead className="text-right whitespace-nowrap">{"Gross Sales"}</TableHead>
                   <TableHead className="text-right font-semibold whitespace-nowrap">{"Gross Profit"}</TableHead>
                 </TableRow>

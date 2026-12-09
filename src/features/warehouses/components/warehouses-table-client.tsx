@@ -49,7 +49,7 @@ export function WarehousesTableClient({
   const columns: Column<WarehouseItem>[] = [
     {
       key: "name",
-      header: "Branch Name",
+      header: "Warehouse Name",
       sortValue: (warehouse) => warehouse.name,
       cell: (b) => (
         <div className="flex flex-col">

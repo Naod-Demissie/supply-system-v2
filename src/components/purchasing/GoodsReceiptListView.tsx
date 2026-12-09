@@ -75,9 +75,9 @@ export function GoodsReceiptListView({
         onSearchChange={(value) =>
           updateFilters({ search: value.trim() ? value : null })
         }
-        searchPlaceholder={"Search Placeholder"}
+        searchPlaceholder={"Search purchasing records..."}
         isFiltered={Boolean(search || supplierFilter !== "ALL")}
-        resetLabel={"Clear Filters"}
+        resetLabel={"Clear filters"}
         onReset={resetFilters}
         isLoading={isPending}
         actionComponent={
@@ -85,7 +85,7 @@ export function GoodsReceiptListView({
             <Link href="/purchasing/receipts/new" className="w-full sm:w-auto">
               <Button className="w-full shrink-0 gap-2 sm:w-auto">
                 <Plus className="h-4 w-4" />
-                <span>{"New Receipt"}</span>
+                <span>{"New Goods Receipt"}</span>
               </Button>
             </Link>
           </Can>
@@ -95,7 +95,7 @@ export function GoodsReceiptListView({
           label={"Supplier"}
           value={supplierFilter}
           options={[
-            { value: "ALL", label: "All Suppliers" },
+            { value: "ALL", label: "All suppliers" },
             ...suppliers.map((supplier) => ({
               value: supplier.id,
               label: supplier.name,
@@ -112,11 +112,11 @@ export function GoodsReceiptListView({
         <table className="w-full text-sm">
           <thead className="bg-muted/50 border-border text-muted-foreground border-b text-left font-medium">
             <tr>
-              <th className="p-3 pl-4"><TableSortHeader field="number" title={"Grn Number"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
+              <th className="p-3 pl-4"><TableSortHeader field="number" title={"GRN Number"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
               <th className="p-3"><TableSortHeader field="supplier" title={"Supplier"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
-              <th className="p-3">{"Linked Po"}</th>
+              <th className="p-3">{"Linked Purchase Order"}</th>
               <th className="p-3"><TableSortHeader field="receivedDate" title={"Received Date"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
-              <th className="p-3"><TableSortHeader field="supplierInvoiceNo" title={"Supplier Invoice No"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
+              <th className="p-3"><TableSortHeader field="supplierInvoiceNo" title={"Supplier Invoice #"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
               <th className="p-3 pr-4 text-right">{"Actions"}</th>
             </tr>
           </thead>
@@ -190,7 +190,7 @@ export function GoodsReceiptListView({
                           }
                         >
                           <FileText className="h-4 w-4" />
-                          <span>{"Linked Po"}</span>
+                          <span>{"Linked Purchase Order"}</span>
                         </DropdownMenuItem>
                       )}
 

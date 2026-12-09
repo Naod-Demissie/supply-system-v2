@@ -151,10 +151,10 @@ export function LiveTrackingClient({ tileUrl }: { tileUrl: string }) {
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
-              ["ALL", "Filter All", counts.all],
-              ["ACTIVE", "Filter Active", counts.active],
-              ["COMPLETED", "Filter Completed", counts.completed],
-              ["OFF_DUTY", "Filter Off Duty", counts.offDuty],
+              ["ALL", "All", counts.all],
+              ["ACTIVE", "Active", counts.active],
+              ["COMPLETED", "Completed", counts.completed],
+              ["OFF_DUTY", "Off Duty", counts.offDuty],
             ] as const
           ).map(([key, label, count]) => (
             <Button
@@ -172,7 +172,7 @@ export function LiveTrackingClient({ tileUrl }: { tileUrl: string }) {
         <div className="flex items-center gap-3">
           {lastUpdatedAt ? (
             <span className="text-xs text-muted-foreground">
-              {`Last Updated (${lastUpdatedAt.toLocaleTimeString()})`}
+              {`Updated ${lastUpdatedAt.toLocaleTimeString()}`}
             </span>
           ) : null}
           <Button
@@ -190,7 +190,7 @@ export function LiveTrackingClient({ tileUrl }: { tileUrl: string }) {
 
       {error ? (
         <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-          {"Load Error"}
+          {"Could not refresh live tracking data."}
         </div>
       ) : null}
 
@@ -204,25 +204,25 @@ export function LiveTrackingClient({ tileUrl }: { tileUrl: string }) {
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="text-base">
-            {`Sales Reps (${filteredReps.length})`}
+            {`Sales Representatives (${filteredReps.length})`}
           </CardTitle>
           <div className="relative w-full sm:w-64">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={"Search Placeholder"}
+              placeholder={"Search rep or van..."}
               className="pl-8"
             />
           </div>
         </CardHeader>
         <CardContent>
           {loading ? (
-            <p className="text-sm text-muted-foreground">{"Loading"}</p>
+            <p className="text-sm text-muted-foreground">{"Loading field activity..."}</p>
           ) : reps.length === 0 ? (
-            <TableEmptyState title={"Empty"} />
+            <TableEmptyState title={"No active sales representatives found."} />
           ) : filteredReps.length === 0 ? (
-            <TableEmptyState title={"No Matches"} />
+            <TableEmptyState title={"No sales representatives match your filters."} />
           ) : (
             <div className="divide-y text-sm">
               {filteredReps.map((r) => {
@@ -255,8 +255,8 @@ export function LiveTrackingClient({ tileUrl }: { tileUrl: string }) {
                           {"Visits"}: {r.visitsCount} • {"Sales"}: {r.salesCount} •{" "}
                           {(r.distanceMeters / 1000).toFixed(1)} km
                           {r.lastPingAt
-                            ? ` • Last Ping: ${formatRelativePing(r.lastPingAt)}`
-                            : " • No GPS Location"}
+                            ? ` • ${"Last ping"}: ${formatRelativePing(r.lastPingAt)}`
+                            : ` • ${"No GPS location yet"}`}
                         </p>
                       </div>
                     </div>
@@ -275,11 +275,11 @@ export function LiveTrackingClient({ tileUrl }: { tileUrl: string }) {
                       >
                         {r.status === "ACTIVE"
                           ? stale
-                            ? "Status Stale"
-                            : "Status Active"
+                            ? "Stale GPS"
+                            : "Active"
                           : r.status === "COMPLETED"
-                          ? "Status Completed"
-                          : "Status Off Duty"}
+                          ? "Completed"
+                          : "Off Duty"}
                       </Badge>
                       {hasLocation ? (
                         <Button
@@ -289,7 +289,7 @@ export function LiveTrackingClient({ tileUrl }: { tileUrl: string }) {
                           onClick={() => handleFocusRep(r.userId)}
                         >
                           <MapPin className="mr-1 size-3.5" />
-                          {"Focus On Map"}
+                          {"Locate on map"}
                         </Button>
                       ) : null}
                       <Link

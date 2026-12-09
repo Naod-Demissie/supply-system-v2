@@ -96,7 +96,7 @@ export function StoreKeeperDashboard({
               href={`/${locale}/reports/low-stock${branchQuery}`}
               className="text-primary mt-1 flex items-center gap-1 text-xs hover:underline"
             >
-              <span>{"View Details"}</span>
+              <span>{"View details"}</span>
               <ArrowRight className="h-3 w-3" />
             </Link>
           </CardContent>
@@ -118,7 +118,7 @@ export function StoreKeeperDashboard({
               href={`/${locale}/reports/expiry${branchQuery}`}
               className="text-primary mt-1 flex items-center gap-1 text-xs hover:underline"
             >
-              <span>{"View Details"}</span>
+              <span>{"View details"}</span>
               <ArrowRight className="h-3 w-3" />
             </Link>
           </CardContent>
@@ -128,7 +128,7 @@ export function StoreKeeperDashboard({
         <Card className="shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-muted-foreground text-xs font-semibold uppercase">
-              {"Pending Purchase Orders"}
+              {"Pending Orders"}
             </CardTitle>
             <Truck className="text-muted-foreground h-4 w-4" />
           </CardHeader>
@@ -140,7 +140,7 @@ export function StoreKeeperDashboard({
               href={`/${locale}/purchasing`}
               className="text-primary mt-1 flex items-center gap-1 text-xs hover:underline"
             >
-              <span>{"Receive Incoming"}</span>
+              <span>{"Receive incoming shipments"}</span>
               <ArrowRight className="h-3 w-3" />
             </Link>
           </CardContent>
@@ -150,7 +150,7 @@ export function StoreKeeperDashboard({
         <Card className="shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-muted-foreground text-xs font-semibold uppercase">
-              {"Today Sales Count"}
+              {"Transactions Today"}
             </CardTitle>
             <Package className="text-muted-foreground h-4 w-4" />
           </CardHeader>
@@ -159,7 +159,7 @@ export function StoreKeeperDashboard({
               {data.todaySalesCount} {"Dispensed"}
             </div>
             <p className="text-muted-foreground mt-1 text-xs">
-              {"Dispensed Subtitle"}
+              {"Prescriptions & sales fulfilled today"}
             </p>
           </CardContent>
         </Card>
@@ -203,7 +203,7 @@ export function StoreKeeperDashboard({
           <span>{"Issue Stock"}</span>
         </Link>
         <Link
-          href={`/${locale}/inventory/issues?tab=returns`}
+          href={`/${locale}/inventory/returns`}
           className={buttonVariants({
             variant: "outline",
             size: "sm",
@@ -238,7 +238,7 @@ export function StoreKeeperDashboard({
                 {"Critical Low Stock"}
               </CardTitle>
               <CardDescription className="text-xs">
-                {"Critical Low Stock Subtitle"}
+                {"Items currently at or below warehouse reorder level"}
               </CardDescription>
             </div>
             <Link
@@ -249,26 +249,26 @@ export function StoreKeeperDashboard({
                 className: "text-xs",
               })}
             >
-              <span>{"View All"}</span>
+              <span>{"View all"}</span>
               <ArrowRight className="ml-1 h-3 w-3" />
             </Link>
           </CardHeader>
           <CardContent>
             {data.lowStockItems.length === 0 ? (
-              <TableEmptyState description={"Adequate Inventory"} />
+              <TableEmptyState description={"All inventory levels are adequate."} />
             ) : (
               <div className="bg-card overflow-x-auto rounded-lg border shadow-xs">
                 <Table className="min-w-[450px]">
                   <TableHeader>
                     <TableRow>
                       <TableHead className="whitespace-nowrap">
-                        {"Product Col"}
+                        {"Product"}
                       </TableHead>
                       <TableHead className="text-right whitespace-nowrap">
-                        {"On Hand Col"}
+                        {"OnHand"}
                       </TableHead>
                       <TableHead className="text-right whitespace-nowrap">
-                        {"Reorder Level Col"}
+                        {"Reorder Level"}
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -319,10 +319,10 @@ export function StoreKeeperDashboard({
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <div>
               <CardTitle className="text-sm font-semibold">
-                {"Expiring Batches Title"}
+                {"Expiring & Expired Batches"}
               </CardTitle>
               <CardDescription className="text-xs">
-                {"Expiring Batches Subtitle"}
+                {"Batches requiring priority FEFO picking or quarantine"}
               </CardDescription>
             </div>
             <Link
@@ -333,29 +333,29 @@ export function StoreKeeperDashboard({
                 className: "text-xs",
               })}
             >
-              <span>{"View All"}</span>
+              <span>{"View all"}</span>
               <ArrowRight className="ml-1 h-3 w-3" />
             </Link>
           </CardHeader>
           <CardContent>
             {data.expiringBatches.length === 0 ? (
-              <TableEmptyState description={"No Expiring Batches"} />
+              <TableEmptyState description={"No expiring batches found in the alert window."} />
             ) : (
               <div className="bg-card overflow-x-auto rounded-lg border shadow-xs">
                 <Table className="min-w-[550px]">
                   <TableHeader>
                     <TableRow>
                       <TableHead className="whitespace-nowrap">
-                        {"Product Col"}
+                        {"Product"}
                       </TableHead>
                       <TableHead className="whitespace-nowrap">
-                        {"Batch Col"}
+                        {"Batch #"}
                       </TableHead>
                       <TableHead className="whitespace-nowrap">
-                        {"Expiry Col"}
+                        {"Expiry"}
                       </TableHead>
                       <TableHead className="text-right whitespace-nowrap">
-                        {"Qty Col"}
+                        {"Qty"}
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -391,7 +391,7 @@ export function StoreKeeperDashboard({
                                 variant="destructive"
                                 className="text-[9px]"
                               >
-                                {"Expired Badge"}
+                                {"EXPIRED"}
                               </Badge>
                             ) : (
                               <div>

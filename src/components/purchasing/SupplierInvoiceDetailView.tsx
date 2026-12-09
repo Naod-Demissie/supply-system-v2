@@ -71,8 +71,10 @@ export interface SupplierInvoiceDetailProps {
 export function SupplierInvoiceDetailView({
   invoice,
 }: SupplierInvoiceDetailProps) {
-const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
-const tPayables = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+const tMessages: Record<string, string> = {"title":"Supplier Invoices","newInvoice":"New Invoice","invoiceNo":"Invoice Number","invoiceDate":"Invoice Date","dueDate":"Due Date","amount":"Invoice Amount","paidAmount":"Paid Amount","balanceDue":"Balance Due","recordPayment":"Record Payment","pay":"Record Payment","overdue":"Overdue","supplierAccounts":"Supplier Payment Accounts","noAccountsListed":"No bank or digital wallet accounts registered for this supplier.","bank":"Bank / Wallet","accountNumber":"Account / Phone #","accountHolder":"Account Holder","status.UNPAID":"Unpaid","status.PARTIALLY_PAID":"Partially Paid","status.PAID":"Paid","methods.BANK_TRANSFER":"Bank Transfer","methods.TELEBIRR":"Telebirr","methods.CASH":"Cash"};
+const t = (key: string) => tMessages[key] ?? key;
+const tPayablesMessages: Record<string, string> = {"title":"Payables & Supplier Balances","totalOutstanding":"Total Outstanding","totalOverdue":"Overdue Payables","unpaidCount":"Unpaid Invoices","invoicesCount":"{count, plural, one {# invoice} other {# invoices}}","supplierBalances":"Supplier Balances ({count})","balancesSearchPlaceholder":"Search suppliers...","unsettledInvoices":"Unsettled Invoices ({count})","invoicesSearchPlaceholder":"Search invoices or suppliers...","paymentMethod":"Payment Method","paymentReference":"Payment Reference","amount":"Payment Amount (ETB)","paidAt":"Payment Date","methods.CASH":"Cash","methods.BANK_TRANSFER":"Bank Transfer","methods.TELEBIRR":"Telebirr"};
+const tPayables = (key: string) => tPayablesMessages[key] ?? key;
   const router = useRouter();
   const calendarPreference = useCalendarPreference();
 
@@ -248,7 +250,7 @@ const tPayables = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").re
             <div className="flex items-center gap-2">
               <Building2 className="text-primary h-5 w-5" />
               <h2 className="text-foreground text-base font-semibold">
-                {"Supplier Accounts"}
+                {"Supplier Payment Accounts"}
               </h2>
             </div>
             <span className="text-muted-foreground text-xs">

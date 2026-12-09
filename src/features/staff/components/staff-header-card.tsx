@@ -133,15 +133,15 @@ export function StaffHeaderCard({
       });
 
       if (!result?.data?.success) {
-        toast.error(result?.serverError || "Error Deactivating");
+        toast.error(result?.serverError || "Failed to update staff member status.");
         return;
       }
 
-      toast.success((newActive ? "User activated" : "User deactivated"));
+      toast.success((newActive ? "Staff member activated successfully." : "Staff member deactivated successfully."));
       setShowDeactivateDialog(false);
       router.refresh();
     } catch {
-      toast.error("Error Deactivating");
+      toast.error("Failed to update staff member status.");
     } finally {
       setIsPendingToggle(false);
     }
@@ -152,10 +152,10 @@ export function StaffHeaderCard({
     try {
       await navigator.clipboard.writeText(employee.email);
       setCopiedEmail(true);
-      toast.success("Copied Email");
+      toast.success("Email copied to clipboard");
       setTimeout(() => setCopiedEmail(false), 2000);
     } catch {
-      toast.error("Copy Email Failed");
+      toast.error("Failed to copy email");
     }
   };
 
@@ -164,10 +164,10 @@ export function StaffHeaderCard({
     try {
       await navigator.clipboard.writeText(employee.phone);
       setCopiedPhone(true);
-      toast.success("Copied Phone");
+      toast.success("Phone number copied to clipboard");
       setTimeout(() => setCopiedPhone(false), 2000);
     } catch {
-      toast.error("Copy Phone Failed");
+      toast.error("Failed to copy phone");
     }
   };
 
@@ -179,11 +179,11 @@ export function StaffHeaderCard({
     if (!file) return;
 
     if (!PROFILE_PHOTO_MIME_TYPE_SET.has(file.type)) {
-      toast.error("Photo Invalid Type");
+      toast.error("Choose a valid JPEG, PNG, or WebP image.");
       return;
     }
     if (file.size > MAX_SOURCE_PHOTO_BYTES) {
-      toast.error("Photo Source Too Large");
+      toast.error("Choose an image smaller than 10 MB.");
       return;
     }
 
@@ -192,7 +192,7 @@ export function StaffHeaderCard({
     try {
       const normalizedFile = await normalizeProfilePhoto(file);
       if (normalizedFile.size > PROFILE_PHOTO_MAX_BYTES) {
-        toast.error("Photo Too Large");
+        toast.error("The compressed photo must be under 1 MB.");
         return;
       }
 
@@ -205,10 +205,10 @@ export function StaffHeaderCard({
       if (!result.success) {
         toast.error(
           result.reason === "invalid"
-            ? "Photo Invalid Type"
+            ? "Choose a valid JPEG, PNG, or WebP image."
             : result.reason === "tooLarge"
-              ? "Photo Too Large"
-              : "Failed to upload photo"
+              ? "The compressed photo must be under 1 MB."
+              : "Could not update profile photo."
         );
         return;
       }
@@ -216,10 +216,10 @@ export function StaffHeaderCard({
       const newUrl = `/api/users/${encodeURIComponent(employee.userId)}/photo?v=${Date.now()}`;
       setCurrentPhotoUrl(newUrl);
       router.refresh();
-      toast.success("Photo Uploaded");
+      toast.success("Profile photo updated.");
     } catch {
       toast.error(
-        (stage === "processing" ? "Failed to process photo" : "Failed to upload photo")
+        (stage === "processing" ? "Could not process this image." : "Could not update profile photo.")
       );
     } finally {
       setIsUploadingPhoto(false);
@@ -236,7 +236,7 @@ export function StaffHeaderCard({
             className="inline-flex items-center gap-2 text-sm font-semibold text-stone-600 hover:text-stone-900 transition-colors dark:text-zinc-400 dark:hover:text-zinc-100"
           >
             <ArrowLeft className="size-4 shrink-0" />
-            <span>{"Back To Staff"}</span>
+            <span>{"Back to Staff list"}</span>
           </Link>
 
           <div className="flex items-center gap-1.5 sm:hidden">
@@ -276,7 +276,7 @@ export function StaffHeaderCard({
             <Link href={`/staff/${employee.id}/edit`}>
               <Button variant="outline" size="sm" className="h-9 sm:h-7 w-full sm:w-auto gap-1.5 px-3 text-xs justify-center font-medium">
                 <Pencil className="size-3.5" />
-                <span>{"Edit Staff"}</span>
+                <span>{"Edit staff member"}</span>
               </Button>
             </Link>
           </Can>
@@ -343,7 +343,7 @@ export function StaffHeaderCard({
                   {initials}
                 </span>
                 <span className="text-xs uppercase font-semibold tracking-wider text-stone-400 dark:text-zinc-500 mt-1">
-                  {"Staff Tab"}
+                  {"Staff"}
                 </span>
               </div>
             )}
@@ -351,7 +351,7 @@ export function StaffHeaderCard({
             {isUploadingPhoto && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-white text-xs font-semibold">
                 <LoaderCircle className="size-4 animate-spin mr-1.5" />
-                <span>{"Uploading Photo"}</span>
+                <span>{"Uploading photo..."}</span>
               </div>
             )}
           </div>
@@ -363,7 +363,7 @@ export function StaffHeaderCard({
                 type="button"
                 onClick={() => photoInputRef.current?.click()}
                 disabled={isUploadingPhoto}
-                title={"Change Photo"}
+                title={"Change photo"}
                 className="absolute bottom-0 right-0 flex size-9 sm:size-10 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md ring-4 ring-white transition-transform hover:scale-110 active:scale-95 dark:ring-zinc-900"
               >
                 <Camera className="size-4 sm:size-4.5" />
@@ -408,7 +408,7 @@ export function StaffHeaderCard({
               <button
                 type="button"
                 onClick={handleCopyEmail}
-                title={"Copy Email Tooltip"}
+                title={"Click to copy email"}
                 className="inline-flex items-center gap-2 rounded-xl bg-stone-50 px-3 sm:px-3.5 py-2 border border-stone-200 hover:bg-stone-100 hover:border-stone-300 transition-colors dark:bg-zinc-800/80 dark:border-zinc-700 dark:hover:bg-zinc-800 text-xs sm:text-sm group max-w-full"
               >
                 <Mail className="size-4 shrink-0 text-stone-400 group-hover:text-stone-700 dark:group-hover:text-zinc-200" />
@@ -427,7 +427,7 @@ export function StaffHeaderCard({
               <button
                 type="button"
                 onClick={handleCopyPhone}
-                title={"Copy Phone Tooltip"}
+                title={"Click to copy phone"}
                 className="inline-flex items-center gap-2 rounded-xl bg-stone-50 px-3 sm:px-3.5 py-2 border border-stone-200 hover:bg-stone-100 hover:border-stone-300 transition-colors dark:bg-zinc-800/80 dark:border-zinc-700 dark:hover:bg-zinc-800 text-xs sm:text-sm group max-w-full"
               >
                 <Phone className="size-4 shrink-0 text-stone-400 group-hover:text-stone-700 dark:group-hover:text-zinc-200" />
@@ -450,7 +450,7 @@ export function StaffHeaderCard({
         <DialogContent className="sm:max-w-xl rounded-2xl border border-stone-200 dark:border-zinc-800 p-6 shadow-2xl font-sans">
           <DialogHeader className="flex flex-row items-center justify-between pb-3 border-b border-stone-100 dark:border-zinc-800">
             <DialogTitle className="text-base font-semibold text-stone-900 dark:text-zinc-100">
-              {"Preview Profile Photo"} - {fullName}
+              {"Profile Photo Preview"} - {fullName}
             </DialogTitle>
           </DialogHeader>
           <div className="flex items-center justify-center p-4">
@@ -462,7 +462,7 @@ export function StaffHeaderCard({
                 className="max-h-[65vh] w-auto max-w-full rounded-2xl object-contain shadow-md"
               />
             ) : (
-              <p className="text-sm text-stone-500">{"No Photo Available"}</p>
+              <p className="text-sm text-stone-500">{"No photo available"}</p>
             )}
           </div>
         </DialogContent>
@@ -471,8 +471,8 @@ export function StaffHeaderCard({
       <ConfirmDialog
         open={showDeactivateDialog}
         onOpenChange={setShowDeactivateDialog}
-        title={"Deactivate Confirm Title"}
-        description={`Deactivate Confirm Description (${fullName})`}
+        title={"Deactivate Staff Member"}
+        description={`Are you sure you want to deactivate ${fullName}? They will no longer be able to log in or access the system.`}
         confirmText={"Deactivate"}
         cancelText={"Cancel"}
         variant="destructive"

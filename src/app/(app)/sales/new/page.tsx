@@ -122,7 +122,7 @@ export default async function NewSalePage({
       <div className="space-y-6">
         <PageHeader
           title="Van Sale"
-          description="Record a field sale from your van inventory"
+          description="Record a sale from your assigned van inventory."
         />
         <SalesVanSaleClient
           customers={customers.map((customer) => ({

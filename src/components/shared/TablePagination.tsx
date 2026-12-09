@@ -41,7 +41,7 @@ export function TablePagination({
   return (
     <div className="flex flex-col items-center justify-between gap-3 px-2 py-1 font-sans sm:flex-row">
       <div className="order-2 text-center text-xs text-muted-foreground sm:order-1 sm:text-left sm:text-sm">
-        {`Total Rows (${totalCount})`}
+        {`Total ${totalCount} rows`}
       </div>
       <div className="order-1 flex w-full flex-wrap items-center justify-center gap-2.5 font-sans sm:w-auto sm:justify-end sm:gap-4">
         <div className="flex items-center gap-2">
@@ -52,7 +52,7 @@ export function TablePagination({
               if (value) onPageSizeChange(Number(value));
             }}
           >
-            <SelectTrigger aria-label={"Rows Per Page"} className="h-8 w-[70px] font-sans text-xs border border-input bg-card shadow-2xs">
+            <SelectTrigger aria-label={"Rows per page"} className="h-8 w-[70px] font-sans text-xs border border-input bg-card shadow-2xs">
               <SelectValue placeholder={pageSize} />
             </SelectTrigger>
             <SelectContent side="top" className="font-sans">
@@ -65,13 +65,13 @@ export function TablePagination({
           </Select>
         </div>
         <div className="flex items-center justify-center text-xs font-medium sm:text-sm">
-          {"Page"} {page} {"Of"} {totalPages}
+          {"Page"} {page} {"of"} {totalPages}
         </div>
         <div className="flex items-center gap-1">
           <Button
             type="button"
             variant="outline"
-            aria-label={"Go To First Page"}
+            aria-label={"Go to first page"}
             className="hidden h-8 w-8 p-0 lg:flex"
             onClick={() => onPageChange(1)}
             disabled={page <= 1 || isLoading}
@@ -101,7 +101,7 @@ export function TablePagination({
           <Button
             type="button"
             variant="outline"
-            aria-label={"Go To Last Page"}
+            aria-label={"Go to last page"}
             className="hidden h-8 w-8 p-0 lg:flex"
             onClick={() => onPageChange(totalPages)}
             disabled={page >= totalPages || isLoading}

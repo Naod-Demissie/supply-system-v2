@@ -118,7 +118,7 @@ export function GoodsReceiptDetailView({ receipt }: GoodsReceiptDetailProps) {
                 className="bg-primary text-primary-foreground w-full gap-1.5 sm:w-auto"
               >
                 <Receipt className="h-4 w-4" />
-                <span>{"Create Invoice"}</span>
+                <span>{"Create Supplier Invoice"}</span>
               </Button>
             </Can>
           </>
@@ -195,7 +195,7 @@ export function GoodsReceiptDetailView({ receipt }: GoodsReceiptDetailProps) {
             </div>
             {receipt.purchaseOrder && (
               <div className="mt-0.5 flex items-center gap-1 text-xs">
-                <span>{"Linked Po"}:</span>
+                <span>{"Linked Purchase Order"}:</span>
                 <Link
                   href={`/purchasing/orders/${receipt.purchaseOrder.id}`}
                   className="text-primary flex items-center gap-0.5 font-medium hover:underline"
@@ -223,7 +223,7 @@ export function GoodsReceiptDetailView({ receipt }: GoodsReceiptDetailProps) {
         <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
           <Boxes className="text-primary h-4 w-4" />
           <span>
-            {"Items"} ({receipt.items.length})
+            {"Received Batches"} ({receipt.items.length})
           </span>
         </h2>
 
@@ -236,9 +236,9 @@ export function GoodsReceiptDetailView({ receipt }: GoodsReceiptDetailProps) {
                 <th className="p-3">{"Product"}</th>
                 <th className="p-3">{"Batch Number"}</th>
                 <th className="p-3">{"Expiry Date"}</th>
-                <th className="p-3 text-right">{"Received Quantity"}</th>
+                <th className="p-3 text-right">{"Received Qty"}</th>
                 <th className="p-3 text-right">{"Base Units"}</th>
-                <th className="p-3 pr-4 text-right">{"Unit Cost"}</th>
+                <th className="p-3 pr-4 text-right">{"Cost (ETB)"}</th>
               </tr>
             </thead>
             <tbody className="divide-border divide-y">
@@ -265,7 +265,7 @@ export function GoodsReceiptDetailView({ receipt }: GoodsReceiptDetailProps) {
                     {item.product.isColdChain && (
                       <span className="mt-1 inline-flex items-center gap-1 rounded bg-cyan-100 px-1.5 py-0.5 text-[11px] font-medium text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-300">
                         <Snowflake className="h-3 w-3" />
-                        {"Cold Chain Notice"}
+                        {"Cold Chain (2–8°C)"}
                       </span>
                     )}
                   </td>
@@ -311,7 +311,7 @@ export function GoodsReceiptDetailView({ receipt }: GoodsReceiptDetailProps) {
                   {item.product.isColdChain && (
                     <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-cyan-700 dark:text-cyan-300">
                       <Snowflake className="h-3 w-3" />
-                      <span>{"Cold Chain Notice"}</span>
+                      <span>{"Cold Chain (2–8°C)"}</span>
                     </div>
                   )}
                   <div className="text-muted-foreground">

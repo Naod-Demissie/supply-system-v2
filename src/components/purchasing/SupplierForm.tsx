@@ -179,7 +179,7 @@ export function SupplierForm({ initialData, isEdit = false }: SupplierFormProps)
           return;
         }
 
-        toast.success("Updated Success");
+        toast.success("Supplier updated successfully");
       } else {
         const res = await createSupplierAction(payload);
 
@@ -195,7 +195,7 @@ export function SupplierForm({ initialData, isEdit = false }: SupplierFormProps)
           return;
         }
 
-        toast.success("Created Success");
+        toast.success("Supplier created successfully");
       }
 
       router.push("/purchasing/suppliers");
@@ -218,12 +218,12 @@ export function SupplierForm({ initialData, isEdit = false }: SupplierFormProps)
           className="inline-flex items-center gap-2 text-sm font-semibold text-stone-600 transition-colors hover:text-stone-900 dark:text-zinc-400 dark:hover:text-zinc-100 w-full sm:w-auto"
         >
           <ArrowLeft className="size-4" />
-          <span>{"Back To Suppliers"}</span>
+          <span>{"Back to Suppliers"}</span>
         </Link>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto [&_button]:w-full sm:[&_button]:w-auto">
           <Button type="submit" disabled={loading}>
             {loading
-              ? "Saving"
+              ? "Saving..."
               : isEdit
                 ? "Update Supplier"
                 : "Save Supplier"}
@@ -242,12 +242,12 @@ export function SupplierForm({ initialData, isEdit = false }: SupplierFormProps)
       {/* Page Title & Description */}
       <div className="mb-6">
         <h1 className="text-base font-semibold text-stone-900 dark:text-zinc-100">
-          {isEdit ? "Edit Supplier" : "New Supplier Title"}
+          {isEdit ? "Edit Supplier" : "New Supplier"}
         </h1>
         <p className="mt-0.5 text-xs text-muted-foreground">
           {isEdit
-            ? "Edit Supplier Description"
-            : "New Supplier Description"}
+            ? "Update supplier details, contact information, and payment accounts."
+            : "Register a new food or packaging supplier."}
         </p>
       </div>
 
@@ -255,12 +255,12 @@ export function SupplierForm({ initialData, isEdit = false }: SupplierFormProps)
       <div className="space-y-4 rounded-xl border border-stone-200/80 bg-stone-50/40 p-4 sm:p-5 dark:border-zinc-800 dark:bg-zinc-800/20">
         <div className="flex items-center gap-2 border-b border-stone-200/80 pb-2 text-sm font-semibold text-stone-900 dark:border-zinc-800 dark:text-zinc-100">
           <Building2 className="size-4 text-primary" />
-          <span>{"General Info"}</span>
+          <span>{"General Information"}</span>
         </div>
 
         <div className="space-y-1.5">
           <Label htmlFor="supplier-name" required>
-            {"Name"}
+            {"Supplier Name"}
           </Label>
           <Input
             id="supplier-name"
@@ -290,14 +290,14 @@ export function SupplierForm({ initialData, isEdit = false }: SupplierFormProps)
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="phone">{"Phone"}</Label>
+            <Label htmlFor="phone">{"Phone Number"}</Label>
             <Controller
               control={control}
               name="phone"
               render={({ field }) => (
                 <PhoneInput
                   id="phone"
-                  ariaLabel={"Phone"}
+                  ariaLabel={"Phone Number"}
                   value={field.value || ""}
                   onChange={field.onChange}
                   disabled={loading}
@@ -313,7 +313,7 @@ export function SupplierForm({ initialData, isEdit = false }: SupplierFormProps)
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="email">{"Email"}</Label>
+            <Label htmlFor="email">{"Email Address"}</Label>
             <Input
               id="email"
               type="email"
@@ -327,7 +327,7 @@ export function SupplierForm({ initialData, isEdit = false }: SupplierFormProps)
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="tin">{"Tin"}</Label>
+            <Label htmlFor="tin">{"TIN Number (10 digits)"}</Label>
             <Input
               id="tin"
               {...register("tin")}
@@ -346,12 +346,12 @@ export function SupplierForm({ initialData, isEdit = false }: SupplierFormProps)
       <div className="space-y-4 rounded-xl border border-stone-200/80 bg-stone-50/40 p-4 sm:p-5 dark:border-zinc-800 dark:bg-zinc-800/20">
         <div className="flex items-center gap-2 border-b border-stone-200/80 pb-2 text-sm font-semibold text-stone-900 dark:border-zinc-800 dark:text-zinc-100">
           <ShieldCheck className="size-4 text-primary" />
-          <span>{"Terms And Location"}</span>
+          <span>{"Terms & Location"}</span>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="payment-terms">{"Payment Terms"}</Label>
+            <Label htmlFor="payment-terms">{"Payment Terms (Days)"}</Label>
             <Input
               id="payment-terms"
               type="number"
@@ -368,7 +368,7 @@ export function SupplierForm({ initialData, isEdit = false }: SupplierFormProps)
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="address">{"Address"}</Label>
+            <Label htmlFor="address">{"Address / City"}</Label>
             <Input
               id="address"
               value={streetAddress}
@@ -409,7 +409,7 @@ export function SupplierForm({ initialData, isEdit = false }: SupplierFormProps)
         <div className="flex items-center justify-between border-b border-stone-200/80 pb-2 dark:border-zinc-800">
           <div className="flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-zinc-100">
             <Wallet className="size-4 text-primary" />
-            <span>{"Bank Accounts Title"}</span>
+            <span>{"Bank Accounts & Digital Wallets"}</span>
           </div>
           <span className="text-xs text-muted-foreground font-medium">
             {accounts.length} {accounts.length === 1 ? "account" : "accounts"} added
@@ -420,7 +420,7 @@ export function SupplierForm({ initialData, isEdit = false }: SupplierFormProps)
         <div className="rounded-lg border bg-background p-4 shadow-xs space-y-4">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs font-semibold text-stone-800 dark:text-zinc-200">
-              {"Add Account Prompt"}
+              {"Add a payment receiving account:"}
             </p>
             <span className="text-[11px] text-muted-foreground">
               Add multiple bank accounts or mobile wallets as needed
@@ -430,7 +430,7 @@ export function SupplierForm({ initialData, isEdit = false }: SupplierFormProps)
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="space-y-1">
               <Label htmlFor="bank-select" className="text-xs font-medium">
-                {"Bank Or Wallet"}
+                {"Bank / Wallet"}
               </Label>
               <Select
                 value={selectedBankId}
@@ -487,7 +487,7 @@ export function SupplierForm({ initialData, isEdit = false }: SupplierFormProps)
 
             <div className="space-y-1">
               <Label htmlFor="account-num" className="text-xs font-medium">
-                {"Account Or Phone"}
+                {"Account / Phone Number"}
               </Label>
               <Input
                 id="account-num"
@@ -526,7 +526,7 @@ export function SupplierForm({ initialData, isEdit = false }: SupplierFormProps)
 
           <div className="flex items-center justify-between border-t border-dashed border-stone-200/80 pt-3 dark:border-zinc-800">
             <span className="text-[11px] text-muted-foreground">
-              Press Enter or click &quot;{"Add Account"}&quot; to save this account to the list
+              Press Enter or click &quot;{"Add"}&quot; to save this account to the list
             </span>
             <Button
               type="button"
@@ -536,7 +536,7 @@ export function SupplierForm({ initialData, isEdit = false }: SupplierFormProps)
               className="h-8 gap-1.5 px-3.5 text-xs font-medium shrink-0"
             >
               <Plus className="size-3.5" />
-              <span>{"Add Account"}</span>
+              <span>{"Add"}</span>
             </Button>
           </div>
         </div>
@@ -545,7 +545,7 @@ export function SupplierForm({ initialData, isEdit = false }: SupplierFormProps)
         <div className="space-y-2">
           {accounts.length === 0 ? (
             <div className="rounded-lg border border-dashed p-4 text-center text-xs text-muted-foreground">
-              {"No Accounts Added"}
+              {"No payment accounts added yet. Select a bank or wallet above and click Add to append account details."}
             </div>
           ) : (
             accounts.map((acc) => {

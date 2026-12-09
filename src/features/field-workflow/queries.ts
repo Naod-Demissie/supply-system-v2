@@ -161,9 +161,10 @@ export async function getStockIssueFormOptions() {
       select: {
         id: true,
         name: true,
+        imageUrl: true,
         baseUnitName: true,
         units: {
-          select: { id: true, name: true, factor: true },
+          select: { id: true, name: true, factor: true, defaultPrice: true },
           orderBy: { factor: "asc" },
         },
       },
@@ -185,7 +186,13 @@ export async function getStockIssueFormOptions() {
   return {
     warehouses,
     salesReps,
-    products,
+    products: products.map((product) => ({
+      ...product,
+      units: product.units.map((unit) => ({
+        ...unit,
+        defaultPrice: Number(unit.defaultPrice),
+      })),
+    })),
     stockAvailability: stockAvailability.map((stock) => ({
       warehouseId: stock.warehouseId,
       productId: stock.productId,
@@ -319,9 +326,15 @@ export async function getInventoryReturnFormOptions() {
               select: {
                 id: true,
                 name: true,
+                imageUrl: true,
                 baseUnitName: true,
                 units: {
-                  select: { id: true, name: true, factor: true },
+                  select: {
+                    id: true,
+                    name: true,
+                    factor: true,
+                    defaultPrice: true,
+                  },
                   orderBy: { factor: "asc" },
                 },
               },
@@ -331,7 +344,22 @@ export async function getInventoryReturnFormOptions() {
       },
     }),
   ]);
-  return { warehouses, vans };
+  return {
+    warehouses,
+    vans: vans.map((van) => ({
+      ...van,
+      stockBatches: van.stockBatches.map((batch) => ({
+        ...batch,
+        product: {
+          ...batch.product,
+          units: batch.product.units.map((unit) => ({
+            ...unit,
+            defaultPrice: Number(unit.defaultPrice),
+          })),
+        },
+      })),
+    })),
+  };
 }
 
 export async function getStockReturnById(id: string) {

@@ -21,7 +21,6 @@ import { useCalendarPreference } from "@/components/shared/useCalendarPreference
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import {
   acknowledgeStockReturnAction,
@@ -114,7 +113,6 @@ export function IssuesReturnsClient({
   const router = useRouter();
   const searchParams = useSearchParams();
   const calendarPreference = useCalendarPreference();
-  const [tab, setTab] = useState(initialTab);
   const [dateRange, setDateRange] = useState(initialDateRange);
   const [isAcknowledging, startAcknowledgement] = useTransition();
   const [isRejecting, setIsRejecting] = useState(false);
@@ -122,20 +120,18 @@ export function IssuesReturnsClient({
     null
   );
 
+  const basePath =
+    initialTab === "returns" ? "/inventory/returns" : "/inventory/issues";
+
   const updateQuery = (updates: Record<string, string | undefined>) => {
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("tab");
     for (const [key, value] of Object.entries(updates)) {
       if (value) params.set(key, value);
       else params.delete(key);
     }
     const query = params.toString();
-    router.replace(`/inventory/issues${query ? `?${query}` : ""}`);
-  };
-
-  const handleTabChange = (value: string | null) => {
-    if (value !== "issues" && value !== "returns") return;
-    setTab(value);
-    updateQuery({ tab: value });
+    router.replace(`${basePath}${query ? `?${query}` : ""}`);
   };
 
   const handleDateRangeChange = (value?: DateRangePickerValue) => {
@@ -143,7 +139,6 @@ export function IssuesReturnsClient({
     updateQuery({
       from: value?.from,
       to: value?.to,
-      tab,
     });
   };
 
@@ -152,8 +147,8 @@ export function IssuesReturnsClient({
       <DateRangePicker
         value={dateRange}
         onChange={handleDateRangeChange}
-        ariaLabel={"Date Filter"}
-        placeholder={"Date Filter"}
+        ariaLabel={"Filter by date"}
+        placeholder={"Filter by date"}
         className="w-full sm:w-80"
       />
       {(dateRange.from || dateRange.to) && (
@@ -176,10 +171,10 @@ export function IssuesReturnsClient({
       if (result?.serverError) {
         toast.error(result.serverError);
       } else if (result?.data?.success) {
-        toast.success("Return Acknowledged");
+        toast.success("Return acknowledged and completed.");
         router.refresh();
       } else {
-        toast.error("Return Acknowledge Failed");
+        toast.error("Could not acknowledge the return.");
       }
     });
   };
@@ -194,15 +189,15 @@ export function IssuesReturnsClient({
       if (result?.serverError) {
         toast.error(result.serverError);
       } else if (result?.data?.success) {
-        toast.success("Request Rejected");
+        toast.success("Stock request rejected");
         setRequestToReject(null);
         router.refresh();
       } else {
-        toast.error("Request Reject Failed");
+        toast.error("Could not reject the stock request.");
       }
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Request Reject Failed"
+        error instanceof Error ? error.message : "Could not reject the stock request."
       );
     } finally {
       setIsRejecting(false);
@@ -237,7 +232,7 @@ export function IssuesReturnsClient({
       case "PENDING":
         return "Pending";
       case "CONVERTED":
-        return "Converted";
+        return "Issued";
       case "REJECTED":
         return "Rejected";
       default:
@@ -262,23 +257,12 @@ export function IssuesReturnsClient({
 
   return (
     <div className="space-y-6">
-      <InventoryTabHeader tabKey="issuesReturns" />
+      <InventoryTabHeader tabKey={initialTab} />
       {summary && <InventorySummaryCards {...summary} isCashier={isCashier} />}
       <InventoryNavTabs />
 
-      <Tabs value={tab} onValueChange={handleTabChange} className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="issues">
-            <PackagePlus className="size-4" />
-            <span>{"Issues"}</span>
-          </TabsTrigger>
-          <TabsTrigger value="returns">
-            <RotateCcw className="size-4" />
-            <span>{"Returns"}</span>
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="issues" className="space-y-4">
+      {initialTab === "issues" ? (
+        <div className="space-y-4">
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             {renderDateFilter()}
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -291,7 +275,7 @@ export function IssuesReturnsClient({
                   })}
                 >
                   <PackagePlus className="mr-2 h-4 w-4" />
-                  {"New Stock Request"}
+                  {"Request Stock"}
                 </Link>
               )}
               {canCreateIssue && (
@@ -310,17 +294,17 @@ export function IssuesReturnsClient({
           <Card>
             <CardContent className="p-0">
               {issueTableRows.length === 0 ? (
-                <TableEmptyState title={"No Issues"} />
+                <TableEmptyState title={"No stock issues found for this date range."} />
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[760px] text-sm">
                     <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs uppercase">
                       <tr>
-                        <th className="px-4 py-3">{"Issue Number"}</th>
+                        <th className="px-4 py-3">{"Issue #"}</th>
                         <th className="px-4 py-3">{"Source Warehouse"}</th>
-                        <th className="px-4 py-3">{"Van Sales Rep"}</th>
+                        <th className="px-4 py-3">{"Van / Sales Rep"}</th>
                         <th className="px-4 py-3">{"Products"}</th>
-                        <th className="px-4 py-3">{"Created Date"}</th>
+                        <th className="px-4 py-3">{"Created"}</th>
                         <th className="px-4 py-3">{"Status"}</th>
                         <th className="px-4 py-3 text-right">{"Action"}</th>
                       </tr>
@@ -336,7 +320,7 @@ export function IssuesReturnsClient({
                               {row.request.number}
                             </td>
                             <td className="text-muted-foreground px-4 py-3">
-                              {"Pending Issue"}
+                              {"Warehouse selected when issued"}
                             </td>
                             <td className="px-4 py-3">
                               {row.request.salesUser.name}
@@ -388,7 +372,7 @@ export function IssuesReturnsClient({
                                         setRequestToReject(row.request)
                                       }
                                     >
-                                      {"Reject Request"}
+                                      {"Reject"}
                                     </Button>
                                   </div>
                                 )}
@@ -447,7 +431,7 @@ export function IssuesReturnsClient({
                                 })}
                               >
                                 <Eye className="mr-1.5 h-4 w-4" />
-                                {"View Details"}
+                                {"View"}
                               </Link>
                             </td>
                           </tr>
@@ -459,9 +443,9 @@ export function IssuesReturnsClient({
               )}
             </CardContent>
           </Card>
-        </TabsContent>
-
-        <TabsContent value="returns">
+        </div>
+      ) : (
+        <div className="space-y-4">
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             {renderDateFilter()}
             {canCreateReturn && (
@@ -477,17 +461,17 @@ export function IssuesReturnsClient({
           <Card>
             <CardContent className="p-0">
               {returns.length === 0 ? (
-                <TableEmptyState title={"No Returns"} />
+                <TableEmptyState title={"No stock returns found for this date range."} />
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[720px] text-sm">
                     <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs uppercase">
                       <tr>
-                        <th className="px-4 py-3">{"Return Number"}</th>
+                        <th className="px-4 py-3">{"Return #"}</th>
                         <th className="px-4 py-3">{"Sales Rep"}</th>
-                        <th className="px-4 py-3">{"Destination"}</th>
+                        <th className="px-4 py-3">{"Destination Warehouse"}</th>
                         <th className="px-4 py-3">{"Products"}</th>
-                        <th className="px-4 py-3">{"Submitted Date"}</th>
+                        <th className="px-4 py-3">{"Submitted"}</th>
                         <th className="px-4 py-3">{"Status"}</th>
                         <th className="px-4 py-3 text-right">{"Action"}</th>
                       </tr>
@@ -550,7 +534,7 @@ export function IssuesReturnsClient({
                                 )}
                                 {stockReturn.status === "SUBMITTED"
                                   ? "Count Return"
-                                  : "View Details"}
+                                  : "View"}
                               </Link>
                             ) : canAcknowledgeReturns &&
                               (stockReturn.status === "DISCREPANCY" ||
@@ -576,20 +560,20 @@ export function IssuesReturnsClient({
               )}
             </CardContent>
           </Card>
-        </TabsContent>
-      </Tabs>
+        </div>
+      )}
       <ConfirmDialog
         open={requestToReject !== null}
         onOpenChange={(open) => {
           if (!open && !isRejecting) setRequestToReject(null);
         }}
-        title={"Reject Request Title"}
+        title={"Reject Stock Request"}
         description={
           requestToReject
-            ? `Reject Request Description (${requestToReject.number})`
+            ? `Reject stock request ${requestToReject.number}? The sales rep will see its rejected status.`
             : undefined
         }
-        confirmText={"Reject Request"}
+        confirmText={"Reject"}
         cancelText={"Cancel"}
         onConfirm={rejectRequest}
         isLoading={isRejecting}

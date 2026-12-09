@@ -72,9 +72,9 @@ export function SalesTrendCard({
   const trendData = period === "week" && fetchedData === null ? initialData : (fetchedData ?? initialData);
 
   const periodLabels: Record<SalesTrendPeriod, string> = {
-    week: "Period This Week",
-    month: "Period This Month",
-    quarter: "Period This Quarter",
+    week: "This Week",
+    month: "This Month",
+    quarter: "This Quarter",
   };
 
   const descriptionByScopeAndPeriod: Record<
@@ -82,14 +82,14 @@ export function SalesTrendCard({
     Record<SalesTrendPeriod, string>
   > = {
     system: {
-      week: "Sales Trend System Week Desc",
-      month: "Sales Trend System Month Desc",
-      quarter: "Sales Trend System Quarter Desc",
+      week: "Gross revenue generated this week across warehouses",
+      month: "Gross revenue generated this month across warehouses",
+      quarter: "Gross revenue generated this quarter across warehouses",
     },
     branch: {
-      week: "Sales Trend Branch Week Desc",
-      month: "Sales Trend Branch Month Desc",
-      quarter: "Sales Trend Branch Quarter Desc",
+      week: "Gross sales trend this week for this warehouse",
+      month: "Gross sales trend this month for this warehouse",
+      quarter: "Gross sales trend this quarter for this warehouse",
     },
   };
 
@@ -98,7 +98,7 @@ export function SalesTrendCard({
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <CardTitle className="text-base font-semibold">
-            {"Sales Trend Title"}
+            {"Sales Trend"}
           </CardTitle>
           <CardDescription>
             {descriptionByScopeAndPeriod[scope][period]}
@@ -114,9 +114,9 @@ export function SalesTrendCard({
               <SelectValue>{periodLabels[period]}</SelectValue>
             </SelectTrigger>
             <SelectContent align="end">
-              <SelectItem value="week">{"Period This Week"}</SelectItem>
-              <SelectItem value="month">{"Period This Month"}</SelectItem>
-              <SelectItem value="quarter">{"Period This Quarter"}</SelectItem>
+              <SelectItem value="week">{"This Week"}</SelectItem>
+              <SelectItem value="month">{"This Month"}</SelectItem>
+              <SelectItem value="quarter">{"This Quarter"}</SelectItem>
             </SelectContent>
           </Select>
         </div>

@@ -63,7 +63,7 @@ export function CategoryManager({ categories }: CategoryManagerProps) {
       if (editingItem) {
         const res = await updateCategoryAction({ id: editingItem.id, name: trimmed });
         if (res?.data?.success) {
-          toast.success("Category Updated Success");
+          toast.success("Category updated successfully");
           resetDialog();
           router.refresh();
         } else {
@@ -74,7 +74,7 @@ export function CategoryManager({ categories }: CategoryManagerProps) {
       } else {
         const res = await createCategoryAction({ name: trimmed });
         if (res?.data?.success) {
-          toast.success("Category Created Success");
+          toast.success("Category created successfully");
           resetDialog();
           router.refresh();
         } else {
@@ -99,7 +99,7 @@ export function CategoryManager({ categories }: CategoryManagerProps) {
     try {
       const res = await deleteCategoryAction({ id: itemToDelete.id });
       if (res?.data?.success) {
-        toast.success("Category Deleted Success");
+        toast.success("Category deleted successfully");
         setItemToDelete(null);
         router.refresh();
       } else {
@@ -120,7 +120,7 @@ export function CategoryManager({ categories }: CategoryManagerProps) {
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={"Search Categories"}
+            placeholder={"Search categories..."}
             className="h-9 pl-8"
           />
         </div>
@@ -203,7 +203,7 @@ export function CategoryManager({ categories }: CategoryManagerProps) {
         open={Boolean(itemToDelete)}
         onOpenChange={(open) => !open && setItemToDelete(null)}
         title={"Delete Category"}
-        description={"Delete Category Desc"}
+        description={"Are you sure you want to delete this category? Categories assigned to products cannot be deleted."}
         confirmText={isSaving ? "Loading..." : "Delete"}
         cancelText={"Cancel"}
         variant="destructive"
@@ -231,7 +231,7 @@ export function CategoryManager({ categories }: CategoryManagerProps) {
               <div className="min-w-0 flex-1 truncate">
                 <div className="font-medium text-sm truncate">{cat.name}</div>
                 <div className="text-xs text-muted-foreground">
-                  {`Product Count (${cat._count?.products ?? 0})`}
+                  {((cat._count?.products ?? 0) === 1 ? `${cat._count?.products ?? 0} product` : `${cat._count?.products ?? 0} products`)}
                 </div>
               </div>
             </div>

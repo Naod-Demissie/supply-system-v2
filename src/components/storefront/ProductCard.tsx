@@ -48,7 +48,9 @@ export function ProductCard({ product }: { product: StorefrontProductCardData })
       chargeDelivery: product.chargeDelivery,
       deliveryFeePerUnit: product.deliveryFee,
     });
-    toast.success(`Added ${displayName} to cart`);
+    toast.success(
+      `Added ${displayName} to cart`
+    );
   };
 
   return (

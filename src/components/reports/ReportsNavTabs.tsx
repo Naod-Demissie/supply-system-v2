@@ -36,49 +36,49 @@ export function ReportsNavTabs({ userRole, locale }: ReportsNavTabsProps) {
     {
       id: "sales",
       href: `/${locale}/reports/sales`,
-      label: "Sales Tab",
+      label: "Sales",
       icon: TrendingUp,
       roles: [Role.SYSTEM_ADMIN, Role.ADMIN, Role.ACCOUNTANT],
     },
     {
       id: "profit",
       href: `/${locale}/reports/profit`,
-      label: "Profit Tab",
+      label: "Profit & Loss",
       icon: DollarSign,
       roles: [Role.SYSTEM_ADMIN, Role.ADMIN, Role.ACCOUNTANT],
     },
     {
       id: "valuation",
       href: `/${locale}/reports/valuation`,
-      label: "Valuation Tab",
+      label: "Stock Valuation",
       icon: Package,
       roles: [Role.SYSTEM_ADMIN, Role.ADMIN, Role.ACCOUNTANT, Role.STORE_KEEPER],
     },
     {
       id: "expiry",
       href: `/${locale}/reports/expiry`,
-      label: "Expiry Tab",
+      label: "Expiry Risk",
       icon: Clock,
       roles: [Role.SYSTEM_ADMIN, Role.ADMIN, Role.STORE_KEEPER],
     },
     {
       id: "low-stock",
       href: `/${locale}/reports/low-stock`,
-      label: "Low Stock Tab",
+      label: "Low Stock",
       icon: AlertTriangle,
       roles: [Role.SYSTEM_ADMIN, Role.ADMIN, Role.STORE_KEEPER],
     },
     {
       id: "payables",
       href: `/${locale}/reports/payables`,
-      label: "Payables Tab",
+      label: "Supplier Payables",
       icon: FileText,
       roles: [Role.SYSTEM_ADMIN, Role.ADMIN, Role.ACCOUNTANT],
     },
     {
       id: "credit",
       href: `/${locale}/reports/credit`,
-      label: "Credit Tab",
+      label: "Credit Receivables",
       icon: CreditCard,
       roles: [Role.SYSTEM_ADMIN, Role.ADMIN, Role.ACCOUNTANT],
     },
@@ -89,7 +89,7 @@ export function ReportsNavTabs({ userRole, locale }: ReportsNavTabsProps) {
   return (
     <div className="mb-6 overflow-x-auto overflow-y-hidden">
       <nav
-        aria-label={"Title"}
+        aria-label={"Reports & Analytics"}
         className="flex min-w-max gap-3 border-b border-stone-200 px-1 sm:gap-8 dark:border-zinc-800"
       >
         {visibleTabs.map((tab) => {

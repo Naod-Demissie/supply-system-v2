@@ -359,7 +359,7 @@ export function GoodsReceiptForm({
           {!initialPo && warehouses && warehouses.length > 1 && (
             <div className="space-y-1 sm:col-span-3">
               <Label htmlFor="warehouse-select" required>
-                {"Warehouse"}
+                {"Destination Warehouse"}
               </Label>
               <Select
                 value={selectedWarehouseId}
@@ -421,14 +421,14 @@ export function GoodsReceiptForm({
 
           <div className="space-y-1">
             <Label htmlFor="supplier-invoice-no">
-              {"Supplier Invoice No"}
+              {"Supplier Invoice #"}
             </Label>
             <div className="flex items-center gap-1.5">
               <Input
                 id="supplier-invoice-no"
                 value={supplierInvoiceNo}
                 onChange={(e) => setSupplierInvoiceNo(e.target.value)}
-                placeholder="e.g. INV-2026-12-08-001"
+                placeholder="e.g. INV-2026-891"
                 className="min-w-0 flex-1"
               />
               <GenerateIdentifierButton
@@ -455,7 +455,7 @@ export function GoodsReceiptForm({
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-foreground text-base font-semibold">
-            {"Items"} ({items.length})
+            {"Received Batches"} ({items.length})
           </h3>
           <Button
             type="button"
@@ -476,10 +476,10 @@ export function GoodsReceiptForm({
               <tr>
                 <th className="p-3 pl-4">{"Product"} <RequiredMark /></th>
                 <th className="w-36 p-3">{"Unit"} <RequiredMark /></th>
-                <th className="w-28 p-3">{"Received Quantity"} <RequiredMark /></th>
+                <th className="w-28 p-3">{"Received Qty"} <RequiredMark /></th>
                 <th className="w-44 p-3">{"Batch Number"} <RequiredMark /></th>
                 <th className="w-40 p-3">{"Expiry Date"} <RequiredMark /></th>
-                <th className="w-32 p-3">{"Unit Cost"} <RequiredMark /></th>
+                <th className="w-32 p-3">{"Cost (ETB)"} <RequiredMark /></th>
                 <th className="w-12 p-3 pr-4 text-center"></th>
               </tr>
             </thead>
@@ -504,14 +504,14 @@ export function GoodsReceiptForm({
                       {currentProd?.isColdChain && (
                         <div className="mt-1 flex items-center gap-1 text-xs font-medium text-cyan-700 dark:text-cyan-300">
                           <Snowflake className="h-3 w-3 shrink-0" />
-                          <span>{"Cold Chain Notice"}</span>
+                          <span>{"Cold Chain (2–8°C)"}</span>
                         </div>
                       )}
                       {isOverReceipt && (
                         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
                           <AlertTriangle className="h-3 w-3 shrink-0" />
                           <span>
-                            {`Over Receipt Warning (${item.maxExpectedQty ?? 0})`}
+                            {`Over-receipt (Remaining PO: ${item.maxExpectedQty ?? 0})`}
                           </span>
                           <button
                             type="button"
@@ -524,7 +524,7 @@ export function GoodsReceiptForm({
                             }
                             className="font-semibold text-primary underline hover:opacity-80"
                           >
-                            {`Cap To Remaining (${item.maxExpectedQty ?? 0})`}
+                            {`Cap to remaining (${item.maxExpectedQty ?? 0})`}
                           </button>
                         </div>
                       )}
@@ -680,14 +680,14 @@ export function GoodsReceiptForm({
                   {currentProd?.isColdChain && (
                     <div className="mt-1 flex items-center gap-1 text-xs font-medium text-cyan-700 dark:text-cyan-300">
                       <Snowflake className="h-3 w-3 shrink-0" />
-                      <span>{"Cold Chain Notice"}</span>
+                      <span>{"Cold Chain (2–8°C)"}</span>
                     </div>
                   )}
                   {isOverReceipt && (
                     <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
                       <AlertTriangle className="h-3 w-3 shrink-0" />
                       <span>
-                        {`Over Receipt Warning (${item.maxExpectedQty ?? 0})`}
+                        {`Over-receipt (Remaining PO: ${item.maxExpectedQty ?? 0})`}
                       </span>
                       <button
                         type="button"
@@ -700,7 +700,7 @@ export function GoodsReceiptForm({
                         }
                         className="font-semibold text-primary underline hover:opacity-80"
                       >
-                        {`Cap To Remaining (${item.maxExpectedQty ?? 0})`}
+                        {`Cap to remaining (${item.maxExpectedQty ?? 0})`}
                       </button>
                     </div>
                   )}
@@ -736,7 +736,7 @@ export function GoodsReceiptForm({
                   </div>
 
                   <div className="space-y-1">
-                    <Label className="text-xs" required>{"Received Quantity"}</Label>
+                    <Label className="text-xs" required>{"Received Qty"}</Label>
                     <Input
                       type="number"
                       step="any"
@@ -800,7 +800,7 @@ export function GoodsReceiptForm({
                 </div>
 
                 <div className="space-y-1">
-                  <Label className="text-xs" required>{"Unit Cost"}</Label>
+                  <Label className="text-xs" required>{"Cost (ETB)"}</Label>
                   <Input
                     type="number"
                     step="0.01"

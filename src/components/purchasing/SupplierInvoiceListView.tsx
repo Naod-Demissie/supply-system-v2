@@ -71,7 +71,8 @@ export function SupplierInvoiceListView({
   page: number;
   pageSize: number;
 }) {
-const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+const tMessages: Record<string, string> = {"title":"Supplier Invoices","newInvoice":"New Invoice","invoiceNo":"Invoice Number","invoiceDate":"Invoice Date","dueDate":"Due Date","amount":"Invoice Amount","paidAmount":"Paid Amount","balanceDue":"Balance Due","recordPayment":"Record Payment","pay":"Record Payment","overdue":"Overdue","supplierAccounts":"Supplier Payment Accounts","noAccountsListed":"No bank or digital wallet accounts registered for this supplier.","bank":"Bank / Wallet","accountNumber":"Account / Phone #","accountHolder":"Account Holder","status.UNPAID":"Unpaid","status.PARTIALLY_PAID":"Partially Paid","status.PAID":"Paid","methods.BANK_TRANSFER":"Bank Transfer","methods.TELEBIRR":"Telebirr","methods.CASH":"Cash"};
+const t = (key: string) => tMessages[key] ?? key;
   const { sortBy, sortDirection, changeSort } = useUrlTableSort();
   const router = useRouter();
   const calendarPreference = useCalendarPreference();
@@ -142,11 +143,11 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
         onSearchChange={(value) =>
           updateFilters({ search: value.trim() ? value : null })
         }
-        searchPlaceholder={"Search Placeholder"}
+        searchPlaceholder={"Search purchasing records..."}
         isFiltered={Boolean(
           search || statusFilter !== "ALL" || supplierFilter !== "ALL"
         )}
-        resetLabel={"Clear Filters"}
+        resetLabel={"Clear filters"}
         onReset={resetFilters}
         isLoading={isPending}
         actionComponent={
@@ -165,7 +166,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
           label={"Status"}
           value={statusFilter}
           options={[
-            { value: "ALL", label: "All Statuses" },
+            { value: "ALL", label: "All statuses" },
             ...Object.values(SupplierInvoiceStatus).map((status) => ({
               value: status,
               label: t(`status.${status}`),
@@ -179,7 +180,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
           label={"Supplier"}
           value={supplierFilter}
           options={[
-            { value: "ALL", label: "All Suppliers" },
+            { value: "ALL", label: "All suppliers" },
             ...suppliersForFilter.map((supplier) => ({
               value: supplier.id,
               label: supplier.name,
@@ -196,11 +197,11 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
         <table className="w-full text-sm">
           <thead className="bg-muted/50 border-border text-muted-foreground border-b text-left font-medium">
             <tr>
-              <th className="p-3 pl-4"><TableSortHeader field="invoiceNo" title={"Invoice No"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
+              <th className="p-3 pl-4"><TableSortHeader field="invoiceNo" title={"Invoice Number"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
               <th className="p-3"><TableSortHeader field="supplier" title={"Supplier"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
               <th className="p-3"><TableSortHeader field="invoiceDate" title={`${"Invoice Date"} / ${"Due Date"}`} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
               <th className="p-3"><TableSortHeader field="status" title={"Status"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
-              <th className="p-3 text-right"><TableSortHeader field="amount" title={"Amount"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
+              <th className="p-3 text-right"><TableSortHeader field="amount" title={"Invoice Amount"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
               <th className="p-3 text-right">{"Balance Due"}</th>
               <th className="p-3 pr-4 text-right">{"Actions"}</th>
             </tr>

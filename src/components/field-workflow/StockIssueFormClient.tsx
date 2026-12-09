@@ -1,12 +1,11 @@
 "use client";
 
-import { useTransition } from "react";
-import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
-import { PackagePlus, Plus, Trash2 } from "lucide-react";
+import { useState, useTransition } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Package, PackagePlus } from "lucide-react";
+import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -19,12 +18,20 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { createStockIssueAction } from "@/features/field-workflow/actions";
-import { formatNumber } from "@/lib/money";
-import {
-  createStockIssueSchema,
-  type CreateStockIssueFormValues,
-  type CreateStockIssueInput,
-} from "@/features/field-workflow/schemas";
+import { formatETB, formatNumber } from "@/lib/money";
+
+interface IssueProductOption {
+  id: string;
+  name: string;
+  imageUrl?: string | null;
+  baseUnitName: string;
+  units: Array<{
+    id: string;
+    name: string;
+    factor: number;
+    defaultPrice: number;
+  }>;
+}
 
 interface StockIssueFormClientProps {
   initialRequest: {
@@ -40,17 +47,20 @@ interface StockIssueFormClientProps {
   } | null;
   warehouses: Array<{ id: string; name: string; code: string }>;
   salesReps: Array<{ id: string; name: string }>;
-  products: Array<{
-    id: string;
-    name: string;
-    baseUnitName: string;
-    units: Array<{ id: string; name: string; factor: number }>;
-  }>;
+  products: IssueProductOption[];
   stockAvailability: Array<{
     warehouseId: string;
     productId: string;
     quantity: number;
   }>;
+  isAdmin?: boolean;
+}
+
+interface IssueRowState {
+  productId: string;
+  productUnitId: string;
+  quantity: string;
+  unitPrice: string;
 }
 
 export function StockIssueFormClient({
@@ -59,61 +69,146 @@ export function StockIssueFormClient({
   salesReps,
   products,
   stockAvailability,
+  isAdmin = false,
 }: StockIssueFormClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const form = useForm<
-    CreateStockIssueFormValues,
-    unknown,
-    CreateStockIssueInput
-  >({
-    resolver: zodResolver(createStockIssueSchema),
-    defaultValues: {
-      warehouseId: warehouses[0]?.id ?? "",
-      salesUserId: initialRequest?.salesUserId ?? salesReps[0]?.id ?? "",
-      requestId: initialRequest?.id,
-      notes: initialRequest?.notes ?? "",
-      items: initialRequest?.items.map((item) => ({ ...item })) ?? [
-        {
-          productId: products[0]?.id ?? "",
-          productUnitId: products[0]?.units[0]?.id ?? "",
-          quantity: 1,
-        },
-      ],
-    },
-  });
-  const { fields, append, remove } = useFieldArray({
-    control: form.control,
-    name: "items",
-  });
-  const watchedItems = useWatch({ control: form.control, name: "items" });
-  const selectedWarehouseId = useWatch({
-    control: form.control,
-    name: "warehouseId",
+  const warehouseId = warehouses[0]?.id ?? "";
+  const [salesUserId, setSalesUserId] = useState(
+    initialRequest?.salesUserId ?? salesReps[0]?.id ?? ""
+  );
+  const [notes, setNotes] = useState(initialRequest?.notes ?? "");
+  const [rows, setRows] = useState<IssueRowState[]>(() => {
+    if (initialRequest) {
+      return initialRequest.items.map((item) => {
+        const product = products.find((p) => p.id === item.productId);
+        const unit = product?.units.find((u) => u.id === item.productUnitId);
+        return {
+          productId: item.productId,
+          productUnitId: item.productUnitId,
+          quantity: String(item.quantity),
+          unitPrice: String(unit?.defaultPrice ?? 0),
+        };
+      });
+    }
+    return products.map((product) => {
+      const defaultUnit = product.units[0];
+      return {
+        productId: product.id,
+        productUnitId: defaultUnit?.id ?? "",
+        quantity: "0",
+        unitPrice: String(defaultUnit?.defaultPrice ?? 0),
+      };
+    });
   });
 
-  const getProductAvailability = (warehouseId: string, productId: string) =>
+  const getProductAvailability = (productId: string) =>
     stockAvailability.find(
       (stock) =>
         stock.warehouseId === warehouseId && stock.productId === productId
     )?.quantity ?? 0;
 
-  const handleSubmit = (data: CreateStockIssueInput) => {
+  const handleUnitChange = (index: number, unitId: string) => {
+    setRows((prev) =>
+      prev.map((row, i) => {
+        if (i !== index) return row;
+        const product = products.find((p) => p.id === row.productId);
+        const unit = product?.units.find((u) => u.id === unitId);
+        return {
+          ...row,
+          productUnitId: unitId,
+          unitPrice: String(unit?.defaultPrice ?? 0),
+        };
+      })
+    );
+  };
+
+  const handleQuantityChange = (index: number, value: string) => {
+    setRows((prev) =>
+      prev.map((row, i) => (i === index ? { ...row, quantity: value } : row))
+    );
+  };
+
+  const handleUnitPriceChange = (index: number, value: string) => {
+    if (!isAdmin) return;
+    setRows((prev) =>
+      prev.map((row, i) => (i === index ? { ...row, unitPrice: value } : row))
+    );
+  };
+
+  const grandTotal = rows.reduce((sum, row) => {
+    const qty = Number(row.quantity) || 0;
+    const price = Number(row.unitPrice) || 0;
+    return sum + (qty > 0 ? qty * price : 0);
+  }, 0);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!warehouseId) {
+      toast.error("No accessible warehouses are available.");
+      return;
+    }
+    if (!salesUserId) {
+      toast.error("Please select a sales representative.");
+      return;
+    }
+
+    const selectedItems: Array<{
+      productId: string;
+      productUnitId: string;
+      quantity: number;
+    }> = [];
+
+    for (const row of rows) {
+      const trimmed = row.quantity.trim();
+      if (!trimmed || Number(trimmed) === 0) continue;
+      const qty = Number(trimmed);
+      if (!Number.isInteger(qty) || qty < 1) {
+        const product = products.find((p) => p.id === row.productId);
+        toast.error(
+          `Enter a valid whole number quantity for ${product?.name ?? "product"}.`
+        );
+        return;
+      }
+      if (!row.productUnitId) {
+        toast.error("Please select a unit for each issued product.");
+        return;
+      }
+      selectedItems.push({
+        productId: row.productId,
+        productUnitId: row.productUnitId,
+        quantity: qty,
+      });
+    }
+
+    if (selectedItems.length === 0) {
+      toast.error("Enter a quantity greater than 0 for at least one product.");
+      return;
+    }
+
     startTransition(async () => {
       try {
-        const result = await createStockIssueAction(data);
+        const result = await createStockIssueAction({
+          warehouseId,
+          salesUserId,
+          requestId: initialRequest?.id,
+          notes: notes.trim() || undefined,
+          items: selectedItems,
+        });
         if (result?.data?.success) {
-          toast.success("Issue Created");
-          router.push("/inventory/issues?tab=issues");
+          toast.success("Stock issue created");
+          router.push("/inventory/issues");
           router.refresh();
         } else if (result?.serverError) {
           toast.error(result.serverError);
         } else {
-          toast.error("Validation Error");
+          toast.error("Please check the issue details and try again.");
         }
       } catch (error) {
         toast.error(
-          error instanceof Error ? error.message : "Issue Create Failed"
+          error instanceof Error
+            ? error.message
+            : "Could not create the stock issue."
         );
       }
     });
@@ -122,226 +217,183 @@ export function StockIssueFormClient({
   return (
     <Card>
       <CardContent className="p-5 sm:p-8">
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-          <div className="grid gap-4">
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="grid gap-4 sm:max-w-md">
             <div className="space-y-2">
               <Label>{"Sales Rep"}</Label>
-              <Controller
-                control={form.control}
-                name="salesUserId"
-                render={({ field }) => (
-                  <Select
-                    value={field.value}
-                    onValueChange={(value) => field.onChange(value ?? "")}
-                    disabled={salesReps.length === 0 || Boolean(initialRequest)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue>
-                        {salesReps.find((rep) => rep.id === field.value)
-                          ?.name ?? ""}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {salesReps.map((rep) => (
-                        <SelectItem key={rep.id} value={rep.id}>
-                          {rep.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
+              <Select
+                value={salesUserId}
+                onValueChange={(value) => setSalesUserId(value ?? "")}
+                disabled={salesReps.length === 0 || Boolean(initialRequest)}
+              >
+                <SelectTrigger>
+                  <SelectValue>
+                    {salesReps.find((rep) => rep.id === salesUserId)?.name ?? ""}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {salesReps.map((rep) => (
+                    <SelectItem key={rep.id} value={rep.id}>
+                      {rep.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
           {initialRequest && (
-            <p className="border-primary/30 bg-primary/5 rounded-lg border p-3 text-sm">
-              {`Linked Request Notice (${initialRequest.number})`}
-            </p>
+            <div className="bg-muted/40 rounded-lg border px-4 py-3 text-sm">
+              {`Processing stock request ${initialRequest.number}. Requested products and quantities cannot be changed.`}
+            </div>
           )}
 
-          <section className="space-y-4 rounded-lg border p-4">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="text-sm font-semibold">{"Products"}</h2>
-                <p className="text-muted-foreground text-xs">
-                  {"Base Unit Hint"}
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  append({
-                    productId: products[0]?.id ?? "",
-                    productUnitId: products[0]?.units[0]?.id ?? "",
-                    quantity: 1,
-                  })
-                }
-                disabled={products.length === 0 || Boolean(initialRequest)}
-              >
-                <Plus className="mr-1.5 h-4 w-4" />
-                {"Add Product"}
-              </Button>
+          {warehouses.length === 0 && (
+            <div className="border-destructive/30 bg-destructive/5 text-destructive rounded-lg border px-4 py-3 text-sm">
+              {"No accessible warehouses are available."}
+            </div>
+          )}
+          {salesReps.length === 0 && (
+            <div className="border-destructive/30 bg-destructive/5 text-destructive rounded-lg border px-4 py-3 text-sm">
+              {"No active sales reps with vans are available."}
+            </div>
+          )}
+          {products.length === 0 && (
+            <div className="border-destructive/30 bg-destructive/5 text-destructive rounded-lg border px-4 py-3 text-sm">
+              {"No active products are available."}
+            </div>
+          )}
+
+          <div className="space-y-4">
+            <div>
+              <h3 className="font-semibold">{"Products"}</h3>
+              <p className="text-muted-foreground text-xs">
+                {"Enter quantities for products to issue (leave 0 for items not issued)."}
+              </p>
             </div>
 
             <div className="hidden overflow-x-auto rounded-lg border md:block">
-              <table className="w-full min-w-[940px] text-sm">
+              <table className="w-full min-w-[780px] text-sm">
                 <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs uppercase">
                   <tr>
                     <th className="px-4 py-3">{"Product"}</th>
                     <th className="px-4 py-3">{"Unit"}</th>
                     <th className="px-4 py-3">{"Quantity"}</th>
+                    <th className="px-4 py-3">{"Unit Price (ETB)"}</th>
                     <th className="px-4 py-3">{"Available Stock"}</th>
-                    <th className="px-4 py-3 text-right">{"Action"}</th>
+                    <th className="px-4 py-3 text-right">{"Total Amount"}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {fields.map((field, index) => {
-                    const selectedProductId =
-                      watchedItems[index]?.productId ?? "";
-                    const selectedProduct = products.find(
-                      (product) => product.id === selectedProductId
-                    );
-                    const selectedUnit = selectedProduct?.units.find(
-                      (unit) =>
-                        unit.id === (watchedItems[index]?.productUnitId ?? "")
+                  {rows.map((row, index) => {
+                    const product = products.find((p) => p.id === row.productId);
+                    const unit = product?.units.find(
+                      (u) => u.id === row.productUnitId
                     );
                     const availableBaseQuantity = getProductAvailability(
-                      selectedWarehouseId,
-                      selectedProductId
+                      row.productId
                     );
+                    const qtyNum = Number(row.quantity) || 0;
+                    const unitPriceNum = Number(row.unitPrice) || 0;
+                    const lineTotal = qtyNum > 0 ? qtyNum * unitPriceNum : 0;
 
                     return (
-                      <tr key={field.id}>
+                      <tr key={row.productId} className="hover:bg-muted/20">
                         <td className="px-4 py-3">
-                          <Controller
-                            control={form.control}
-                            name={`items.${index}.productId`}
-                            render={({ field: productField }) => (
-                              <Select
-                                value={productField.value}
-                                onValueChange={(value) => {
-                                  const nextProduct = products.find(
-                                    (product) => product.id === value
-                                  );
-                                  productField.onChange(value ?? "");
-                                  form.setValue(
-                                    `items.${index}.productUnitId`,
-                                    nextProduct?.units[0]?.id ?? "",
-                                    { shouldValidate: true }
-                                  );
-                                }}
-                                disabled={
-                                  products.length === 0 ||
-                                  Boolean(initialRequest)
-                                }
-                              >
-                                <SelectTrigger className="min-w-64">
-                                  <SelectValue>
-                                    {selectedProduct?.name ?? ""}
-                                  </SelectValue>
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {products.map((product) => (
-                                    <SelectItem
-                                      key={product.id}
-                                      value={product.id}
-                                    >
-                                      {product.name} ({product.baseUnitName})
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            )}
-                          />
+                          <div className="flex items-center gap-3">
+                            <div className="bg-muted/40 relative size-10 shrink-0 overflow-hidden rounded-md border">
+                              {product?.imageUrl ? (
+                                <Image
+                                  src={product.imageUrl}
+                                  alt={product.name}
+                                  fill
+                                  unoptimized
+                                  sizes="40px"
+                                  className="object-cover"
+                                />
+                              ) : (
+                                <div className="text-muted-foreground flex h-full w-full items-center justify-center">
+                                  <Package className="size-4 opacity-40" />
+                                </div>
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-medium">{product?.name}</p>
+                              <p className="text-muted-foreground text-xs">
+                                {product?.baseUnitName}
+                              </p>
+                            </div>
+                          </div>
                         </td>
                         <td className="px-4 py-3">
-                          <Controller
-                            control={form.control}
-                            name={`items.${index}.productUnitId`}
-                            render={({ field: unitField }) => (
-                              <Select
-                                value={unitField.value}
-                                onValueChange={(value) =>
-                                  unitField.onChange(value ?? "")
-                                }
-                                disabled={
-                                  !selectedProduct?.units.length ||
-                                  Boolean(initialRequest)
-                                }
-                              >
-                                <SelectTrigger className="min-w-40">
-                                  <SelectValue>
-                                    {selectedUnit?.name ?? ""}
-                                  </SelectValue>
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {selectedProduct?.units.map((unit) => (
-                                    <SelectItem key={unit.id} value={unit.id}>
-                                      {unit.name}{" "}
-                                      {unit.factor > 1 &&
-                                        `(${unit.factor} ${selectedProduct.baseUnitName})`}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            )}
-                          />
-                        </td>
-                        <td className="px-4 py-3">
-                          <Label
-                            className="sr-only"
-                            htmlFor={`issue-quantity-${index}`}
+                          <Select
+                            value={row.productUnitId}
+                            onValueChange={(value) => {
+                              if (value) handleUnitChange(index, value);
+                            }}
+                            disabled={
+                              !product?.units.length || Boolean(initialRequest)
+                            }
                           >
-                            {"Quantity"}
-                          </Label>
+                            <SelectTrigger className="min-w-36">
+                              <SelectValue>{unit?.name ?? ""}</SelectValue>
+                            </SelectTrigger>
+                            <SelectContent>
+                              {product?.units.map((u) => (
+                                <SelectItem key={u.id} value={u.id}>
+                                  {u.name}{" "}
+                                  {u.factor > 1 &&
+                                    `(${u.factor} ${product.baseUnitName})`}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </td>
+                        <td className="px-4 py-3">
                           <Input
                             id={`issue-quantity-${index}`}
                             type="number"
-                            min={1}
-                            step={1}
+                            step="any"
+                            min={0}
+                            placeholder="0"
+                            value={row.quantity}
+                            onChange={(e) =>
+                              handleQuantityChange(index, e.target.value)
+                            }
                             className="w-24"
                             readOnly={Boolean(initialRequest)}
-                            aria-invalid={Boolean(
-                              form.formState.errors.items?.[index]?.quantity
-                            )}
-                            {...form.register(`items.${index}.quantity`, {
-                              valueAsNumber: true,
-                            })}
+                          />
+                        </td>
+                        <td className="px-4 py-3">
+                          <Input
+                            id={`issue-price-${index}`}
+                            type="number"
+                            step="0.01"
+                            min={0}
+                            value={row.unitPrice}
+                            onChange={(e) =>
+                              handleUnitPriceChange(index, e.target.value)
+                            }
+                            className="w-28"
+                            readOnly={!isAdmin}
+                            disabled={!isAdmin}
                           />
                         </td>
                         <td className="px-4 py-3 tabular-nums">
-                          {selectedProduct && selectedUnit ? (
+                          {product && unit ? (
                             <span>
                               {formatNumber(
-                                Math.floor(
-                                  availableBaseQuantity / selectedUnit.factor
-                                )
+                                Math.floor(availableBaseQuantity / unit.factor)
                               )}{" "}
-                              {selectedUnit.name} /{" "}
-                              {formatNumber(availableBaseQuantity)}{" "}
-                              {selectedProduct.baseUnitName}
+                              {unit.name} / {formatNumber(availableBaseQuantity)}{" "}
+                              {product.baseUnitName}
                             </span>
                           ) : (
                             "—"
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={"Remove Product"}
-                            title={"Remove Product"}
-                            onClick={() => remove(index)}
-                            disabled={
-                              fields.length <= 1 || Boolean(initialRequest)
-                            }
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                        <td className="px-4 py-3 text-right font-medium tabular-nums">
+                          {formatETB(lineTotal)}
                         </td>
                       </tr>
                     );
@@ -349,193 +401,154 @@ export function StockIssueFormClient({
                 </tbody>
               </table>
             </div>
+
             <div className="space-y-3 md:hidden">
-              {fields.map((field, index) => {
-                const selectedProductId = watchedItems[index]?.productId ?? "";
-                const selectedProduct = products.find(
-                  (product) => product.id === selectedProductId
-                );
-                const selectedUnit = selectedProduct?.units.find(
-                  (unit) =>
-                    unit.id === (watchedItems[index]?.productUnitId ?? "")
+              {rows.map((row, index) => {
+                const product = products.find((p) => p.id === row.productId);
+                const unit = product?.units.find(
+                  (u) => u.id === row.productUnitId
                 );
                 const availableBaseQuantity = getProductAvailability(
-                  selectedWarehouseId,
-                  selectedProductId
+                  row.productId
                 );
+                const qtyNum = Number(row.quantity) || 0;
+                const unitPriceNum = Number(row.unitPrice) || 0;
+                const lineTotal = qtyNum > 0 ? qtyNum * unitPriceNum : 0;
 
                 return (
                   <div
-                    key={field.id}
+                    key={row.productId}
                     className="bg-muted/20 grid gap-3 rounded-xl border p-3"
                   >
-                    <div className="space-y-1">
-                      <Label className="text-muted-foreground text-xs">
-                        {"Product"}
-                      </Label>
-                      <Controller
-                        control={form.control}
-                        name={`items.${index}.productId`}
-                        render={({ field: productField }) => (
-                          <Select
-                            value={productField.value}
-                            onValueChange={(value) => {
-                              const nextProduct = products.find(
-                                (product) => product.id === value
-                              );
-                              productField.onChange(value ?? "");
-                              form.setValue(
-                                `items.${index}.productUnitId`,
-                                nextProduct?.units[0]?.id ?? "",
-                                { shouldValidate: true }
-                              );
-                            }}
-                            disabled={
-                              products.length === 0 || Boolean(initialRequest)
-                            }
-                          >
-                            <SelectTrigger className="w-full">
-                              <SelectValue>
-                                {selectedProduct?.name ?? ""}
-                              </SelectValue>
-                            </SelectTrigger>
-                            <SelectContent>
-                              {products.map((product) => (
-                                <SelectItem key={product.id} value={product.id}>
-                                  {product.name} ({product.baseUnitName})
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                    <div className="flex items-center gap-3">
+                      <div className="bg-muted/40 relative size-10 shrink-0 overflow-hidden rounded-md border">
+                        {product?.imageUrl ? (
+                          <Image
+                            src={product.imageUrl}
+                            alt={product.name}
+                            fill
+                            unoptimized
+                            sizes="40px"
+                            className="object-cover"
+                          />
+                        ) : (
+                          <div className="text-muted-foreground flex h-full w-full items-center justify-center">
+                            <Package className="size-4 opacity-40" />
+                          </div>
                         )}
-                      />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-medium">{product?.name}</p>
+                        <p className="text-muted-foreground text-xs">
+                          {"Available"}:{" "}
+                          {product && unit
+                            ? `${formatNumber(Math.floor(availableBaseQuantity / unit.factor))} ${unit.name}`
+                            : "—"}
+                        </p>
+                      </div>
                     </div>
-                    <div className="space-y-1">
-                      <Label className="text-muted-foreground text-xs">
-                        {"Unit"}
-                      </Label>
-                      <Controller
-                        control={form.control}
-                        name={`items.${index}.productUnitId`}
-                        render={({ field: unitField }) => (
-                          <Select
-                            value={unitField.value}
-                            onValueChange={(value) =>
-                              unitField.onChange(value ?? "")
-                            }
-                            disabled={
-                              !selectedProduct?.units.length ||
-                              Boolean(initialRequest)
-                            }
-                          >
-                            <SelectTrigger className="w-full">
-                              <SelectValue>
-                                {selectedUnit?.name ?? ""}
-                              </SelectValue>
-                            </SelectTrigger>
-                            <SelectContent>
-                              {selectedProduct?.units.map((unit) => (
-                                <SelectItem key={unit.id} value={unit.id}>
-                                  {unit.name}{" "}
-                                  {unit.factor > 1 &&
-                                    `(${unit.factor} ${selectedProduct.baseUnitName})`}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        )}
-                      />
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="space-y-1">
+                        <Label className="text-muted-foreground text-xs">
+                          {"Unit"}
+                        </Label>
+                        <Select
+                          value={row.productUnitId}
+                          onValueChange={(value) => {
+                            if (value) handleUnitChange(index, value);
+                          }}
+                          disabled={
+                            !product?.units.length || Boolean(initialRequest)
+                          }
+                        >
+                          <SelectTrigger>
+                            <SelectValue>{unit?.name ?? ""}</SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            {product?.units.map((u) => (
+                              <SelectItem key={u.id} value={u.id}>
+                                {u.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                       <div className="space-y-1">
                         <Label
                           className="text-muted-foreground text-xs"
-                          htmlFor={`issue-quantity-mobile-${index}`}
+                          htmlFor={`mobile-issue-qty-${index}`}
                         >
                           {"Quantity"}
                         </Label>
                         <Input
-                          id={`issue-quantity-mobile-${index}`}
+                          id={`mobile-issue-qty-${index}`}
                           type="number"
-                          min={1}
-                          step={1}
+                          step="any"
+                          min={0}
+                          placeholder="0"
+                          value={row.quantity}
+                          onChange={(e) =>
+                            handleQuantityChange(index, e.target.value)
+                          }
                           readOnly={Boolean(initialRequest)}
-                          aria-invalid={Boolean(
-                            form.formState.errors.items?.[index]?.quantity
-                          )}
-                          {...form.register(`items.${index}.quantity`, {
-                            valueAsNumber: true,
-                          })}
                         />
                       </div>
-                      <div className="min-w-0 space-y-1">
-                        <Label className="text-muted-foreground text-xs">
-                          {"Available Stock"}
+                      <div className="space-y-1">
+                        <Label
+                          className="text-muted-foreground text-xs"
+                          htmlFor={`mobile-issue-price-${index}`}
+                        >
+                          {"Unit Price"}
                         </Label>
-                        <p className="min-h-9 py-2 text-sm break-words tabular-nums">
-                          {selectedProduct && selectedUnit ? (
-                            <>
-                              {formatNumber(
-                                Math.floor(
-                                  availableBaseQuantity / selectedUnit.factor
-                                )
-                              )}{" "}
-                              {selectedUnit.name} /{" "}
-                              {formatNumber(availableBaseQuantity)}{" "}
-                              {selectedProduct.baseUnitName}
-                            </>
-                          ) : (
-                            "—"
-                          )}
-                        </p>
+                        <Input
+                          id={`mobile-issue-price-${index}`}
+                          type="number"
+                          step="0.01"
+                          min={0}
+                          value={row.unitPrice}
+                          onChange={(e) =>
+                            handleUnitPriceChange(index, e.target.value)
+                          }
+                          readOnly={!isAdmin}
+                          disabled={!isAdmin}
+                        />
                       </div>
                     </div>
-                    <div className="flex justify-end border-t pt-2">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={"Remove Product"}
-                        title={"Remove Product"}
-                        onClick={() => remove(index)}
-                        disabled={fields.length <= 1 || Boolean(initialRequest)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                    <div className="flex justify-between border-t pt-2 text-xs font-medium">
+                      <span className="text-muted-foreground">
+                        {"Total Amount"}
+                      </span>
+                      <span className="tabular-nums">{formatETB(lineTotal)}</span>
                     </div>
                   </div>
                 );
               })}
             </div>
-          </section>
+
+            <div className="bg-muted/30 flex items-center justify-between rounded-lg border px-4 py-3">
+              <span className="text-sm font-semibold">{"Total Amount"}</span>
+              <span className="text-base font-bold tabular-nums">
+                {formatETB(grandTotal)}
+              </span>
+            </div>
+          </div>
 
           <div className="space-y-2">
             <Label htmlFor="issue-notes">{"Notes"}</Label>
-            <Input id="issue-notes" {...form.register("notes")} />
+            <Input
+              id="issue-notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
           </div>
 
-          {(warehouses.length === 0 ||
-            salesReps.length === 0 ||
-            products.length === 0) && (
-            <p className="text-destructive text-sm">
-              {warehouses.length === 0
-                ? "No Warehouses"
-                : salesReps.length === 0
-                  ? "No Sales Reps"
-                  : "No Products"}
-            </p>
-          )}
-
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            {form.formState.isSubmitted &&
-              Object.keys(form.formState.errors).length > 0 && (
-                <p className="text-destructive self-center text-sm sm:mr-auto">
-                  {"Validation Error"}
-                </p>
-              )}
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <Link
-              href="/inventory/issues?tab=issues"
-              className={buttonVariants({ variant: "outline" })}
+              href="/inventory/issues"
+              className={buttonVariants({
+                variant: "outline",
+                className: "w-full sm:w-auto",
+              })}
             >
               {"Cancel"}
             </Link>
@@ -547,9 +560,10 @@ export function StockIssueFormClient({
                 salesReps.length === 0 ||
                 products.length === 0
               }
+              className="w-full sm:w-auto"
             >
               <PackagePlus className="mr-2 h-4 w-4" />
-              {isPending ? "Creating Issue" : "Create Issue"}
+              {isPending ? "Creating Issue..." : "Create Issue"}
             </Button>
           </div>
         </form>

@@ -54,7 +54,7 @@ export default async function AttendancePage({ searchParams,
 
   return (
     <div className="space-y-5">
-      <PageHeader title={"Attendance Title"} description={"Attendance Description"} />
+      <PageHeader title={"Staff Attendance"} description={"Mark daily attendance and review the monthly grid."} />
       <StaffNavigation
         showPayroll={user.role === Role.SYSTEM_ADMIN || user.role === Role.ADMIN}
       />

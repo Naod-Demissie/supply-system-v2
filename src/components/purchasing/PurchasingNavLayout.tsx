@@ -16,7 +16,7 @@ export function PurchasingNavLayout({ children }: { children: ReactNode }) {
     <div className="space-y-6">
       {!isStandalonePage && (
         <>
-          <PageHeader title={"Title"} description={"Description"} />
+          <PageHeader title={"Purchasing & Suppliers"} description={"Manage suppliers, purchase orders, goods receipts, invoices, and payables"} />
           <PurchasingNavTabs />
         </>
       )}

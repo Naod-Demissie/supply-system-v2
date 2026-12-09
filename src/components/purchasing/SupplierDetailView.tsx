@@ -143,7 +143,7 @@ export function SupplierDetailView({ supplier }: SupplierDetailProps) {
           className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft className="size-4" />
-          <span>{"Back To Suppliers"}</span>
+          <span>{"Back to Suppliers"}</span>
         </Link>
 
         <Can permission="supplier:manage">
@@ -211,7 +211,7 @@ export function SupplierDetailView({ supplier }: SupplierDetailProps) {
             <div className="flex flex-wrap items-center gap-3 md:justify-end">
               <div className="rounded-xl border bg-muted/30 px-3.5 py-2">
                 <div className="text-[11px] font-medium text-muted-foreground">
-                  {"Payment Terms"}
+                  {"Payment Terms (Days)"}
                 </div>
                 <div className="flex items-center gap-1 text-sm font-semibold text-foreground">
                   <Clock className="size-3.5 text-primary" />
@@ -253,7 +253,7 @@ export function SupplierDetailView({ supplier }: SupplierDetailProps) {
               </div>
               <div className="min-w-0">
                 <div className="text-muted-foreground text-[11px]">
-                  {"Phone"}
+                  {"Phone Number"}
                 </div>
                 <div className="font-medium text-foreground truncate">
                   {supplier.phone ? (
@@ -276,7 +276,7 @@ export function SupplierDetailView({ supplier }: SupplierDetailProps) {
               </div>
               <div className="min-w-0">
                 <div className="text-muted-foreground text-[11px]">
-                  {"Email"}
+                  {"Email Address"}
                 </div>
                 <div className="font-medium text-foreground truncate">
                   {supplier.email ? (
@@ -305,7 +305,7 @@ export function SupplierDetailView({ supplier }: SupplierDetailProps) {
               className="flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all text-muted-foreground hover:text-foreground data-active:bg-white dark:data-active:bg-zinc-700/90 data-active:text-stone-900 dark:data-active:text-zinc-100 data-active:shadow-xs dark:data-active:shadow-none"
             >
               <Wallet className="size-4" />
-              <span>{"Bank Accounts Title"}</span>
+              <span>{"Bank Accounts & Digital Wallets"}</span>
               <span className="rounded-full bg-stone-200/70 dark:bg-zinc-800 px-2 py-0.5 text-xs font-semibold text-stone-700 dark:text-zinc-300">
                 {accounts.length}
               </span>
@@ -316,7 +316,7 @@ export function SupplierDetailView({ supplier }: SupplierDetailProps) {
               className="flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all text-muted-foreground hover:text-foreground data-active:bg-white dark:data-active:bg-zinc-700/90 data-active:text-stone-900 dark:data-active:text-zinc-100 data-active:shadow-xs dark:data-active:shadow-none"
             >
               <FileText className="size-4" />
-              <span>{"Title"}</span>
+              <span>{"Purchase Orders"}</span>
               <span className="rounded-full bg-stone-200/70 dark:bg-zinc-800 px-2 py-0.5 text-xs font-semibold text-stone-700 dark:text-zinc-300">
                 {supplier.purchaseOrders.length}
               </span>
@@ -327,7 +327,7 @@ export function SupplierDetailView({ supplier }: SupplierDetailProps) {
               className="flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all text-muted-foreground hover:text-foreground data-active:bg-white dark:data-active:bg-zinc-700/90 data-active:text-stone-900 dark:data-active:text-zinc-100 data-active:shadow-xs dark:data-active:shadow-none"
             >
               <Receipt className="size-4" />
-              <span>{"Title"}</span>
+              <span>{"Supplier Invoices"}</span>
               <span className="rounded-full bg-stone-200/70 dark:bg-zinc-800 px-2 py-0.5 text-xs font-semibold text-stone-700 dark:text-zinc-300">
                 {supplier.invoices.length}
               </span>
@@ -338,7 +338,7 @@ export function SupplierDetailView({ supplier }: SupplierDetailProps) {
               className="flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all text-muted-foreground hover:text-foreground data-active:bg-white dark:data-active:bg-zinc-700/90 data-active:text-stone-900 dark:data-active:text-zinc-100 data-active:shadow-xs dark:data-active:shadow-none"
             >
               <Boxes className="size-4" />
-              <span>{"Title"}</span>
+              <span>{"Goods Receipts"}</span>
               <span className="rounded-full bg-stone-200/70 dark:bg-zinc-800 px-2 py-0.5 text-xs font-semibold text-stone-700 dark:text-zinc-300">
                 {supplier.goodsReceipts.length}
               </span>
@@ -373,7 +373,7 @@ export function SupplierDetailView({ supplier }: SupplierDetailProps) {
                 <div className="rounded-xl border border-dashed p-8 text-center">
                   <Wallet className="size-8 text-muted-foreground/60 mx-auto mb-2" />
                   <p className="text-sm font-medium text-foreground">
-                    {"No Accounts Added"}
+                    {"No payment accounts added yet. Select a bank or wallet above and click Add to append account details."}
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">
                     Edit this supplier to configure bank accounts and digital wallets.
@@ -593,10 +593,10 @@ export function SupplierDetailView({ supplier }: SupplierDetailProps) {
                   <Table className="min-w-[650px]">
                     <TableHeader className="bg-muted/40">
                       <TableRow>
-                        <TableHead className="whitespace-nowrap">{"Order Number"}</TableHead>
-                        <TableHead className="whitespace-nowrap">{"Warehouse"}</TableHead>
+                        <TableHead className="whitespace-nowrap">{"PO Number"}</TableHead>
+                        <TableHead className="whitespace-nowrap">{"Destination Warehouse"}</TableHead>
                         <TableHead className="whitespace-nowrap">{"Order Date"}</TableHead>
-                        <TableHead className="whitespace-nowrap">{"Items"}</TableHead>
+                        <TableHead className="whitespace-nowrap">{"Ordered Items"}</TableHead>
                         <TableHead className="whitespace-nowrap">{"Status"}</TableHead>
                         <TableHead className="text-right whitespace-nowrap">{"Total Amount"}</TableHead>
                         <TableHead className="text-right whitespace-nowrap">{"Actions"}</TableHead>
@@ -671,11 +671,11 @@ export function SupplierDetailView({ supplier }: SupplierDetailProps) {
                   <Table className="min-w-[700px]">
                     <TableHeader className="bg-muted/40">
                       <TableRow>
-                        <TableHead className="whitespace-nowrap">{"Invoice No"}</TableHead>
-                        <TableHead className="whitespace-nowrap">{"Warehouse"}</TableHead>
+                        <TableHead className="whitespace-nowrap">{"Invoice Number"}</TableHead>
+                        <TableHead className="whitespace-nowrap">{"Destination Warehouse"}</TableHead>
                         <TableHead className="whitespace-nowrap">{"Invoice Date"}</TableHead>
                         <TableHead className="whitespace-nowrap">{"Status"}</TableHead>
-                        <TableHead className="text-right whitespace-nowrap">{"Amount"}</TableHead>
+                        <TableHead className="text-right whitespace-nowrap">{"Invoice Amount"}</TableHead>
                         <TableHead className="text-right whitespace-nowrap">{"Balance Due"}</TableHead>
                         <TableHead className="text-right whitespace-nowrap">{"Actions"}</TableHead>
                       </TableRow>
@@ -761,11 +761,11 @@ export function SupplierDetailView({ supplier }: SupplierDetailProps) {
                   <Table className="min-w-[650px]">
                     <TableHeader className="bg-muted/40">
                       <TableRow>
-                        <TableHead className="whitespace-nowrap">{"Grn Number"}</TableHead>
-                        <TableHead className="whitespace-nowrap">{"Warehouse"}</TableHead>
+                        <TableHead className="whitespace-nowrap">{"GRN Number"}</TableHead>
+                        <TableHead className="whitespace-nowrap">{"Destination Warehouse"}</TableHead>
                         <TableHead className="whitespace-nowrap">{"Received Date"}</TableHead>
-                        <TableHead className="whitespace-nowrap">{"Supplier Invoice No"}</TableHead>
-                        <TableHead className="whitespace-nowrap">{"Items"}</TableHead>
+                        <TableHead className="whitespace-nowrap">{"Supplier Invoice #"}</TableHead>
+                        <TableHead className="whitespace-nowrap">{"Received Batches"}</TableHead>
                         <TableHead className="text-right whitespace-nowrap">{"Actions"}</TableHead>
                       </TableRow>
                     </TableHeader>

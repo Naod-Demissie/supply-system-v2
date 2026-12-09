@@ -30,11 +30,7 @@ export function TableSortHeader({
       type="button"
       variant="ghost"
       size="sm"
-      aria-label={
-        isActive && direction === "desc"
-          ? `Sort Descending (${typeof title === "string" ? title : "column"})`
-          : `Sort Ascending (${typeof title === "string" ? title : "column"})`
-      }
+      aria-label={(isActive && direction === "desc" ? `Sort ${typeof title === "string" ? title : "column"} descending` : `Sort ${typeof title === "string" ? title : "column"} ascending`)}
       aria-pressed={isActive}
       onClick={() => onSort(field)}
       className={cn("-ml-2 h-8 gap-1.5 px-2 font-semibold", className)}

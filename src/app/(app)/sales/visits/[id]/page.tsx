@@ -5,9 +5,7 @@ import { requirePermission } from "@/lib/rbac/guards";
 import { SalesVisitClient } from "@/components/sales/SalesVisitClient";
 import { PageHeader } from "@/components/shared/PageHeader";
 
-export default async function FieldVisitPage({
-  params,
-}: {
+export default async function FieldVisitPage({ params }: {
   params: Promise<{ id: string }>;
 }) {
   const user = await requireActiveUser();
@@ -25,8 +23,8 @@ export default async function FieldVisitPage({
   return (
     <div className="space-y-6">
       <PageHeader
-        title={"Visit Title"}
-        description={"Visit Description"}
+        title={"Customer Visit"}
+        description={"Record the outcome of this visit."}
       />
       <SalesVisitClient
         visit={{

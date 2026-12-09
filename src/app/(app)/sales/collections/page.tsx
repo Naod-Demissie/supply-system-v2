@@ -21,8 +21,8 @@ export default async function SalesCollectionsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={"Collections Title"}
-        description={"Collections Description"}
+        title={"Customer Collections"}
+        description={"Credit invoice payments collected across office and field sales."}
       />
       <SalesNavTabs />
       <SalesCollectionsTable

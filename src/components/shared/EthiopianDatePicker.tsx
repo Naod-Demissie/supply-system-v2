@@ -120,7 +120,7 @@ export function EthiopianDatePicker({
   }
 
   // Display text in button
-  let displayText = placeholder || "Select Date";
+  let displayText = placeholder || "Select date";
   if (value) {
     if (calendarMode === "ETHIOPIAN") {
       displayText = formatEthiopian(value, currentLocale, "long");
@@ -309,14 +309,14 @@ export function EthiopianDatePicker({
           canNavigatePrevious={canNavigate(-1)}
           canNavigateNext={canNavigate(1)}
           labels={{
-            previousMonth: "Previous Month",
-            nextMonth: "Next Month",
-            previousYear: "Previous Year",
-            nextYear: "Next Year",
-            previousDecade: "Previous Decade",
-            nextDecade: "Next Decade",
-            chooseMonth: "Choose Month",
-            chooseYear: "Choose Year",
+            previousMonth: "Previous month",
+            nextMonth: "Next month",
+            previousYear: "Previous year",
+            nextYear: "Next year",
+            previousDecade: "Previous decade",
+            nextDecade: "Next decade",
+            chooseMonth: "Choose month",
+            chooseYear: "Choose year",
           }}
           onNavigate={navigatePeriod}
           onOpenMonths={() => setView("months")}

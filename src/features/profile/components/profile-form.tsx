@@ -217,7 +217,7 @@ export function ProfileForm({
                 className="relative inline-flex gap-2 px-2 py-3 text-center text-xs leading-tight whitespace-normal sm:text-sm"
               >
                 <CalendarDays className="size-4 shrink-0" />
-                {"Leave Tab"}
+                {"Leave"}
               </TabsTrigger>
             )}
           </TabsList>
@@ -317,8 +317,9 @@ export function ProfileForm({
                   )}
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="calendarPref">Preferred Calendar</Label>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="calendarPref">Preferred Calendar</Label>
                     <Select
                       value={selectedCalendar}
                       onValueChange={(val) => {
@@ -342,6 +343,7 @@ export function ProfileForm({
                         </SelectItem>
                       </SelectContent>
                     </Select>
+                  </div>
                 </div>
 
                 <div className="space-y-3 border-t pt-4">
@@ -350,13 +352,13 @@ export function ProfileForm({
                       {"Email Notifications"}
                     </h3>
                     <p className="text-muted-foreground text-xs">
-                      {`Email Notifications Desc (${user.email})`}
+                      {`Configure automated email alerts sent to ${user.email}.`}
                     </p>
                   </div>
 
                   {user.role === Role.SALES ? (
                     <div className="rounded-lg border border-dashed p-3 bg-muted/30 text-xs text-muted-foreground">
-                      {"Cashier Notice"}
+                      {"Sales rep accounts receive issue and return notifications. Expiry, low stock, and daily summaries are delivered to store keepers and admins."}
                     </div>
                   ) : (
                     <>
@@ -366,10 +368,10 @@ export function ProfileForm({
                             htmlFor="notifyExpiry"
                             className="text-sm font-medium"
                           >
-                            {"Expiry Alerts"}
+                            {"Batch Expiry Alerts"}
                           </Label>
                           <p className="text-muted-foreground text-xs">
-                            {"Expiry Alerts Desc"}
+                            {"Daily digest of batches expiring soon or expired."}
                           </p>
                         </div>
                         <Switch
@@ -390,7 +392,7 @@ export function ProfileForm({
                             {"Low Stock Alerts"}
                           </Label>
                           <p className="text-muted-foreground text-xs">
-                            {"Low Stock Alerts Desc"}
+                            {"Daily digest of items running low or out of stock."}
                           </p>
                         </div>
                         <Switch
@@ -408,10 +410,10 @@ export function ProfileForm({
                             htmlFor="notifyDailySummary"
                             className="text-sm font-medium"
                           >
-                            {"Daily Summary Alerts"}
+                            {"Daily End-of-Day Summary"}
                           </Label>
                           <p className="text-muted-foreground text-xs">
-                            {"Daily Summary Alerts Desc"}
+                            {"Nightly recap of sales, gross profit, and day-close summaries."}
                           </p>
                         </div>
                         <Switch
@@ -429,7 +431,7 @@ export function ProfileForm({
               <CardFooter className="flex justify-end border-t p-4">
                 <Button type="submit" disabled={isUpdatingProfile}>
                   {isUpdatingProfile
-                    ? "Saving"
+                    ? "Saving..."
                     : "Save Preferences"}
                 </Button>
               </CardFooter>

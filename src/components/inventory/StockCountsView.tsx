@@ -72,7 +72,7 @@ export function StockCountsView({
       try {
         const res = await cancelStockCountAction({ stockCountId: cancelTargetCount.id });
         if (res?.data?.success) {
-          toast.success("Cancel Success");
+          toast.success("Stock count cancelled successfully");
           setCancelTargetCount(null);
           router.refresh();
         } else if (res?.serverError) {
@@ -80,7 +80,7 @@ export function StockCountsView({
         }
       } catch (err) {
         toast.error(
-          err instanceof Error ? err.message : "Cancel Failed"
+          err instanceof Error ? err.message : "Failed to cancel stock count"
         );
       }
     });
@@ -94,7 +94,7 @@ export function StockCountsView({
         return "Cancelled";
       case "IN_PROGRESS":
       default:
-        return "In Progress";
+        return "In progress";
     }
   };
 
@@ -114,20 +114,20 @@ export function StockCountsView({
       <div className="py-4">
         <InventoryRecordsTable
           rows={counts}
-          searchPlaceholder={"Count Search"}
+          searchPlaceholder={"Search count number or staff..."}
           getSearchText={(count) =>
             `${count.number} ${count.startedBy.name} ${count.status} ${getCountStatusLabel(count.status)}`
           }
-          filterLabel={"Count Status"}
+          filterLabel={"Count status"}
           filterOptions={[
-            { value: "ALL", label: "All Count Statuses" },
-            { value: "IN_PROGRESS", label: "In Progress" },
+            { value: "ALL", label: "All count statuses" },
+            { value: "IN_PROGRESS", label: "In progress" },
             { value: "COMPLETED", label: "Completed" },
             { value: "CANCELLED", label: "Cancelled" },
           ]}
           getFilterValue={(count) => count.status}
-          emptyMessage={"No Counts"}
-          noMatchMessage={"No Matches"}
+          emptyMessage={"No stock counts have been conducted for this warehouse yet."}
+          noMatchMessage={"No records match your search or filters."}
           resetLabel={"Reset"}
           actionComponent={
             canCount ? (
@@ -304,7 +304,7 @@ export function StockCountsView({
                             {count.number}
                           </Link>
                           <div className="text-xs text-muted-foreground mt-0.5">
-                            {`By Staff (${count.startedBy.name})`}
+                            {`By ${count.startedBy.name}`}
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
@@ -395,10 +395,10 @@ export function StockCountsView({
           <DialogHeader>
             <div className="flex items-center gap-2 text-destructive">
               <XCircle className="h-5 w-5" />
-              <DialogTitle>{"Cancel Dialog Title"}</DialogTitle>
+              <DialogTitle>{"Cancel Physical Count?"}</DialogTitle>
             </div>
             <DialogDescription>
-              {`Cancel Dialog Desc (${cancelTargetCount?.number || ""})`}
+              {`Are you sure you want to cancel physical count ${cancelTargetCount?.number || ""}? Any entered counts will be discarded and no stock movements will be created.`}
             </DialogDescription>
           </DialogHeader>
 
@@ -410,7 +410,7 @@ export function StockCountsView({
               onClick={confirmCancelCount}
               disabled={isPending}
             >
-              {isPending ? "Cancelling" : "Cancel Confirm Btn"}
+              {isPending ? "Cancelling..." : "Yes, Cancel Count"}
             </Button>
             <Button
               type="button"

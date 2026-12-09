@@ -83,15 +83,15 @@ export function StockAdjustmentForm({
   const getReasonLabel = (reason: string) => {
     switch (reason) {
       case "DAMAGED":
-        return "DAMAGED";
+        return "Damaged Stock";
       case "EXPIRED":
-        return "EXPIRED";
+        return "Expired Stock";
       case "FOUND":
-        return "FOUND";
+        return "Found Stock / Count Surplus";
       case "DATA_ENTRY_ERROR":
-        return "DATA ENTRY ERROR";
+        return "Data Entry Correction";
       case "OTHER":
-        return "OTHER";
+        return "Other Reason";
       default:
         return reason;
     }
@@ -163,20 +163,20 @@ export function StockAdjustmentForm({
 
   const handleOpenConfirm = () => {
     if (!selectedProductId) {
-      toast.error("Select Medicine");
+      toast.error("Please select a product.");
       return;
     }
     if (!selectedBatchId) {
-      toast.error("Select Batch");
+      toast.error("Please select a batch.");
       return;
     }
     if (!enteredQuantity || Number(enteredQuantity) <= 0) {
-      toast.error("Valid Quantity");
+      toast.error("Please enter a valid positive quantity.");
       return;
     }
     if (direction === "OUT" && Number(enteredQuantity) > currentQty) {
       toast.error(
-        `Insufficient Stock (${enteredQuantity} ${currentQty} ${currentProduct?.baseUnitName ?? ""})`
+        `Cannot reduce stock by ${enteredQuantity}. Only ${currentQty} ${currentProduct?.baseUnitName ?? ""} available in this batch.`
       );
       return;
     }
@@ -188,18 +188,18 @@ export function StockAdjustmentForm({
       try {
         const res = await adjustStockAction(data);
         if (res?.data?.success) {
-          toast.success("Success");
+          toast.success("Stock adjusted successfully");
           setConfirmOpen(false);
           router.push(`/inventory/${data.productId}`);
           router.refresh();
         } else if (res?.serverError) {
           toast.error(res.serverError);
         } else {
-          toast.error("Failed Verify");
+          toast.error("Failed to adjust stock. Please verify your inputs.");
         }
       } catch (err) {
         toast.error(
-          err instanceof Error ? err.message : "Failed"
+          err instanceof Error ? err.message : "Failed to adjust stock"
         );
       }
     });
@@ -208,12 +208,12 @@ export function StockAdjustmentForm({
   if (activeProducts.length === 0) {
     return (
       <div className="bg-card space-y-4 rounded-lg border p-8 text-center">
-        <h2 className="text-lg font-bold">{"No Active Batches Title"}</h2>
+        <h2 className="text-lg font-bold">{"No Active Batches Available"}</h2>
         <p className="text-muted-foreground text-sm">
-          {"No Active Batches Desc"}
+          {"There are currently no products with active batches in this warehouse to adjust."}
         </p>
         <Link href="/inventory/opening-stock">
-          <Button size="sm">{"Receive Opening Stock Btn"}</Button>
+          <Button size="sm">{"Receive Opening Stock"}</Button>
         </Link>
       </div>
     );
@@ -223,7 +223,7 @@ export function StockAdjustmentForm({
   const backHref = isProductLocked && initialProductId
     ? `/inventory/${initialProductId}`
     : "/inventory";
-  const backLabel = isProductLocked ? "Back To Product" : "Back To Inventory";
+  const backLabel = isProductLocked ? "Back to Product" : "Back to Inventory";
 
   return (
     <>
@@ -257,7 +257,7 @@ export function StockAdjustmentForm({
               className="gap-2"
             >
               <Save className="h-4 w-4" />
-              {isPending ? "Applying" : "Review And Apply"}
+              {isPending ? "Applying..." : "Review & Apply Adjustment"}
             </Button>
           </div>
         </div>
@@ -266,12 +266,12 @@ export function StockAdjustmentForm({
         <div className="mb-6 space-y-1">
           <h1 className="text-base sm:text-lg font-semibold text-stone-900 dark:text-zinc-100 flex items-center gap-2">
             <ArrowUpDown className="h-5 w-5 text-primary" />
-            {"Title"}
+            {"Stock Adjustment"}
           </h1>
           {warehouse && (
             <p className="text-xs text-muted-foreground flex items-center gap-1.5">
               <Building className="h-3.5 w-3.5" />
-              {"Branch Label"}{" "}
+              {"Warehouse"}{" "}
               <span className="font-semibold text-stone-700 dark:text-zinc-300">
                 {warehouse.name} ({warehouse.code})
               </span>
@@ -285,7 +285,7 @@ export function StockAdjustmentForm({
             {warehouses && warehouses.length > 1 ? (
               <div className="space-y-2 md:col-span-2">
                 <Label htmlFor="branchSelect">
-                  {"Branch Label"} <span className="text-destructive">*</span>
+                  {"Warehouse"} <span className="text-destructive">*</span>
                 </Label>
                 <Select
                   value={warehouseId}
@@ -299,7 +299,7 @@ export function StockAdjustmentForm({
                   }}
                 >
                   <SelectTrigger id="branchSelect" className="h-10 w-full font-medium">
-                    <SelectValue placeholder={"Select Branch Placeholder"}>
+                    <SelectValue placeholder={"-- Select Warehouse --"}>
                       {warehouse ? `${warehouse.name} (${warehouse.code})` : undefined}
                     </SelectValue>
                   </SelectTrigger>
@@ -317,7 +317,7 @@ export function StockAdjustmentForm({
             {/* Product selection */}
             <div className="space-y-2 md:col-span-2">
               <Label htmlFor="productId">
-                {"Medicine Label"} <span className="text-destructive">*</span>
+                {"Product"} <span className="text-destructive">*</span>
               </Label>
               <input type="hidden" {...register("productId")} value={selectedProductId} />
               <Select
@@ -332,7 +332,7 @@ export function StockAdjustmentForm({
                   className="h-10 w-full font-medium"
                   hideChevron={isProductLocked}
                 >
-                  <SelectValue placeholder={"Select Medicine Placeholder"}>
+                  <SelectValue placeholder={"-- Select Product --"}>
                     {currentProduct
                       ? `${currentProduct.name}${currentProduct.size ? ` (${currentProduct.size})` : ""}${currentProduct.brandName ? ` [${currentProduct.brandName}]` : ""}`
                       : undefined}
@@ -366,12 +366,12 @@ export function StockAdjustmentForm({
                   )}
                   {currentProduct.brandName && (
                     <span>
-                      • {"Brand"}{" "}
+                      • {"Brand:"}{" "}
                       <strong className="text-foreground">{currentProduct.brandName}</strong>
                     </span>
                   )}
                   <span>
-                    • {"Base Unit"}{" "}
+                    • {"Base Unit:"}{" "}
                     <strong className="text-foreground">{currentProduct.baseUnitName}</strong>
                   </span>
                 </div>
@@ -381,7 +381,7 @@ export function StockAdjustmentForm({
             {/* Batch selection */}
             <div className="space-y-2">
               <Label htmlFor="batchId">
-                {"Batch Label"} <span className="text-destructive">*</span>
+                {"Batch Number"} <span className="text-destructive">*</span>
               </Label>
               <input type="hidden" {...register("batchId")} value={selectedBatchId} />
               <Select
@@ -395,8 +395,8 @@ export function StockAdjustmentForm({
                   <SelectValue
                     placeholder={
                       currentProduct
-                        ? "Select Batch Placeholder"
-                        : "Select Product First Placeholder"
+                        ? "-- Select Batch --"
+                        : "-- Select a product first --"
                     }
                   >
                     {currentBatch
@@ -407,18 +407,18 @@ export function StockAdjustmentForm({
                 <SelectContent className="max-h-60 font-mono text-sm">
                   {currentProduct?.stockBatches.map((b) => (
                     <SelectItem key={b.id} value={b.id}>
-                      {`Batch Option Desc (${b.batchNumber} ${formatDateOnly(b.expiryDate, { calendar: calendarPreference })} ${b.quantityOnHand} ${currentProduct.baseUnitName})`}
+                      {`${b.batchNumber} (Exp: ${formatDateOnly(b.expiryDate, { calendar: calendarPreference })}, Avail: ${b.quantityOnHand} ${currentProduct.baseUnitName})`}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               {currentBatch && (
                 <p className="text-muted-foreground text-xs">
-                  {"Current Available"}{" "}
+                  {"Current available:"}{" "}
                   <span className="text-foreground font-bold">
                     {currentBatch.quantityOnHand} {currentProduct?.baseUnitName}
                   </span>{" "}
-                  • {"Expires"}{" "}
+                  • {"Expires:"}{" "}
                   <strong>
                     {formatDateOnly(currentBatch.expiryDate, {
                       calendar: calendarPreference,
@@ -431,7 +431,7 @@ export function StockAdjustmentForm({
             {/* Adjustment Direction */}
             <div className="space-y-2">
               <Label htmlFor="direction">
-                {"Direction Label"} <span className="text-destructive">*</span>
+                {"Adjustment Direction"} <span className="text-destructive">*</span>
               </Label>
               <input type="hidden" {...register("direction")} value={direction} />
               <Select
@@ -442,12 +442,12 @@ export function StockAdjustmentForm({
               >
                 <SelectTrigger id="direction" className="h-10 w-full text-sm">
                   <SelectValue>
-                    {direction === "IN" ? "Direction In" : "Direction Out"}
+                    {direction === "IN" ? "Stock Increase (+) [Found / Surplus]" : "Stock Decrease (-) [Damage / Shrinkage / Correction]"}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="IN">{"Direction In"}</SelectItem>
-                  <SelectItem value="OUT">{"Direction Out"}</SelectItem>
+                  <SelectItem value="IN">{"Stock Increase (+) [Found / Surplus]"}</SelectItem>
+                  <SelectItem value="OUT">{"Stock Decrease (-) [Damage / Shrinkage / Correction]"}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -455,7 +455,7 @@ export function StockAdjustmentForm({
             {/* Quantity */}
             <div className="space-y-2">
               <Label htmlFor="quantity">
-                {`Quantity Label (${currentProduct?.baseUnitName || "base units"})`}{" "}
+                {`Quantity (${currentProduct?.baseUnitName || "base units"})`}{" "}
                 <span className="text-destructive">*</span>
               </Label>
               <Input
@@ -472,7 +472,7 @@ export function StockAdjustmentForm({
               )}
               {currentBatch && (
                 <p className="text-muted-foreground text-xs">
-                  {"Resulting Quantity"}{" "}
+                  {"Resulting quantity will be:"}{" "}
                   <strong
                     className={
                       resultingQty < 0 ? "text-destructive" : "text-foreground"
@@ -487,7 +487,7 @@ export function StockAdjustmentForm({
             {/* Reason */}
             <div className="space-y-2">
               <Label htmlFor="reason">
-                {"Reason Label"} <span className="text-destructive">*</span>
+                {"Reason"} <span className="text-destructive">*</span>
               </Label>
               <input type="hidden" {...register("reason")} value={selectedReason} />
               <Select
@@ -518,10 +518,10 @@ export function StockAdjustmentForm({
 
             {/* Notes */}
             <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="notes">{"Notes Label"}</Label>
+              <Label htmlFor="notes">{"Notes / Clinical Explanation"}</Label>
               <Input
                 id="notes"
-                placeholder={"Notes Placeholder"}
+                placeholder={"e.g. Discrepancy confirmed during shelf stock audit..."}
                 {...register("notes")}
               />
             </div>
@@ -535,23 +535,23 @@ export function StockAdjustmentForm({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-amber-500" />
-              {"Title"}
+              {"Confirm Stock Adjustment"}
             </DialogTitle>
             <DialogDescription>
-              {"Description"}
+              {"Please verify the product, batch, and inventory impact before proceeding."}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 py-2 text-xs">
             <div className="bg-muted/50 space-y-2 rounded-md border p-3">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">{"Warehouse"}</span>
+                <span className="text-muted-foreground">{"Warehouse:"}</span>
                 <span className="text-foreground font-semibold">
                   {warehouse ? `${warehouse.name} (${warehouse.code})` : warehouseId}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">{"Medicine"}</span>
+                <span className="text-muted-foreground">{"Product:"}</span>
                 <span className="text-foreground text-right font-semibold">
                   {currentProduct?.name}
                 </span>
@@ -559,7 +559,7 @@ export function StockAdjustmentForm({
               {currentProduct?.brandName && (
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">
-                    {"Brand Trade Name"}
+                    {"Brand / Trade Name:"}
                   </span>
                   <span className="text-foreground font-medium">
                     {currentProduct.brandName}
@@ -573,13 +573,13 @@ export function StockAdjustmentForm({
                 </div>
               )}
               <div className="flex justify-between">
-                <span className="text-muted-foreground">{"Batch Number"}</span>
+                <span className="text-muted-foreground">{"Batch Number:"}</span>
                 <span className="text-foreground font-mono font-bold">
                   {currentBatch?.batchNumber}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">{"Expiry Date"}</span>
+                <span className="text-muted-foreground">{"Expiry Date:"}</span>
                 <span className="text-foreground font-medium">
                   {currentBatch
                     ? formatDateOnly(currentBatch.expiryDate, {
@@ -592,13 +592,13 @@ export function StockAdjustmentForm({
 
             <div className="bg-primary/5 border-primary/20 space-y-2 rounded-md border p-3">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">{"Current Stock"}</span>
+                <span className="text-muted-foreground">{"Current Stock:"}</span>
                 <span className="font-mono font-semibold">
                   {currentQty} {currentProduct?.baseUnitName}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">{"Adjustment"}</span>
+                <span className="text-muted-foreground">{"Adjustment:"}</span>
                 <Badge variant={direction === "IN" ? "default" : "destructive"}>
                   {direction === "IN"
                     ? `+${enteredQuantity}`
@@ -608,21 +608,21 @@ export function StockAdjustmentForm({
               </div>
               <div className="flex justify-between border-t pt-1.5 text-sm">
                 <span className="text-foreground font-semibold">
-                  {"Resulting Stock"}
+                  {"Resulting Stock:"}
                 </span>
                 <span className="text-primary font-mono font-bold">
                   {resultingQty} {currentProduct?.baseUnitName}
                 </span>
               </div>
               <div className="flex justify-between pt-1 text-[11px]">
-                <span className="text-muted-foreground">{"Reason"}</span>
+                <span className="text-muted-foreground">{"Reason:"}</span>
                 <span className="font-medium">
                   {getReasonLabel(selectedReason)}
                 </span>
               </div>
               {enteredNotes && (
                 <div className="flex justify-between text-[11px]">
-                  <span className="text-muted-foreground">{"Notes"}</span>
+                  <span className="text-muted-foreground">{"Notes:"}</span>
                   <span className="max-w-[200px] truncate text-right italic">
                     {enteredNotes}
                   </span>
@@ -640,7 +640,7 @@ export function StockAdjustmentForm({
               className="gap-2"
             >
               <CheckCircle2 className="h-4 w-4" />
-              {isPending ? "Applying" : "Confirm And Apply"}
+              {isPending ? "Applying..." : "Confirm & Apply"}
             </Button>
             <Button
               type="button"

@@ -7,9 +7,7 @@ import { requireActiveUser } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/rbac/guards";
 import { getStockReturnById } from "@/features/field-workflow/queries";
 
-export default async function StockReturnDetailPage({
-  params,
-}: {
+export default async function StockReturnDetailPage({ params }: {
   params: Promise<{ id: string }>;
 }) {
   const user = await requireActiveUser();
@@ -33,8 +31,8 @@ export default async function StockReturnDetailPage({
   return (
     <div className="space-y-6">
       <RecordPageHeader
-        backHref="/inventory/issues?tab=returns"
-        backLabel="Back to List"
+        backHref="/inventory/returns"
+        backLabel="Back to Returns"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <PdfActions

@@ -61,21 +61,21 @@ export function LowStockMonitorView({
       <div className="py-4">
         <InventoryRecordsTable
           rows={items}
-          searchPlaceholder={"Low Stock Search"}
+          searchPlaceholder={"Search low-stock products..."}
           getSearchText={(item) =>
             `${item.product.genericName} ${item.product.brandName ?? ""} ${item.product.strength ?? ""}`
           }
-          filterLabel={"Stock Availability"}
+          filterLabel={"Availability"}
           filterOptions={[
-            { value: "ALL", label: "All Low Stock Products" },
-            { value: "IN_STOCK", label: "Has Stock" },
-            { value: "OUT_OF_STOCK", label: "Out Of Stock" },
+            { value: "ALL", label: "All low-stock products" },
+            { value: "IN_STOCK", label: "Has stock" },
+            { value: "OUT_OF_STOCK", label: "Out of Stock" },
           ]}
           getFilterValue={(item) =>
             item.totalOnHand > 0 ? "IN_STOCK" : "OUT_OF_STOCK"
           }
-          emptyMessage={"All Above Reorder"}
-          noMatchMessage={"No Matches"}
+          emptyMessage={"All active products in this warehouse are currently above reorder levels."}
+          noMatchMessage={"No records match your search or filters."}
           resetLabel={"Reset"}
           sortResolvers={lowStockSortResolvers}
           renderTable={(pageRows, sortState?: TableSortState) => (
@@ -128,13 +128,13 @@ export function LowStockMonitorView({
                         {sortState ? (
                           <TableSortHeader
                             field="nonExpiredOnHand"
-                            title={"Sellable Non Expired"}
+                            title={"Sellable (Non-Expired)"}
                             activeField={sortState.sortBy}
                             direction={sortState.sortDirection}
                             onSort={sortState.changeSort}
                           />
                         ) : (
-                          "Sellable Non Expired"
+                          "Sellable (Non-Expired)"
                         )}
                       </th>
                       <th className="text-destructive px-4 py-3 text-right">
@@ -197,7 +197,7 @@ export function LowStockMonitorView({
                               }
                             >
                               <Plus className="h-4 w-4" />
-                              {"Opening Stock"}
+                              {"Receive Opening Stock"}
                             </DropdownMenuItem>
                           </TableRowActions>
                         </td>
@@ -243,7 +243,7 @@ export function LowStockMonitorView({
                           }
                         >
                           <Plus className="h-4 w-4" />
-                          {"Opening Stock"}
+                          {"Receive Opening Stock"}
                         </DropdownMenuItem>
                       </TableRowActions>
                     </div>
@@ -276,7 +276,7 @@ export function LowStockMonitorView({
                     </div>
 
                     <div className="flex items-center justify-between text-xs text-muted-foreground border-t pt-1">
-                      <span>{"Sellable Non Expired"}</span>
+                      <span>{"Sellable (Non-Expired)"}</span>
                       <span className="font-mono font-medium text-foreground">
                         {item.nonExpiredOnHand} {item.product.baseUnitName}
                       </span>

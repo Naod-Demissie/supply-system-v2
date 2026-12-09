@@ -56,7 +56,7 @@ export function CreditReceivableReportView({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase">
-              {"Total Receivable"}
+              {"Total Outstanding Balance"}
             </CardTitle>
             <CreditCard className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -65,7 +65,7 @@ export function CreditReceivableReportView({
               {formatETB(data.totalReceivable)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              {"Credit Receivable Subtitle"}
+              {"Total uncollected credit extended to customers"}
             </p>
           </CardContent>
         </Card>
@@ -73,14 +73,14 @@ export function CreditReceivableReportView({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase">
-              {"Total Accounts"}
+              {"Credit Accounts"}
             </CardTitle>
             <Users className="h-4 w-4 text-blue-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatNumber(data.totalAccounts)}</div>
             <p className="text-xs text-muted-foreground mt-1">
-              {"Credit Accounts Subtitle"}
+              {"Customer accounts with non-zero balance"}
             </p>
           </CardContent>
         </Card>
@@ -92,7 +92,7 @@ export function CreditReceivableReportView({
       <Card>
         <CardHeader>
           <CardTitle className="text-base font-semibold">
-            {"Credit Details"} ({data.items.length})
+            {"Customer Accounts Breakdown"} ({data.items.length})
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -195,12 +195,12 @@ export function CreditReceivableReportView({
                                 })}{" "}
                                 {item.daysSincePayment != null && (
                                   <span className="text-[10px] text-muted-foreground">
-                                    ({`Days Ago (${item.daysSincePayment})`})
+                                    ({`${item.daysSincePayment}d ago`})
                                   </span>
                                 )}
                               </div>
                             ) : (
-                              <span className="text-muted-foreground text-[10px]">{"No Payments Yet"}</span>
+                              <span className="text-muted-foreground text-[10px]">{"No payments yet"}</span>
                             )}
                           </td>
                           <td className="py-3 px-4 text-xs text-right text-emerald-600 font-mono font-medium whitespace-nowrap">
@@ -261,12 +261,12 @@ export function CreditReceivableReportView({
                                 })}{" "}
                                 {item.daysSincePayment != null && (
                                   <span className="text-[10px] text-muted-foreground">
-                                    ({`Days Ago (${item.daysSincePayment})`})
+                                    ({`${item.daysSincePayment}d ago`})
                                   </span>
                                 )}
                               </span>
                             ) : (
-                              <span className="text-muted-foreground">{"No Payments Yet"}</span>
+                              <span className="text-muted-foreground">{"No payments yet"}</span>
                             )}
                           </div>
                         </div>

@@ -127,7 +127,7 @@ export function ProductForm({
         if (matches.length > 0) {
           const ex = matches[0];
           setDuplicateWarning({
-            text: `${"Duplicate Warning"}: "${ex.name}"${ex.brandName ? ` (${ex.brandName})` : ""}.`,
+            text: `${"Possible Duplicate Detected"}: "${ex.name}"${ex.brandName ? ` (${ex.brandName})` : ""}.`,
             productId: ex.id,
           });
         } else {
@@ -165,7 +165,7 @@ export function ProductForm({
           });
 
           if (res?.data?.success) {
-            toast.success("Product Updated Success");
+            toast.success("Product updated successfully");
             router.push(`/products/${initialData.id}`);
             router.refresh();
           } else if (res?.serverError) {
@@ -177,7 +177,7 @@ export function ProductForm({
           const res = await createProductAction(data);
 
           if (res?.data?.success && res.data.product) {
-            toast.success("Product Created Success");
+            toast.success("Product created successfully");
             router.push(`/products/${res.data.product.id}`);
             router.refresh();
           } else if (res?.serverError) {
@@ -225,7 +225,7 @@ export function ProductForm({
             <div className="flex items-start gap-3">
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
               <div className="text-sm">
-                <div className="font-semibold">{"Duplicate Warning"}</div>
+                <div className="font-semibold">{"Possible Duplicate Detected"}</div>
                 <div>{duplicateWarning.text}</div>
               </div>
             </div>

@@ -43,10 +43,10 @@ export function RemittancesClient({
         toast.error(res.serverError);
         return;
       }
-      toast.success(approved ? "Verified" : "Rejected");
+      toast.success(approved ? "Remittance verified" : "Remittance rejected");
       router.refresh();
     } catch {
-      toast.error("Update Failed");
+      toast.error("Failed to update remittance");
     } finally {
       setBusyId(null);
     }
@@ -56,14 +56,14 @@ export function RemittancesClient({
     <Card>
       <CardContent className="p-0">
         {remittances.length === 0 ? (
-          <TableEmptyState title={"Empty"} />
+          <TableEmptyState title={"No cash remittances submitted yet."} />
         ) : (
           <>
             <div className="hidden overflow-x-auto rounded-lg border md:block">
               <table className="w-full min-w-[58rem] text-sm">
                 <thead className="border-b bg-muted/40 text-left text-xs uppercase text-muted-foreground">
                   <tr>
-                    <th className="px-4 py-3">{"Reference Number"}</th>
+                    <th className="px-4 py-3">{"Ref #"}</th>
                     <th className="px-4 py-3">{"Date"}</th>
                     <th className="px-4 py-3">{"Submitted By"}</th>
                     <th className="px-4 py-3">{"Bank Account"}</th>
@@ -81,7 +81,7 @@ export function RemittancesClient({
                         {r.number}
                         {r.reference && (
                           <div className="text-muted-foreground text-xs">
-                            {`Slip Reference (${r.reference})`}
+                            {`Slip: ${r.reference}`}
                           </div>
                         )}
                       </td>
@@ -150,7 +150,7 @@ export function RemittancesClient({
                       <p className="break-all font-semibold">{r.number}</p>
                       {r.reference && (
                         <p className="text-muted-foreground mt-1 break-words text-xs">
-                          {`Slip Reference (${r.reference})`}
+                          {`Slip: ${r.reference}`}
                         </p>
                       )}
                       <p className="text-muted-foreground mt-1 text-xs">

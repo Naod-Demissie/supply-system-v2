@@ -16,8 +16,8 @@ export default async function TrackingPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={"Title"}
-        description={"Description"}
+        title={"Live Field Tracking"}
+        description={"Real-time GPS locations, visit counts, and distances for field sales reps"}
       />
       <LiveTrackingClient tileUrl={tileUrl} />
     </div>

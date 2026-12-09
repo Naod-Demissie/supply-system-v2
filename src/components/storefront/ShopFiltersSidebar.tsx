@@ -62,7 +62,6 @@ function FilterSections({
   sort,
   onNavigate,
 }: ShopFiltersProps & { onNavigate?: () => void }) {
-  const locale = "en";
   const router = useRouter();
 
   const [catOpen, setCatOpen] = useState(true);
@@ -189,7 +188,7 @@ function FilterSections({
             className="flex flex-1 items-center justify-between py-1 text-left text-sm font-bold text-foreground"
             aria-expanded={catOpen}
           >
-            <span>Categories</span>
+            <span>{"Categories"}</span>
             {catOpen ? (
               <ChevronUp className="h-4 w-4 text-muted-foreground" />
             ) : (
@@ -202,7 +201,7 @@ function FilterSections({
               onClick={clearCategories}
               className="ml-2 text-[11px] font-medium text-primary hover:underline"
             >
-              Clear
+              {"Clear"}
             </button>
           )}
         </div>
@@ -211,7 +210,7 @@ function FilterSections({
           <div className="mt-2 max-h-[340px] space-y-0.5 overflow-y-auto pr-1">
             {rootList.length === 0 ? (
               <p className="py-2 text-xs text-muted-foreground">
-                No categories
+                {"No categories"}
               </p>
             ) : (
               rootList.map((cat) => {
@@ -237,7 +236,7 @@ function FilterSections({
             className="flex flex-1 items-center justify-between py-1 text-left text-sm font-bold text-foreground"
             aria-expanded={priceOpen}
           >
-            <span>Price</span>
+            <span>{"Price"}</span>
             {priceOpen ? (
               <ChevronUp className="h-4 w-4 text-muted-foreground" />
             ) : (
@@ -250,7 +249,7 @@ function FilterSections({
               onClick={clearPrice}
               className="ml-2 text-[11px] font-medium text-primary hover:underline"
             >
-              Clear
+              {"Clear"}
             </button>
           )}
         </div>
@@ -268,7 +267,7 @@ function FilterSections({
                   min="0"
                   step="any"
                   inputMode="decimal"
-                  placeholder="Min."
+                  placeholder={"Min."}
                   value={minVal}
                   onChange={(e) => setMinVal(e.target.value)}
                   className="w-full min-w-0 bg-transparent text-xs outline-none placeholder:text-muted-foreground/70"
@@ -287,7 +286,7 @@ function FilterSections({
                   min="0"
                   step="any"
                   inputMode="decimal"
-                  placeholder="Max."
+                  placeholder={"Max."}
                   value={maxVal}
                   onChange={(e) => setMaxVal(e.target.value)}
                   className="w-full min-w-0 bg-transparent text-xs outline-none placeholder:text-muted-foreground/70"
@@ -300,7 +299,7 @@ function FilterSections({
               variant="default"
               className="w-full rounded-full text-xs font-semibold"
             >
-              OK
+              {"OK"}
             </Button>
           </form>
         )}
@@ -321,7 +320,6 @@ export function ShopFiltersSidebar(props: ShopFiltersProps) {
 }
 
 export function ShopMobileFiltersTrigger(props: ShopFiltersProps) {
-  const locale = "en";
   const [open, setOpen] = useState(false);
 
   const activeCount =
@@ -341,7 +339,7 @@ export function ShopMobileFiltersTrigger(props: ShopFiltersProps) {
         }
       >
         <SlidersHorizontal className="h-3.5 w-3.5" />
-        <span>Filters</span>
+        <span>{"Filters"}</span>
         {activeCount > 0 && (
           <span className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
             {activeCount}
@@ -352,7 +350,7 @@ export function ShopMobileFiltersTrigger(props: ShopFiltersProps) {
         <SheetHeader className="pb-4 border-b">
           <SheetTitle className="flex items-center gap-2 text-base">
             <SlidersHorizontal className="h-4 w-4" />
-            Filters
+            {"Filters"}
           </SheetTitle>
         </SheetHeader>
         <div className="pt-4">
@@ -408,7 +406,9 @@ export function ActiveFilterPills({
       )}
       {selectedCategories.map((slug) => {
         const cat = categoryMap.get(slug);
-        const label = cat ? cat.name : slug;
+        const label = cat
+          ? cat.name
+          : slug;
         return (
           <button
             key={slug}
@@ -458,7 +458,7 @@ export function ActiveFilterPills({
         onClick={() => router.push(buildShopUrl({ sort }))}
         className="text-xs font-medium text-primary hover:underline px-1"
       >
-        Clear all
+        {"Clear all"}
       </button>
     </div>
   );

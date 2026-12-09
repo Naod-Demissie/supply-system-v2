@@ -157,14 +157,14 @@ function CreateInvoiceInner({
       )}
 
       <div className="space-y-1">
-        <Label htmlFor="inv-no" required>{"Invoice No"}</Label>
+        <Label htmlFor="inv-no" required>{"Invoice Number"}</Label>
         <div className="flex items-center gap-1.5">
           <Input
             id="inv-no"
             required
             value={invoiceNo}
             onChange={(e) => setInvoiceNo(e.target.value)}
-            placeholder="e.g. INV-2026-12-08-001"
+            placeholder="e.g. INV-2026-0042"
             className="min-w-0 flex-1"
           />
           <GenerateIdentifierButton
@@ -197,7 +197,7 @@ function CreateInvoiceInner({
       </div>
 
       <div className="space-y-1">
-        <Label htmlFor="inv-amount" required>{"Amount"} (ETB)</Label>
+        <Label htmlFor="inv-amount" required>{"Invoice Amount"} (ETB)</Label>
         <Input
           id="inv-amount"
           type="number"

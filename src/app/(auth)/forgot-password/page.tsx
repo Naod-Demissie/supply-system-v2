@@ -26,7 +26,7 @@ export default function ForgotPasswordPage() {
       });
 
       if (response.error) {
-        setError(response.error.message || "Password Reset Failed");
+        setError(response.error.message || "Could not send the password reset link.");
       } else {
         setSubmitted(true);
       }
@@ -34,7 +34,7 @@ export default function ForgotPasswordPage() {
       if (err instanceof Error) {
         setError(err.message);
       } else {
-        setError("Unexpected Error");
+        setError("An unexpected error occurred.");
       }
     } finally {
       setIsPending(false);
@@ -49,10 +49,10 @@ export default function ForgotPasswordPage() {
             <div className="space-y-6">
               <header className="space-y-2">
                 <h1 className="text-4xl font-semibold tracking-tight text-neutral-950">
-                  {"Forgot Password Title"}
+                  {"Reset your password"}
                 </h1>
                 <p className="text-base leading-6 text-neutral-600">
-                  {"Forgot Password Description"}
+                  {"Enter your account email and we will send you a link to reset your password."}
                 </p>
               </header>
 
@@ -62,13 +62,13 @@ export default function ForgotPasswordPage() {
                     role="status"
                     className="rounded-lg border border-teal-200 bg-teal-50 p-3 text-sm text-teal-800"
                   >
-                    {"Password Reset Sent"}
+                    {"If an account with that email exists, a password reset link has been sent. Check your inbox."}
                   </p>
                   <Link
                     href="/login"
                     className="inline-flex text-sm font-medium text-teal-700 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 focus-visible:outline-none"
                   >
-                    {"Back To Sign In"}
+                    {"Back to sign in"}
                   </Link>
                 </div>
               ) : (
@@ -82,7 +82,7 @@ export default function ForgotPasswordPage() {
                     </p>
                   )}
                   <div className="space-y-2">
-                    <Label htmlFor="email" required>{"Email"}</Label>
+                    <Label htmlFor="email" required>{"Email address"}</Label>
                     <Input
                       id="email"
                       type="email"
@@ -100,10 +100,10 @@ export default function ForgotPasswordPage() {
                     className="h-11 w-full bg-teal-700 text-base font-semibold hover:bg-teal-800"
                     disabled={isPending}
                   >
-                    {isPending ? "Sending Reset Link" : "Send Reset Link"}
+                    {isPending ? "Sending reset link..." : "Send reset link"}
                   </Button>
                   <p className="text-center text-sm text-neutral-600">
-                    {"Remember Password"}{" "}
+                    {"Remember your password?"}{" "}
                     <Link
                       href="/login"
                       className="font-medium text-teal-700 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 focus-visible:outline-none"

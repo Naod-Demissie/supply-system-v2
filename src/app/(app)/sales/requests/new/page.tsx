@@ -11,30 +11,32 @@ export default async function SalesStockRequestNewPage() {
   if (user.role !== Role.SALES) {
     throw new ForbiddenError("Only sales reps can request stock");
   }
-  const products = await db.product.findMany({
-    where: { isActive: true },
-    orderBy: { name: "asc" },
-    select: {
-      id: true,
-      name: true,
-      baseUnitName: true,
-      units: {
-        orderBy: { factor: "asc" },
-        select: { id: true, name: true, factor: true },
+  const [products] = await Promise.all([
+    db.product.findMany({
+      where: { isActive: true },
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        name: true,
+        baseUnitName: true,
+        units: {
+          orderBy: { factor: "asc" },
+          select: { id: true, name: true, factor: true },
+        },
       },
-    },
-  });
+    }),
+  ]);
 
   return (
     <div className="space-y-6">
       <RecordPageHeader
-        backHref="/inventory/issues?tab=issues"
-        backLabel="Back to List"
+        backHref="/inventory/issues"
+        backLabel="Back to Issues"
       >
         <div>
           <h1 className="text-2xl font-bold">Request Stock</h1>
           <p className="text-muted-foreground text-sm">
-            Request inventory from a warehouse for your sales van
+            Request one or more products for your assigned van. A storekeeper must issue the approved items.
           </p>
         </div>
       </RecordPageHeader>

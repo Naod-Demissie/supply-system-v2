@@ -1408,7 +1408,7 @@ export const createOfficeSaleAction = permissionAction("sale:create")
   .schema(createOfficeSaleSchema)
   .action(async ({ parsedInput, ctx }) => {
     if (ctx.user.role === Role.SALES) {
-      throw new ForbiddenError("Office Sale Restricted");
+      throw new ForbiddenError("Sales representatives must record field sales from their assigned van.");
     }
 
     const sale = await db.$transaction(async (tx) => {

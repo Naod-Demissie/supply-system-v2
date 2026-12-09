@@ -23,8 +23,8 @@ export function InventoryTaxSection() {
   return (
     <div className="bg-card space-y-5 rounded-lg border p-6">
       <div className="border-b pb-3">
-        <h2 className="text-base font-semibold">{"Inventory And Tax"}</h2>
-        <p className="text-xs text-muted-foreground">{"Inventory And Tax Desc"}</p>
+        <h2 className="text-base font-semibold">{"Inventory & Tax Controls"}</h2>
+        <p className="text-xs text-muted-foreground">{"Configure expiry tracking, storage conditions, delivery fees, and VAT."}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -36,13 +36,13 @@ export function InventoryTaxSection() {
               className="border-input text-primary focus:ring-primary h-4 w-4 rounded"
               {...register("trackExpiry")}
             />
-            <span>{"Track Expiry"}</span>
+            <span>{"Track Batch Expiry"}</span>
           </label>
-          <p className="text-xs text-muted-foreground">{"Track Expiry Help"}</p>
+          <p className="text-xs text-muted-foreground">{"Enable expiry dates for batches; disable for durable devices and dry goods."}</p>
 
           {trackExpiry && !customizeAlert && (
             <div className="pt-1 text-xs text-muted-foreground flex flex-wrap items-center gap-1.5">
-              <span>{`Expiry Alert Default (${90})`}</span>
+              <span>{`Alert ${90} days before expiry (default)`}</span>
               <Button
                 type="button"
                 variant="link"
@@ -58,7 +58,7 @@ export function InventoryTaxSection() {
           {trackExpiry && customizeAlert && (
             <div className="pt-2 space-y-1.5">
               <Label htmlFor="expiryAlertDays" className="text-xs">
-                {"Expiry Alert Days"}
+                {"Expiry Alert Lead Time (Days)"}
               </Label>
               <Input
                 id="expiryAlertDays"
@@ -88,9 +88,9 @@ export function InventoryTaxSection() {
               className="border-input text-primary focus:ring-primary h-4 w-4 rounded"
               {...register("vatApplicable")}
             />
-            <span>{"Vat Applicable"}</span>
+            <span>{"VAT Applicable"}</span>
           </label>
-          <p className="text-xs text-muted-foreground">{"Vat Applicable Help"}</p>
+          <p className="text-xs text-muted-foreground">{"Subject to VAT (15%). Most packaged food products are taxable unless exempt."}</p>
         </div>
 
         {/* Published to Storefront */}

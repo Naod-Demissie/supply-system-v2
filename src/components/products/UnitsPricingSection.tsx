@@ -57,8 +57,8 @@ export function UnitsPricingSection({
     <div className="bg-card space-y-6 rounded-lg border p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-3">
         <div>
-          <h2 className="text-base font-semibold">{"Units And Pricing"}</h2>
-          <p className="text-xs text-muted-foreground">{"Units And Pricing Desc"}</p>
+          <h2 className="text-base font-semibold">{"Packaging Units & Retail Pricing"}</h2>
+          <p className="text-xs text-muted-foreground">{"Define the base unit (factor 1) and higher packagings (e.g. strip of 10, box of 100)."}</p>
         </div>
 
         <Button
@@ -84,7 +84,7 @@ export function UnitsPricingSection({
       {/* Preset Chips */}
       {!isEdit && config.presets.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-muted-foreground font-medium">{"Use Preset"}:</span>
+          <span className="text-muted-foreground font-medium">{"Quick Presets"}:</span>
           {config.presets.map((preset, idx) => (
             <button
               key={idx}
@@ -147,7 +147,7 @@ export function UnitsPricingSection({
                     />
                     {isBaseUnit && (
                       <span className="text-primary mt-1 block text-[10px] font-medium">
-                        {"Base Unit Badge"}
+                        {"Base Unit"}
                       </span>
                     )}
                   </td>
@@ -216,7 +216,7 @@ export function UnitsPricingSection({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-muted-foreground">
-                  {isBaseUnit ? "Base Unit Badge" : `${"Unit Name"} #${idx + 1}`}
+                  {isBaseUnit ? "Base Unit" : `${"Unit Name"} #${idx + 1}`}
                 </span>
                 <div className="flex items-center gap-1">
                   {!isBaseUnit && (

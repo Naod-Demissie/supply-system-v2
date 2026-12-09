@@ -85,7 +85,8 @@ export function SalesVanSaleClient({
   initialCustomerId?: string;
   visitId?: string;
 }) {
-const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+const tMessages: Record<string, string> = {"title":"New van sale","description":"Build one sale for a customer from your van stock.","officeSaleRestricted":"Sales representatives must record field sales from their assigned van.","customer":"Customer","searchCustomer":"Search your customers","balance":"Balance ETB {amount}","noCustomers":"No customers found for your route.","creditStatus":"Credit eligibility","creditAvailable":"Available","creditUnavailable":"Credit unavailable","creditBalance":"Balance ETB {balance} · Limit {limit}","noCreditLimit":"No limit","overdueWarning":"This customer has overdue invoices. Credit is blocked.","addProducts":"Add products","searchProducts":"Search van stock","noVanStock":"No sellable stock in your van","requestStockHint":"Request stock from your store keeper to make a sale.","noProductsMatch":"No matching products.","earliestExpiry":"FEFO from {date}","addProduct":"Add {product}","cartTitle":"Sale items ({count})","emptyCart":"Add a product to start this sale.","removeProduct":"Remove {product}","unit":"Sellable unit","decreaseQuantity":"Decrease quantity","increaseQuantity":"Increase quantity","paymentMethod":"Payment method","cash":"Cash","bankTransfer":"Bank transfer","credit":"Credit","bankAccount":"Deposit account","selectBankAccount":"Choose a bank account","bank":"Bank","noBankAccounts":"No active bank accounts are configured.","transferReference":"Transfer reference","transferProof":"Transfer proof (image or PDF, up to 5 MB)","uploadingProof":"Uploading proof…","proofTooLarge":"The proof file must be 5 MB or smaller.","proofUploadFailed":"Could not upload the transfer proof.","completeRequiredFields":"Choose a customer and add at least one product.","transferRequirements":"Choose the receiving account and upload transfer proof.","subtotal":"Subtotal","vat":"VAT","deliveryFees":"Delivery fees","total":"Total","recordingSale":"Recording sale…","completeSale":"Complete sale","saleRecorded":"Sale recorded","saleFailed":"Could not record the sale. Please try again.","invoice":"Sales invoice","invoiceNumber":"Invoice {number}","downloadInvoice":"Download invoice","shareInvoice":"Share invoice","invoiceShareText":"Sales invoice {number}","invoiceLinkCopied":"Invoice link copied.","startAnotherSale":"Start another sale"};
+const t = (key: string) => tMessages[key] ?? key;
   const locale = "en";
   const [customerId, setCustomerId] = useState(
     customers.some((customer) => customer.id === initialCustomerId)
@@ -211,7 +212,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
   const uploadProof = async (file: File | undefined) => {
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
-      toast.error("Proof Too Large");
+      toast.error("The proof file must be 5 MB or smaller.");
       return;
     }
     setUploading(true);
@@ -222,7 +223,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
       invalidateRequest();
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Proof Upload Failed"
+        error instanceof Error ? error.message : "Could not upload the transfer proof."
       );
     } finally {
       setUploading(false);
@@ -232,15 +233,15 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customerId || cart.length === 0) {
-      toast.error("Complete Required Fields");
+      toast.error("Choose a customer and add at least one product.");
       return;
     }
     if (paymentMethod === "BANK_TRANSFER" && (!bankAccountId || !proofUrl)) {
-      toast.error("Transfer Requirements");
+      toast.error("Choose the receiving account and upload transfer proof.");
       return;
     }
     if (paymentMethod === "CREDIT" && creditBlocked) {
-      toast.error("Credit Unavailable");
+      toast.error("Credit unavailable");
       return;
     }
 
@@ -269,10 +270,10 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
       }
       if (res?.data?.id && res.data.number) {
         setSaleResult({ id: res.data.id, number: res.data.number });
-        toast.success("Sale Recorded");
+        toast.success("Sale recorded");
       }
     } catch {
-      toast.error("Sale Failed");
+      toast.error("Could not record the sale. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -286,14 +287,14 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
     ).toString();
     if (navigator.share) {
       await navigator.share({
-        title: "Invoice",
-        text: `Invoice Share Text (${saleResult.number})`,
+        title: "Sales invoice",
+        text: `Sales invoice ${saleResult.number}`,
         url: invoiceUrl,
       });
       return;
     }
     await navigator.clipboard.writeText(invoiceUrl);
-    toast.success("Invoice Link Copied");
+    toast.success("Invoice link copied.");
   };
 
   if (saleResult) {
@@ -301,9 +302,9 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
       <Card className="border-primary/20 overflow-hidden">
         <div className="bg-primary/5 px-5 py-6 text-center">
           <CheckCircle2 className="text-primary mx-auto h-12 w-12" />
-          <h1 className="mt-3 text-xl font-bold">{"Sale Recorded"}</h1>
+          <h1 className="mt-3 text-xl font-bold">{"Sale recorded"}</h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            {`Invoice Number (${saleResult.number})`}
+            {`Invoice ${saleResult.number}`}
           </p>
         </div>
         <CardContent className="grid gap-3 p-5 sm:grid-cols-2">
@@ -313,7 +314,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
             target="_blank"
             rel="noreferrer"
           >
-            {"Download Invoice"}
+            {"Download invoice"}
           </a>
           <Button
             type="button"
@@ -322,7 +323,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
             onClick={() => void shareInvoice()}
           >
             <Share2 className="mr-2 h-4 w-4" />
-            {"Share Invoice"}
+            {"Share invoice"}
           </Button>
           <Button
             type="button"
@@ -337,7 +338,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
               setIdempotencyKey(null);
             }}
           >
-            {"Start Another Sale"}
+            {"Start another sale"}
           </Button>
         </CardContent>
       </Card>
@@ -348,8 +349,8 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
     <div className="space-y-4">
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-lg">{"Title"}</CardTitle>
-          <p className="text-muted-foreground text-sm">{"Description"}</p>
+          <CardTitle className="text-lg">{"New van sale"}</CardTitle>
+          <p className="text-muted-foreground text-sm">{"Build one sale for a customer from your van stock."}</p>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
@@ -364,7 +365,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                   setCustomerId("");
                   invalidateRequest();
                 }}
-                placeholder={"Search Customer"}
+                placeholder={"Search your customers"}
                 className="h-11 pl-9"
                 autoComplete="off"
               />
@@ -388,24 +389,24 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                       </span>
                       {customer.balance !== "0" && (
                         <span className="text-muted-foreground text-xs">
-                          {`Balance (${formatFieldMoney(
+                          {`Balance ETB ${formatFieldMoney(
                               fieldMoneyToCents(customer.balance),
                               locale
-                            )})`}
+                            )}`}
                         </span>
                       )}
                     </button>
                   ))
                 ) : (
                   <p className="text-muted-foreground p-3 text-sm">
-                    {"No Customers"}
+                    {"No customers found for your route."}
                   </p>
                 )}
               </div>
             )}
             {!customers.length && (
               <p className="text-muted-foreground text-sm">
-                {"No Customers"}
+                {"No customers found for your route."}
               </p>
             )}
           </div>
@@ -419,20 +420,20 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium">{"Credit Status"}</span>
+                <span className="font-medium">{"Credit eligibility"}</span>
                 <Badge variant={creditBlocked ? "destructive" : "secondary"}>
                   {creditBlocked
-                    ? "Credit Unavailable"
-                    : "Credit Available"}
+                    ? "Credit unavailable"
+                    : "Available"}
                 </Badge>
               </div>
               <p className="text-muted-foreground mt-1">
-                {`Credit Balance (${formatFieldMoney(selectedCustomerBalance, locale)} ${selectedCustomerLimit > 0
+                {`Balance ETB ${formatFieldMoney(selectedCustomerBalance, locale)} · Limit ${selectedCustomerLimit > 0
                       ? formatFieldMoney(selectedCustomerLimit, locale)
-                      : t("noCreditLimit")})`}
+                      : t("noCreditLimit")}`}
               </p>
               {selectedCustomer.hasOverdueInvoices && (
-                <p className="text-destructive mt-1">{"Overdue Warning"}</p>
+                <p className="text-destructive mt-1">{"This customer has overdue invoices. Credit is blocked."}</p>
               )}
             </div>
           )}
@@ -441,13 +442,13 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">{"Add Products"}</CardTitle>
+          <CardTitle className="text-base">{"Add products"}</CardTitle>
           <div className="relative pt-2">
             <Search className="text-muted-foreground pointer-events-none absolute top-5 left-3 h-4 w-4" />
             <Input
               value={productSearch}
               onChange={(event) => setProductSearch(event.target.value)}
-              placeholder={"Search Products"}
+              placeholder={"Search van stock"}
               className="h-11 pl-9"
             />
           </div>
@@ -455,13 +456,13 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
         <CardContent className="space-y-2">
           {!products.length ? (
             <TableEmptyState
-              title={"No Van Stock"}
-              description={"Request Stock Hint"}
+              title={"No sellable stock in your van"}
+              description={"Request stock from your store keeper to make a sale."}
               className="min-h-0 rounded-lg p-5"
             />
           ) : !filteredProducts.length ? (
             <TableEmptyState
-              title={"No Products Match"}
+              title={"No matching products."}
               className="min-h-0 rounded-lg p-5"
             />
           ) : (
@@ -480,9 +481,9 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                     <p className="text-muted-foreground text-xs">
                       {available} {defaultUnit?.name ?? product.baseUnitName}
                       {product.earliestExpiry
-                        ? ` · ${`Earliest Expiry (${new Intl.DateTimeFormat(locale, {
+                        ? ` · ${`FEFO from ${new Intl.DateTimeFormat(locale, {
                               dateStyle: "medium",
-                            }).format(new Date(product.earliestExpiry))})`}`
+                            }).format(new Date(product.earliestExpiry))}`}`
                         : ""}
                     </p>
                   </div>
@@ -491,7 +492,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                     size="icon"
                     variant="outline"
                     className="border-primary/30 text-primary hover:bg-primary/10 h-11 w-11 shrink-0 rounded-full"
-                    aria-label={`Add Product (${product.name})`}
+                    aria-label={`Add ${product.name}`}
                     disabled={
                       available < 1 ||
                       cart.some((line) => line.productId === product.id)
@@ -511,13 +512,13 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base">
-              {`Cart Title (${cart.length})`}
+              {`Sale items (${cart.length})`}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {!cartDetails.length ? (
               <p className="text-muted-foreground rounded-lg border border-dashed p-4 text-center text-sm">
-                {"Empty Cart"}
+                {"Add a product to start this sale."}
               </p>
             ) : (
               cartDetails.map(({ line, product, unit }) => {
@@ -539,7 +540,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                         size="icon"
                         variant="ghost"
                         className="text-muted-foreground hover:text-destructive h-9 w-9 shrink-0"
-                        aria-label={`Remove Product (${product.name})`}
+                        aria-label={`Remove ${product.name}`}
                         onClick={() => {
                           setCart((current) =>
                             current.filter((item) => item !== line)
@@ -557,7 +558,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                           changeUnit(line, event.target.value)
                         }
                         className="border-input bg-background h-11 min-w-32 rounded-md border px-3 text-sm"
-                        aria-label={"Unit"}
+                        aria-label={"Sellable unit"}
                       >
                         {product.units.map((option) => (
                           <option key={option.id} value={option.id}>
@@ -571,7 +572,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                           size="icon"
                           variant="outline"
                           className="h-11 w-11 rounded-full"
-                          aria-label={"Decrease Quantity"}
+                          aria-label={"Decrease quantity"}
                           disabled={line.quantity <= 1}
                           onClick={() => changeQuantity(line, -1)}
                         >
@@ -585,7 +586,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                           size="icon"
                           variant="outline"
                           className="h-11 w-11 rounded-full"
-                          aria-label={"Increase Quantity"}
+                          aria-label={"Increase quantity"}
                           disabled={line.quantity >= maxQuantity}
                           onClick={() => changeQuantity(line, 1)}
                         >
@@ -602,7 +603,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
 
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">{"Payment Method"}</CardTitle>
+            <CardTitle className="text-base">{"Payment method"}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid grid-cols-3 gap-2">
@@ -636,7 +637,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
             {paymentMethod === "BANK_TRANSFER" && (
               <div className="space-y-3 rounded-lg border p-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="field-bank-account">{"Bank Account"}</Label>
+                  <Label htmlFor="field-bank-account">{"Deposit account"}</Label>
                   <select
                     id="field-bank-account"
                     value={bankAccountId}
@@ -647,7 +648,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                     className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm"
                     required
                   >
-                    <option value="">{"Select Bank Account"}</option>
+                    <option value="">{"Choose a bank account"}</option>
                     {bankAccounts.map((account) => (
                       <option key={account.id} value={account.id}>
                         {account.bankName ?? "Bank"} · {account.name}
@@ -659,13 +660,13 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                   </select>
                   {!bankAccounts.length && (
                     <p className="text-destructive text-sm">
-                      {"No Bank Accounts"}
+                      {"No active bank accounts are configured."}
                     </p>
                   )}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="field-transfer-reference">
-                    {"Transfer Reference"}
+                    {"Transfer reference"}
                   </Label>
                   <Input
                     id="field-transfer-reference"
@@ -679,7 +680,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="field-transfer-proof">
-                    {"Transfer Proof"}
+                    {"Transfer proof (image or PDF, up to 5 MB)"}
                   </Label>
                   <Input
                     id="field-transfer-proof"
@@ -694,7 +695,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                   />
                   {uploading && (
                     <p className="text-muted-foreground text-sm">
-                      {"Uploading Proof"}
+                      {"Uploading proof…"}
                     </p>
                   )}
                   {proofName && (
@@ -709,7 +710,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
 
             {paymentMethod === "CREDIT" && creditBlocked && (
               <p className="border-destructive/30 bg-destructive/5 text-destructive rounded-lg border p-3 text-sm">
-                {"Credit Unavailable"}
+                {"Credit unavailable"}
               </p>
             )}
           </CardContent>
@@ -722,12 +723,12 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
               <span>ETB {formatFieldMoney(totals.subtotalCents, locale)}</span>
             </div>
             <div className="text-muted-foreground flex justify-between text-sm">
-              <span>{"Vat"}</span>
+              <span>{"VAT"}</span>
               <span>ETB {formatFieldMoney(totals.vatCents, locale)}</span>
             </div>
             {totals.deliveryCents > 0 && (
               <div className="text-muted-foreground flex justify-between text-sm">
-                <span>{"Delivery Fees"}</span>
+                <span>{"Delivery fees"}</span>
                 <span>
                   ETB {formatFieldMoney(totals.deliveryCents, locale)}
                 </span>
@@ -752,7 +753,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
               }
               className="mt-2 h-12 w-full text-base"
             >
-              {busy ? "Recording Sale" : "Complete Sale"}
+              {busy ? "Recording sale…" : "Complete sale"}
             </Button>
           </CardContent>
         </Card>

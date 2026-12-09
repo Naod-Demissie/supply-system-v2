@@ -202,7 +202,7 @@ export function CreditAccountDetailView({
         ? "Opening Balance"
         : item.type === "SALE"
           ? "Credit Sale"
-          : "Payment";
+          : "Debt Repayment";
     const searchableText = [
       item.ref,
       item.description,
@@ -229,7 +229,7 @@ export function CreditAccountDetailView({
     <div className="w-full space-y-6">
       <RecordPageHeader
         backHref="/customers"
-        backLabel={"Back To Accounts"}
+        backLabel={"Back to Credit Accounts"}
         actions={
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
             <Button
@@ -284,7 +284,7 @@ export function CreditAccountDetailView({
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-              {"Current Balance"}
+              {"Current Outstanding Balance"}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -292,7 +292,7 @@ export function CreditAccountDetailView({
               ETB {bal.toFixed(2)}
             </div>
             <p className="text-muted-foreground mt-1 text-xs">
-              {bal > 0 ? "Amount Due From Customer" : "No Outstanding Debt"}
+              {bal > 0 ? "Amount due from customer" : "Account is fully settled — no debt."}
             </p>
           </CardContent>
         </Card>
@@ -308,8 +308,8 @@ export function CreditAccountDetailView({
               {account.sales.length + account.payments.length}
             </div>
             <p className="text-muted-foreground mt-1 text-xs">
-              {account.sales.length} {"Sales"}, {account.payments.length}{" "}
-              {"Payments"}
+              {account.sales.length} {"Credit Sales"}, {account.payments.length}{" "}
+              {"Payments Made"}
             </p>
           </CardContent>
         </Card>
@@ -317,16 +317,16 @@ export function CreditAccountDetailView({
 
       {/* Ledger Table */}
       <section className="space-y-4">
-        <h2 className="text-base font-semibold">{"Customer Ledger"}</h2>
+        <h2 className="text-base font-semibold">{"Customer Account Ledger"}</h2>
         <TableFilterToolbar
           search={ledgerSearch}
           onSearchChange={(value) => {
             setLedgerSearch(value);
             setPage(1);
           }}
-          searchPlaceholder={"Search Ledger"}
+          searchPlaceholder={"Search by receipt, reference, or description..."}
           isFiltered={Boolean(ledgerSearch || filterType !== "ALL")}
-          resetLabel={"Clear Filters"}
+          resetLabel={"Clear filters"}
           onReset={() => {
             setLedgerSearch("");
             setFilterType("ALL");
@@ -338,7 +338,7 @@ export function CreditAccountDetailView({
             value={filterType}
             options={[
               { value: "ALL", label: "All Transactions" },
-              { value: "SALE", label: "Credit Sales Only" },
+              { value: "SALE", label: "Credit Sales" },
               { value: "PAYMENT", label: "Payments Received" },
             ]}
             onValueChange={(value) => {
@@ -366,13 +366,13 @@ export function CreditAccountDetailView({
                     {"Description"}
                   </TableHead>
                   <TableHead className="text-right text-xs font-semibold whitespace-nowrap">
-                    {"Charge Debit"}
+                    {"Sale (Debit)"}
                   </TableHead>
                   <TableHead className="text-right text-xs font-semibold whitespace-nowrap">
-                    {"Payment Credit"}
+                    {"Payment (Credit)"}
                   </TableHead>
                   <TableHead className="text-right text-xs font-semibold whitespace-nowrap">
-                    {"Balance After"}
+                    {"Balance"}
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -381,7 +381,7 @@ export function CreditAccountDetailView({
                   <TableRow>
                     <TableCell colSpan={6} className="p-0">
                       <TableEmptyState
-                        description={(ledgerWithBalance.length === 0 ? "No Ledger Entries" : "No Ledger Matches")}
+                        description={(ledgerWithBalance.length === 0 ? "No ledger entries recorded yet." : "No ledger entries match your search or filters.")}
                       />
                     </TableCell>
                   </TableRow>
@@ -425,7 +425,7 @@ export function CreditAccountDetailView({
                             variant="outline"
                             className="border-emerald-300 text-[10px] text-emerald-700"
                           >
-                            {"Payment"}
+                            {"Debt Repayment"}
                           </Badge>
                         )}
                       </TableCell>
@@ -465,7 +465,7 @@ export function CreditAccountDetailView({
           <div className="space-y-3 md:hidden">
             {filteredLedger.length === 0 ? (
               <TableEmptyState
-                description={(ledgerWithBalance.length === 0 ? "No Ledger Entries" : "No Ledger Matches")}
+                description={(ledgerWithBalance.length === 0 ? "No ledger entries recorded yet." : "No ledger entries match your search or filters.")}
               />
             ) : (
               paginatedLedger.map((item) => (
@@ -515,7 +515,7 @@ export function CreditAccountDetailView({
                           variant="outline"
                           className="border-emerald-300 text-[10px] text-emerald-700"
                         >
-                          {"Payment"}
+                          {"Debt Repayment"}
                         </Badge>
                       )}
                     </div>
@@ -524,7 +524,7 @@ export function CreditAccountDetailView({
                   <div className="grid grid-cols-2 gap-2 bg-muted/30 rounded p-2 text-xs">
                     <div>
                       <div className="text-muted-foreground text-[10px] uppercase font-semibold">
-                        {item.debit > 0 ? "Charge Debit" : "Payment Credit"}
+                        {item.debit > 0 ? "Sale (Debit)" : "Payment (Credit)"}
                       </div>
                       <div
                         className={`font-mono text-xs font-bold ${
@@ -536,7 +536,7 @@ export function CreditAccountDetailView({
                     </div>
                     <div className="text-right">
                       <div className="text-muted-foreground text-[10px] uppercase font-semibold">
-                        {"Balance After"}
+                        {"Balance"}
                       </div>
                       <div className="font-mono text-xs font-bold text-foreground">
                         ETB {item.balanceAfter.toFixed(2)}

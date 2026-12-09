@@ -18,9 +18,6 @@ export const metadata = {
 };
 
 interface SalesPageProps {
-  params: Promise<{
-    locale: "en" | "am";
-  }>;
   searchParams: Promise<{
     warehouseId?: string;
     soldById?: string;
@@ -37,14 +34,10 @@ interface SalesPageProps {
   }>;
 }
 
-export default async function SalesPage({
-  params,
-  searchParams,
+export default async function SalesPage({ searchParams,
 }: SalesPageProps) {
   const user = await requireActiveUser();
   requirePermission(user, "sale:readOwn");
-
-  const { locale } = await params;
   const cookieStore = await cookies();
   const headerWarehouseCookie = cookieStore.get("active_warehouse")?.value;
   const queryParams = await searchParams;
@@ -58,7 +51,7 @@ export default async function SalesPage({
   } else if (user.role !== Role.SYSTEM_ADMIN && user.role !== Role.ADMIN && user.role !== Role.ACCOUNTANT) {
     targetWarehouseId = await getActiveWarehouseId(user);
     if (!targetWarehouseId) {
-      redirect(`/${locale}/dashboard`);
+      redirect("/dashboard");
     }
   }
 
@@ -102,7 +95,7 @@ export default async function SalesPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader title={"Title"} description={"Description"} />
+      <PageHeader title={"Sales History"} description={"View and reprint past sales receipts and audit payments"} />
       <SalesNavTabs />
       <SalesRegisterList
         sales={sales.map((s) => ({

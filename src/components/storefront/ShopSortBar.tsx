@@ -40,7 +40,7 @@ export function ShopSortBar({
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs">
       <span className="text-muted-foreground font-medium">
-        Sort by:
+        {"Sort by:"}
       </span>
 
       <div className="inline-flex items-center rounded-full border bg-card divide-x divide-border overflow-hidden">
@@ -53,7 +53,7 @@ export function ShopSortBar({
               : "text-muted-foreground"
           )}
         >
-          Best Match
+          {"Best Match"}
         </Link>
 
         <Link
@@ -65,7 +65,7 @@ export function ShopSortBar({
               : "text-muted-foreground"
           )}
         >
-          Orders
+          {"Orders"}
         </Link>
 
         <Link
@@ -77,7 +77,7 @@ export function ShopSortBar({
               : "text-muted-foreground"
           )}
         >
-          Newest
+          {"Newest"}
         </Link>
 
         <Link
@@ -94,7 +94,7 @@ export function ShopSortBar({
               : "Price: High to Low (click for Low to High)"
           }
         >
-          <span>Price</span>
+          <span>{"Price"}</span>
           <span className="inline-flex items-center gap-0.5" aria-hidden="true">
             <svg
               width="8"

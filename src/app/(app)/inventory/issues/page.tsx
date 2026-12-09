@@ -4,7 +4,6 @@ import { can } from "@/lib/rbac/permissions";
 import {
   listStockRequests,
   listStockIssues,
-  listStockReturns,
 } from "@/features/field-workflow/queries";
 import { getActiveWarehouseId } from "@/features/inventory/warehouse-helper";
 import { getWarehouseInventoryOverview } from "@/features/inventory/queries";
@@ -53,9 +52,8 @@ export default async function StockIssuesPage({
   if (canReadStock) requirePermission(user, "stock:read");
   const warehouseId = canReadStock ? await getActiveWarehouseId(user) : "";
 
-  const [issues, returns, requests, summary] = await Promise.all([
+  const [issues, requests, summary] = await Promise.all([
     listStockIssues(dateFilter),
-    listStockReturns(dateFilter),
     canCreateRequest || canManageRequests
       ? listStockRequests(dateFilter, true)
       : Promise.resolve([]),
@@ -74,22 +72,19 @@ export default async function StockIssuesPage({
         ...request,
         createdAt: request.createdAt.toISOString(),
       }))}
-      returns={returns.map((stockReturn) => ({
-        ...stockReturn,
-        submittedAt: stockReturn.submittedAt.toISOString(),
-      }))}
+      returns={[]}
       summary={summary}
       isCashier={user.role === Role.SALES}
       canCreateIssue={canCreateIssue}
       canCreateRequest={canCreateRequest}
       canManageRequests={canManageRequests}
-      canCreateReturn={can(user.role, "return:create")}
+      canCreateReturn={false}
       newIssueHref="/inventory/issues/new"
       newRequestHref="/sales/requests/new"
       newReturnHref="/inventory/returns/new"
-      canCountReturns={can(user.role, "return:count")}
-      canAcknowledgeReturns={can(user.role, "return:acknowledge")}
-      initialTab={params.tab === "returns" ? "returns" : "issues"}
+      canCountReturns={false}
+      canAcknowledgeReturns={false}
+      initialTab="issues"
       initialDateRange={{
         from: validRange?.from?.toISOString().slice(0, 10),
         to: validRange?.to?.toISOString().slice(0, 10),

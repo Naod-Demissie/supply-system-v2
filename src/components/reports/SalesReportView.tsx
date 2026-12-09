@@ -75,18 +75,18 @@ export function SalesReportView({
   const getLocalizedPaymentMethod = (method: string) => {
     switch (method.toUpperCase()) {
       case "CASH":
-        return "Method Cash";
+        return "Cash";
       case "TELEBIRR":
-        return "Method Telebirr";
+        return "Telebirr";
       case "CBE_BIRR":
       case "CBEBIRR":
-        return "Method Cbe Birr";
+        return "CBE Birr";
       case "CARD":
-        return "Method Card";
+        return "Card";
       case "CREDIT":
-        return "Method Credit";
+        return "Credit";
       case "BANK_TRANSFER":
-        return "Method Bank Transfer";
+        return "Bank Transfer";
       default:
         return formatEnumValue(method);
     }
@@ -99,14 +99,14 @@ export function SalesReportView({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase">
-              {"Total Sales"}
+              {"Total Gross Sales"}
             </CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatETB(data.totalGross)}</div>
             <div className="text-xs text-muted-foreground mt-1 flex flex-col gap-0.5">
-              <span>{"Sales Count"}: {formatNumber(data.salesCount)}</span>
+              <span>{"Transactions Count"}: {formatNumber(data.salesCount)}</span>
               {data.totalCredit && Number(data.totalCredit) > 0 && (
                 <span className="text-muted-foreground">
                   Collected: {formatETB(data.totalCollected ?? "0")} • Credit: {formatETB(data.totalCredit)}
@@ -119,7 +119,7 @@ export function SalesReportView({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase">
-              {"Subtotal Ex Vat"}
+              {"Subtotal (Ex-VAT)"}
             </CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -132,7 +132,7 @@ export function SalesReportView({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase">
-              {"Total Vat"}
+              {"Total VAT (15%)"}
             </CardTitle>
             <Receipt className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -145,7 +145,7 @@ export function SalesReportView({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase">
-              {"Payment Methods"}
+              {"Payment Methods Breakdown"}
             </CardTitle>
             <CreditCard className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -158,7 +158,7 @@ export function SalesReportView({
                 </div>
               ))}
               {Object.keys(data.paymentBreakdown).length === 0 && (
-                <span className="text-xs text-muted-foreground">{"No Data"}</span>
+                <span className="text-xs text-muted-foreground">{"No data available for the selected filters"}</span>
               )}
             </div>
           </CardContent>
@@ -215,7 +215,7 @@ export function SalesReportView({
                       <th className="py-3 px-4 text-left whitespace-nowrap">
                         <TableSortHeader
                           field="sku"
-                          title={"Sku"}
+                          title={"SKU"}
                           activeField={productSort.sortBy}
                           direction={productSort.sortDirection}
                           onSort={productSort.toggleSort}
@@ -237,7 +237,7 @@ export function SalesReportView({
                         <div className="flex justify-end">
                           <TableSortHeader
                             field="revenue"
-                            title={"Revenue Etb"}
+                            title={"Revenue (ETB)"}
                             activeField={productSort.sortBy}
                             direction={productSort.sortDirection}
                             onSort={productSort.toggleSort}
@@ -282,7 +282,7 @@ export function SalesReportView({
                       </div>
                       <div className="text-right">
                         <div className="text-muted-foreground text-[10px] uppercase font-semibold">
-                          {"Revenue Etb"}
+                          {"Revenue (ETB)"}
                         </div>
                         <div className="font-mono text-sm font-bold text-emerald-600">
                           {formatETB(p.revenue)}
@@ -329,7 +329,7 @@ export function SalesReportView({
                       <th className="py-3 px-4 text-left whitespace-nowrap">
                         <TableSortHeader
                           field="receiptNo"
-                          title={"Receipt Number"}
+                          title={"Receipt #"}
                           activeField={salesSort.sortBy}
                           direction={salesSort.sortDirection}
                           onSort={salesSort.toggleSort}
@@ -378,7 +378,7 @@ export function SalesReportView({
                         <div className="flex justify-end">
                           <TableSortHeader
                             field="vatAmount"
-                            title={"Vat"}
+                            title={"VAT"}
                             activeField={salesSort.sortBy}
                             direction={salesSort.sortDirection}
                             onSort={salesSort.toggleSort}
@@ -481,7 +481,7 @@ export function SalesReportView({
                         </div>
                         <div className="text-right">
                           <div className="text-muted-foreground text-[10px] uppercase font-semibold">
-                            {"Vat"}
+                            {"VAT"}
                           </div>
                           <div className="font-mono text-muted-foreground mt-0.5">
                             {formatETB(sale.vatAmount)}

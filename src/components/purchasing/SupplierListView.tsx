@@ -82,9 +82,9 @@ export function SupplierListView({
         onSearchChange={(value) =>
           updateFilters({ search: value.trim() ? value : null })
         }
-        searchPlaceholder={"Search Placeholder"}
+        searchPlaceholder={"Search purchasing records..."}
         isFiltered={Boolean(search || statusFilter !== "ALL")}
-        resetLabel={"Clear Filters"}
+        resetLabel={"Clear filters"}
         onReset={resetFilters}
         isLoading={isPending}
         actionComponent={
@@ -102,7 +102,7 @@ export function SupplierListView({
           label={"Status"}
           value={statusFilter}
           options={[
-            { value: "ALL", label: "All Statuses" },
+            { value: "ALL", label: "All statuses" },
             { value: "ACTIVE", label: "Active" },
             { value: "INACTIVE", label: "Inactive" },
           ]}
@@ -117,12 +117,12 @@ export function SupplierListView({
         <table className="w-full text-sm">
           <thead className="bg-muted/50 border-border text-muted-foreground border-b text-left font-medium">
             <tr>
-              <th className="p-3 pl-4"><TableSortHeader field="name" title={"Name"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
+              <th className="p-3 pl-4"><TableSortHeader field="name" title={"Supplier Name"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
               <th className="p-3"><TableSortHeader field="contactPerson" title={"Contact Person"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
               <th className="p-3">
-                {"Phone"} / {"Email"}
+                {"Phone Number"} / {"Email Address"}
               </th>
-              <th className="p-3"><TableSortHeader field="paymentTerms" title={"Payment Terms"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
+              <th className="p-3"><TableSortHeader field="paymentTerms" title={"Payment Terms (Days)"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
               <th className="p-3"><TableSortHeader field="status" title={"Status"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
               <th className="p-3 pr-4 text-right">{"Actions"}</th>
             </tr>

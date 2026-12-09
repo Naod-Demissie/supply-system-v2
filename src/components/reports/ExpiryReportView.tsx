@@ -88,7 +88,7 @@ function ExpiryItemsTable({
                   <th className="py-3 px-4 text-left whitespace-nowrap">
                     <TableSortHeader
                       field="batchNumber"
-                      title={"Batch No"}
+                      title={"Batch #"}
                       activeField={sortBy}
                       direction={sortDirection}
                       onSort={toggleSort}
@@ -140,7 +140,7 @@ function ExpiryItemsTable({
                     <div className="flex justify-end">
                       <TableSortHeader
                         field="valueAtRisk"
-                        title={"Value At Risk"}
+                        title={"Value at Risk"}
                         activeField={sortBy}
                         direction={sortDirection}
                         onSort={toggleSort}
@@ -176,14 +176,14 @@ function ExpiryItemsTable({
                       <td className="py-3 px-4 text-xs whitespace-nowrap">
                         {item.isExpired ? (
                           <Badge variant="destructive" className="text-[10px]">
-                            {`Expired Ago (${`${Math.abs(item.daysRemaining)}d`})`}
+                            {`EXPIRED (${`${Math.abs(item.daysRemaining)}d`} ago)`}
                           </Badge>
                         ) : (
                           <Badge
                             variant="secondary"
                             className="bg-amber-100 text-[10px] text-amber-800"
                           >
-                            {`Days Remaining (${formatNumber(item.daysRemaining)})`}
+                            {`${formatNumber(item.daysRemaining)} days left`}
                           </Badge>
                         )}
                       </td>
@@ -229,14 +229,14 @@ function ExpiryItemsTable({
                     <div className="shrink-0">
                       {item.isExpired ? (
                         <Badge variant="destructive" className="text-[10px]">
-                          {`Expired Ago (${`${Math.abs(item.daysRemaining)}d`})`}
+                          {`EXPIRED (${`${Math.abs(item.daysRemaining)}d`} ago)`}
                         </Badge>
                       ) : (
                         <Badge
                           variant="secondary"
                           className="bg-amber-100 text-[10px] text-amber-800"
                         >
-                          {`Days Remaining (${item.daysRemaining})`}
+                          {`${item.daysRemaining} days left`}
                         </Badge>
                       )}
                     </div>
@@ -261,7 +261,7 @@ function ExpiryItemsTable({
                     </div>
                     <div>
                       <div className="text-muted-foreground text-[10px] uppercase font-semibold">
-                        {"Value At Risk"}
+                        {"Value at Risk"}
                       </div>
                       <div className="font-mono font-bold text-destructive mt-0.5">
                         {formatETB(item.valueAtRisk)}
@@ -321,14 +321,14 @@ export function ExpiryReportView({
             <div className="text-2xl font-bold">
               {formatNumber(data.expiredCount)}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">{"Requires Quarantine"}</p>
+            <p className="text-xs text-muted-foreground mt-1">{"Requires quarantine / disposal"}</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase">
-              {"Expiring Soon"}
+              {"Expiring Within Period"}
             </CardTitle>
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -337,7 +337,7 @@ export function ExpiryReportView({
               {formatNumber(data.expiringSoonCount)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              {`Within Alert Window (${formatNumber(data.alertDays)})`}
+              {`Within ${formatNumber(data.alertDays)} days window`}
             </p>
           </CardContent>
         </Card>
@@ -345,7 +345,7 @@ export function ExpiryReportView({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase">
-              {"Value At Risk"}
+              {"Value at Risk"}
             </CardTitle>
             <AlertCircle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -353,7 +353,7 @@ export function ExpiryReportView({
             <div className="text-2xl font-bold">
               {formatETB(data.totalValueAtRisk)}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">{"Total At Acquisition Cost"}</p>
+            <p className="text-xs text-muted-foreground mt-1">{"Total at acquisition cost"}</p>
           </CardContent>
         </Card>
 
@@ -367,7 +367,7 @@ export function ExpiryReportView({
           <CardContent>
             <div className="text-2xl font-bold">{formatNumber(data.alertDays)} Days</div>
             <p className="text-xs text-muted-foreground mt-1">
-              {`Affected Batches (${data.totalBatches})`}
+              {`${data.totalBatches} total affected batches`}
             </p>
           </CardContent>
         </Card>
@@ -393,7 +393,7 @@ export function ExpiryReportView({
               className="flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold text-muted-foreground transition-all hover:text-foreground data-active:bg-white data-active:text-stone-900 data-active:shadow-xs dark:data-active:bg-zinc-700/90 dark:data-active:text-zinc-100 dark:data-active:shadow-none sm:text-sm"
             >
               <Clock className="size-4" />
-              <span>{"Expiring Soon"}</span>
+              <span>{"Expiring Within Period"}</span>
               <span className="rounded-full bg-stone-200/70 px-2 py-0.5 text-xs font-semibold text-stone-700 dark:bg-zinc-800 dark:text-zinc-300">
                 {expiringItems.length}
               </span>

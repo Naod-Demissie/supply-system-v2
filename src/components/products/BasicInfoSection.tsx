@@ -62,7 +62,7 @@ export function BasicInfoSection({ categories }: BasicInfoSectionProps) {
         const created = res.data.category;
         setLocalCategories((prev) => [...prev, { id: created.id, name: created.name }]);
         setValue("categoryId", created.id, { shouldDirty: true });
-        toast.success("Category Created Success");
+        toast.success("Category created successfully");
         setQuickAddOpen(false);
         setQuickAddName("");
       } else {
@@ -93,12 +93,17 @@ export function BasicInfoSection({ categories }: BasicInfoSectionProps) {
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="brandName">{"Brand Name"}</Label>
+          <Label htmlFor="nameAm">Product Name (Amharic)</Label>
+          <Input id="nameAm" placeholder="ለምሳሌ፡ የቲማቲም ኬትቻፕ" {...register("nameAm")} />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="brandName">{"Brand / Trade Name"}</Label>
           <Input id="brandName" placeholder="e.g. Heinz, Hayat" {...register("brandName")} />
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="size">{"Size"}</Label>
+          <Label htmlFor="size">{"Size / Pack Weight"}</Label>
           <Input id="size" placeholder="e.g. 500 ml, 5 L, 1 kg" {...register("size")} />
         </div>
 
@@ -123,7 +128,7 @@ export function BasicInfoSection({ categories }: BasicInfoSectionProps) {
                 options={categoryOptions}
                 value={field.value || ""}
                 onChange={field.onChange}
-                placeholder={"Select Category"}
+                placeholder={"Select category..."}
               />
             )}
           />

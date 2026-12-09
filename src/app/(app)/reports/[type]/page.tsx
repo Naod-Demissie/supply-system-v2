@@ -40,10 +40,7 @@ const VALID_TYPES = [
 type ReportType = (typeof VALID_TYPES)[number];
 
 interface ReportPageProps {
-  params: Promise<{
-    locale: "en" | "am";
-    type: string;
-  }>;
+  params: Promise<{type: string }>;
   searchParams: Promise<{
     warehouseId?: string;
     date?: string;
@@ -53,22 +50,20 @@ interface ReportPageProps {
   }>;
 }
 
-export default async function ReportTypePage({
-  params,
-  searchParams,
+export default async function ReportTypePage({ params, searchParams,
 }: ReportPageProps) {
   const user = await requireActiveUser();
 
   requirePermission(user, "report:view");
 
-  const { locale, type } = await params;
+  const { type } = await params;
   if (!VALID_TYPES.includes(type as ReportType)) {
     notFound();
   }
 
   // Sales reps may view only their own sales performance report
   if (user.role === Role.SALES && type !== "sales") {
-    redirect(`/${locale}/reports/sales`);
+    redirect("/reports/sales");
   }
 
   // Store Keeper restricted to stock reports
@@ -76,7 +71,7 @@ export default async function ReportTypePage({
     user.role === Role.STORE_KEEPER &&
     !["valuation", "expiry", "low-stock"].includes(type)
   ) {
-    redirect(`/${locale}/reports/valuation`);
+    redirect("/reports/valuation");
   }
 
   // Accountant restricted to financial reports
@@ -84,7 +79,7 @@ export default async function ReportTypePage({
     user.role === Role.ACCOUNTANT &&
     !["sales", "profit", "payables", "credit"].includes(type)
   ) {
-    redirect(`/${locale}/reports/sales`);
+    redirect("/reports/sales");
   }
 
   const query = await searchParams;
@@ -134,32 +129,32 @@ export default async function ReportTypePage({
 
   const titles: Record<ReportType, { title: string; desc: string }> = {
     sales: {
-      title: "Sales Title",
-      desc: "Sales Desc",
+      title: "Sales Report",
+      desc: "Breakdown of completed sales, channels, payment methods, and revenue.",
     },
     profit: {
-      title: "Profit Title",
-      desc: "Profit Desc",
+      title: "Gross & Net Profit",
+      desc: "Revenue minus Cost of Goods Sold and operational warehouse expenses.",
     },
     valuation: {
-      title: "Valuation Title",
-      desc: "Valuation Desc",
+      title: "Inventory Valuation",
+      desc: "Total monetary value of current physical stock based on batch purchase costs.",
     },
     expiry: {
-      title: "Expiry Title",
-      desc: "Expiry Desc",
+      title: "Expiry Risk Report",
+      desc: "Batches expired or approaching expiry within the next 30 to 365 days.",
     },
     "low-stock": {
-      title: "Low Stock Title",
-      desc: "Low Stock Desc",
+      title: "Low Stock & Reorder Alerts",
+      desc: "Items with current on-hand stock at or below their designated warehouse reorder thresholds.",
     },
     payables: {
-      title: "Payables Title",
-      desc: "Payables Desc",
+      title: "Supplier Payables",
+      desc: "Outstanding unpaid and partially paid supplier invoices with aging status.",
     },
     credit: {
-      title: "Credit Title",
-      desc: "Credit Desc",
+      title: "Customer Credit Receivables",
+      desc: "Outstanding debt owed by credit customers and corporate billing accounts.",
     },
   };
 
@@ -197,7 +192,7 @@ export default async function ReportTypePage({
     <div className="space-y-6">
       <PageHeader title={currentMeta.title} description={currentMeta.desc} />
 
-      <ReportsNavTabs userRole={user.role} locale={locale} />
+      <ReportsNavTabs userRole={user.role} locale="en" />
 
       {type === "sales" && (
         <SalesReportView

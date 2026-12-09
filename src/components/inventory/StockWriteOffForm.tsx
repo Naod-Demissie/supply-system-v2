@@ -163,7 +163,7 @@ export function StockWriteOffForm({
     if (currentBatch && data.quantity > currentBatch.quantityOnHand) {
       setError("quantity", {
         type: "manual",
-        message: `Insufficient Stock (${data.quantity} ${currentBatch.quantityOnHand})`,
+        message: `Cannot write off ${data.quantity} units. Only ${currentBatch.quantityOnHand} available in this batch.`,
       });
       return;
     }
@@ -177,7 +177,7 @@ export function StockWriteOffForm({
       try {
         const res = await writeOffStockAction(pendingData);
         if (res?.data?.success) {
-          toast.success("Success");
+          toast.success("Stock written off successfully");
           setConfirmModalOpen(false);
           router.push(`/inventory/${pendingData.productId}`);
           router.refresh();
@@ -186,7 +186,7 @@ export function StockWriteOffForm({
         }
       } catch (err) {
         toast.error(
-          err instanceof Error ? err.message : "Failed"
+          err instanceof Error ? err.message : "Failed to write off stock"
         );
       }
     });
@@ -196,7 +196,7 @@ export function StockWriteOffForm({
   const backHref = isProductLocked && initialProductId
     ? `/inventory/${initialProductId}`
     : "/inventory";
-  const backLabel = isProductLocked ? "Back To Product" : "Back To Inventory";
+  const backLabel = isProductLocked ? "Back to Product" : "Back to Inventory";
 
   if (activeProducts.length === 0) {
     return (
@@ -212,10 +212,10 @@ export function StockWriteOffForm({
         </div>
         <div className="bg-card space-y-4 rounded-lg border p-8 text-center">
           <h2 className="text-lg font-bold">
-            {"No Batches Title"}
+            {"No Batches Available for Write-Off"}
           </h2>
           <p className="text-muted-foreground text-sm">
-            {"No Batches Desc"}
+            {"There are no products with active batches in this warehouse to write off."}
           </p>
         </div>
       </div>
@@ -249,7 +249,7 @@ export function StockWriteOffForm({
             className="gap-2"
           >
             <Save className="h-4 w-4" />
-            {isPending ? "Processing" : "Confirm Write Off"}
+            {isPending ? "Processing..." : "Confirm Write-Off"}
           </Button>
         </div>
       </div>
@@ -258,12 +258,12 @@ export function StockWriteOffForm({
       <div className="mb-6 space-y-1">
         <h1 className="text-base sm:text-lg font-semibold text-stone-900 dark:text-zinc-100 flex items-center gap-2">
           <ShieldAlert className="h-5 w-5 text-destructive" />
-          {"Title"}
+          {"Stock Write-Off"}
         </h1>
         {warehouse && (
           <p className="text-xs text-muted-foreground flex items-center gap-1.5">
             <Building className="h-3.5 w-3.5" />
-            {"Branch Label"}{" "}
+            {"Warehouse"}{" "}
             <span className="font-semibold text-stone-700 dark:text-zinc-300">
               {warehouse.name} ({warehouse.code})
             </span>
@@ -276,9 +276,9 @@ export function StockWriteOffForm({
           <div className="flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-amber-900 dark:text-amber-200">
             <AlertTriangle className="h-5 w-5 shrink-0" />
             <div>
-              <p className="font-semibold text-sm">{"No Stock Alert Title"}</p>
+              <p className="font-semibold text-sm">{"No Available Stock"}</p>
               <p className="text-xs">
-                {`No Stock Alert Desc (${currentProduct?.genericName || ""})`}
+                {`This product (${currentProduct?.genericName || ""}) currently has 0 units on hand in this warehouse. Write-off cannot be initiated for depleted products.`}
               </p>
             </div>
           </div>
@@ -289,7 +289,7 @@ export function StockWriteOffForm({
           {warehouses && warehouses.length > 1 ? (
             <div className="space-y-2 md:col-span-2">
               <Label htmlFor="branchSelect">
-                {"Branch Label"} <span className="text-destructive">*</span>
+                {"Warehouse"} <span className="text-destructive">*</span>
               </Label>
               <Select
                 value={warehouseId}
@@ -303,7 +303,7 @@ export function StockWriteOffForm({
                 }}
               >
                 <SelectTrigger id="branchSelect" className="h-10 w-full font-medium">
-                  <SelectValue placeholder={"Select Branch Placeholder"}>
+                  <SelectValue placeholder={"-- Select Warehouse --"}>
                     {warehouse ? `${warehouse.name} (${warehouse.code})` : undefined}
                   </SelectValue>
                 </SelectTrigger>
@@ -321,7 +321,7 @@ export function StockWriteOffForm({
           {/* Product */}
           <div className="space-y-2 md:col-span-2">
             <Label htmlFor="productId">
-              {"Product Label"} <span className="text-destructive">*</span>
+              {"Product"} <span className="text-destructive">*</span>
             </Label>
             <input type="hidden" {...register("productId")} value={selectedProductId} />
             <Select
@@ -336,9 +336,9 @@ export function StockWriteOffForm({
                 className="h-10 w-full font-medium"
                 hideChevron={isProductLocked}
               >
-                <SelectValue placeholder={"Select Product Placeholder"}>
+                <SelectValue placeholder={"-- Select Product --"}>
                   {currentProduct
-                    ? `${currentProduct.genericName}${currentProduct.strength ? ` (${currentProduct.strength})` : ""}${currentProduct.stockBatches.length === 0 ? ` ${"No Stock Suffix"}` : ""}`
+                    ? `${currentProduct.genericName}${currentProduct.strength ? ` (${currentProduct.strength})` : ""}${currentProduct.stockBatches.length === 0 ? ` ${"(No stock)"}` : ""}`
                     : undefined}
                 </SelectValue>
               </SelectTrigger>
@@ -346,7 +346,7 @@ export function StockWriteOffForm({
                 {productOptions.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
                     {p.genericName} {p.strength ? `(${p.strength})` : ""}
-                    {p.stockBatches.length === 0 ? ` ${"No Stock Suffix"}` : ""}
+                    {p.stockBatches.length === 0 ? ` ${"(No stock)"}` : ""}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -361,7 +361,7 @@ export function StockWriteOffForm({
           {/* Batch */}
           <div className="space-y-2">
             <Label htmlFor="batchId">
-              {"Batch Label"} <span className="text-destructive">*</span>
+              {"Batch to Write Off"} <span className="text-destructive">*</span>
             </Label>
             <input type="hidden" {...register("batchId")} value={selectedBatchId} />
             <Select
@@ -375,26 +375,26 @@ export function StockWriteOffForm({
                 <SelectValue
                   placeholder={
                     hasNoBatches
-                      ? "No Batches With Stock"
-                      : "Select Batch Placeholder"
+                      ? "No batches with stock available"
+                      : "-- Select Batch --"
                   }
                 >
                   {currentBatch
-                    ? `Batch Option Desc (${currentBatch.batchNumber} ${formatDateOnly(currentBatch.expiryDate, { calendar: calendarPreference })} ${currentBatch.quantityOnHand})`
+                    ? `${currentBatch.batchNumber} (Expires: ${formatDateOnly(currentBatch.expiryDate, { calendar: calendarPreference })}, Qty: ${currentBatch.quantityOnHand})`
                     : undefined}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent className="max-h-60 font-mono text-sm">
                 {currentProduct?.stockBatches.map((b) => (
                   <SelectItem key={b.id} value={b.id}>
-                    {`Batch Option Desc (${b.batchNumber} ${formatDateOnly(b.expiryDate, { calendar: calendarPreference })} ${b.quantityOnHand})`}
+                    {`${b.batchNumber} (Expires: ${formatDateOnly(b.expiryDate, { calendar: calendarPreference })}, Qty: ${b.quantityOnHand})`}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             {currentBatch && (
               <p className="text-muted-foreground text-xs">
-                {"Batch Balance"}{" "}
+                {"Batch balance:"}{" "}
                 <span className="text-foreground font-bold">
                   {currentBatch.quantityOnHand}
                 </span>{" "}
@@ -406,7 +406,7 @@ export function StockWriteOffForm({
           {/* Write-off Type */}
           <div className="space-y-2">
             <Label htmlFor="type">
-              {"Type Label"} <span className="text-destructive">*</span>
+              {"Write-Off Category"} <span className="text-destructive">*</span>
             </Label>
             <input type="hidden" {...register("type")} value={selectedType} />
             <Select
@@ -421,16 +421,16 @@ export function StockWriteOffForm({
               <SelectTrigger id="type" className="h-10 w-full text-sm">
                 <SelectValue>
                   {selectedType === "WRITE_OFF_DAMAGED"
-                    ? "WRITE OFF DAMAGED"
-                    : "WRITE OFF EXPIRED"}
+                    ? "Damaged / Broken / Contaminated Stock"
+                    : "Expired Batch Disposal"}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="WRITE_OFF_EXPIRED">
-                  {"WRITE OFF EXPIRED"}
+                  {"Expired Batch Disposal"}
                 </SelectItem>
                 <SelectItem value="WRITE_OFF_DAMAGED">
-                  {"WRITE OFF DAMAGED"}
+                  {"Damaged / Broken / Contaminated Stock"}
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -439,7 +439,7 @@ export function StockWriteOffForm({
           {/* Quantity */}
           <div className="space-y-2">
             <Label htmlFor="quantity">
-              {`Quantity Label (${currentProduct?.baseUnitName || "base units"})`}{" "}
+              {`Quantity to Remove (${currentProduct?.baseUnitName || "base units"})`}{" "}
               <span className="text-destructive">*</span>
             </Label>
             <Input
@@ -458,10 +458,10 @@ export function StockWriteOffForm({
 
           {/* Notes */}
           <div className="space-y-2 md:col-span-2">
-            <Label htmlFor="notes">{"Notes Label"}</Label>
+            <Label htmlFor="notes">{"Disposal Reason / Reference"}</Label>
             <Input
               id="notes"
-              placeholder={"Notes Placeholder"}
+              placeholder={"e.g. Damaged packaging, spoiled stock, broken bottles in transit..."}
               {...register("notes")}
             />
           </div>
@@ -474,17 +474,17 @@ export function StockWriteOffForm({
           <DialogHeader>
             <div className="text-destructive flex items-center gap-2">
               <AlertTriangle className="h-5 w-5" />
-              <DialogTitle>{"Title"}</DialogTitle>
+              <DialogTitle>{"Confirm Permanent Stock Write-Off"}</DialogTitle>
             </div>
             <DialogDescription>
-              {"Description"}
+              {"This is a destructive action. The specified quantity will be permanently removed from inventory and recorded as a disposal in the stock ledger."}
             </DialogDescription>
           </DialogHeader>
 
           {currentProduct && currentBatch && pendingData && (
             <div className="bg-muted/30 space-y-2 rounded-lg border p-3.5 text-xs">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">{"Medicine"}</span>
+                <span className="text-muted-foreground">{"Product:"}</span>
                 <span className="text-foreground font-semibold">
                   {currentProduct.genericName}{" "}
                   {currentProduct.strength
@@ -493,13 +493,13 @@ export function StockWriteOffForm({
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">{"Batch Number"}</span>
+                <span className="text-muted-foreground">{"Batch Number:"}</span>
                 <span className="font-mono font-semibold">
                   {currentBatch.batchNumber}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">{"Expiry Date"}</span>
+                <span className="text-muted-foreground">{"Expiry Date:"}</span>
                 <span>
                   {formatDateOnly(currentBatch.expiryDate, {
                     calendar: calendarPreference,
@@ -508,21 +508,21 @@ export function StockWriteOffForm({
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">
-                  {"Current Stock"}
+                  {"Current Stock in Batch:"}
                 </span>
                 <span className="font-mono font-semibold">
                   {currentBatch.quantityOnHand} {currentProduct.baseUnitName}
                 </span>
               </div>
               <div className="text-destructive flex justify-between border-t pt-1 font-semibold">
-                <span>{"Quantity To Write Off"}</span>
+                <span>{"Quantity to Write Off:"}</span>
                 <span className="font-mono">
                   -{pendingData.quantity} {currentProduct.baseUnitName}
                 </span>
               </div>
               <div className="flex justify-between font-medium">
                 <span className="text-muted-foreground">
-                  {"Remaining Stock"}
+                  {"Remaining Batch Stock:"}
                 </span>
                 <span className="font-mono">
                   {currentBatch.quantityOnHand - pendingData.quantity}{" "}
@@ -530,11 +530,11 @@ export function StockWriteOffForm({
                 </span>
               </div>
               <div className="text-muted-foreground flex justify-between border-t pt-1">
-                <span>{"Category"}</span>
+                <span>{"Category:"}</span>
                 <span>
                   {pendingData.type === "WRITE_OFF_EXPIRED"
-                    ? "WRITE OFF EXPIRED"
-                    : "WRITE OFF DAMAGED"}
+                    ? "Expired Batch Disposal"
+                    : "Damaged / Broken / Contaminated Stock"}
                 </span>
               </div>
             </div>
@@ -548,7 +548,7 @@ export function StockWriteOffForm({
               onClick={handleExecuteWriteOff}
               disabled={isPending}
             >
-              {isPending ? "Writing Off" : "Confirm Button"}
+              {isPending ? "Writing off..." : "Yes, Write Off Stock"}
             </Button>
             <Button
               type="button"

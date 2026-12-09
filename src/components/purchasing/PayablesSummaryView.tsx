@@ -54,7 +54,8 @@ export interface PayablesData {
 }
 
 export function PayablesSummaryView({ payables }: { payables: PayablesData }) {
-const tInvoices = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+const tInvoicesMessages: Record<string, string> = {"title":"Supplier Invoices","newInvoice":"New Invoice","invoiceNo":"Invoice Number","invoiceDate":"Invoice Date","dueDate":"Due Date","amount":"Invoice Amount","paidAmount":"Paid Amount","balanceDue":"Balance Due","recordPayment":"Record Payment","pay":"Record Payment","overdue":"Overdue","supplierAccounts":"Supplier Payment Accounts","noAccountsListed":"No bank or digital wallet accounts registered for this supplier.","bank":"Bank / Wallet","accountNumber":"Account / Phone #","accountHolder":"Account Holder","status.UNPAID":"Unpaid","status.PARTIALLY_PAID":"Partially Paid","status.PAID":"Paid","methods.BANK_TRANSFER":"Bank Transfer","methods.TELEBIRR":"Telebirr","methods.CASH":"Cash"};
+const tInvoices = (key: string) => tInvoicesMessages[key] ?? key;
   const router = useRouter();
   const calendarPreference = useCalendarPreference();
 
@@ -148,7 +149,7 @@ const tInvoices = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").re
         <div className="border-border bg-card space-y-1 rounded-lg border p-4 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground text-xs font-medium">
-              {"Total Overdue"}
+              {"Overdue Payables"}
             </span>
             <AlertCircle className="text-muted-foreground h-4 w-4" />
           </div>
@@ -164,7 +165,7 @@ const tInvoices = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").re
         <div className="border-border bg-card space-y-1 rounded-lg border p-4 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground text-xs font-medium">
-              {"Unpaid Count"}
+              {"Unpaid Invoices"}
             </span>
             <Receipt className="text-muted-foreground h-4 w-4" />
           </div>
@@ -205,16 +206,16 @@ const tInvoices = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").re
             setBalancesSearch(value);
             setBalancesPage(1);
           }}
-          searchPlaceholder={"Balances Search Placeholder"}
+          searchPlaceholder={"Search suppliers..."}
           isFiltered={Boolean(balancesSearch || balancesFilter !== "ALL")}
-          resetLabel={"Clear Filters"}
+          resetLabel={"Clear filters"}
           onReset={resetBalancesFilters}
         >
           <TableSelectFilter
             label={"Status"}
             value={balancesFilter}
             options={[
-              { value: "ALL", label: "All Payables" },
+              { value: "ALL", label: "All invoices" },
               { value: "OVERDUE", label: "Overdue" },
             ]}
             onValueChange={(value) => {
@@ -236,7 +237,7 @@ const tInvoices = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").re
                 <thead className="bg-muted/50 border-border text-muted-foreground border-b text-left font-medium">
                   <tr>
                     <th className="p-3 pl-4">{"Supplier"}</th>
-                    <th className="p-3">{"Unpaid Count"}</th>
+                    <th className="p-3">{"Unpaid Invoices"}</th>
                     <th className="p-3">{"Due Date"}</th>
                     <th className="p-3 text-right">{"Overdue"}</th>
                     <th className="p-3 pr-4 text-right">
@@ -261,7 +262,7 @@ const tInvoices = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").re
                         )}
                       </td>
                       <td className="text-muted-foreground p-3 font-medium">
-                        {`Invoices Count (${s.unpaidInvoicesCount})`}
+                        {((s.unpaidInvoicesCount) === 1 ? `${s.unpaidInvoicesCount} invoice` : `${s.unpaidInvoicesCount} invoices`)}
                       </td>
                       <td className="text-muted-foreground p-3 text-xs">
                         {s.earliestDueDate ? (
@@ -314,7 +315,7 @@ const tInvoices = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").re
                       )}
                     </div>
                     <Badge variant="outline" className="text-xs">
-                      {`Invoices Count (${s.unpaidInvoicesCount})`}
+                      {((s.unpaidInvoicesCount) === 1 ? `${s.unpaidInvoicesCount} invoice` : `${s.unpaidInvoicesCount} invoices`)}
                     </Badge>
                   </div>
 
@@ -379,20 +380,20 @@ const tInvoices = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").re
             setInvoicesSearch(value);
             setInvoicesPage(1);
           }}
-          searchPlaceholder={"Invoices Search Placeholder"}
+          searchPlaceholder={"Search invoices or suppliers..."}
           isFiltered={Boolean(invoicesSearch || invoicesFilter !== "ALL")}
-          resetLabel={"Clear Filters"}
+          resetLabel={"Clear filters"}
           onReset={resetInvoicesFilters}
         >
           <TableSelectFilter
             label={"Status"}
             value={invoicesFilter}
             options={[
-              { value: "ALL", label: "All Payables" },
-              { value: "UNPAID", label: "UNPAID" },
+              { value: "ALL", label: "All invoices" },
+              { value: "UNPAID", label: "Unpaid" },
               {
                 value: "PARTIALLY_PAID",
-                label: "PARTIALLY PAID",
+                label: "Partially Paid",
               },
               { value: "OVERDUE", label: "Overdue" },
             ]}
@@ -414,7 +415,7 @@ const tInvoices = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").re
               <table className="w-full min-w-[650px] text-sm">
                 <thead className="bg-muted/50 border-border text-muted-foreground border-b text-left font-medium">
                   <tr>
-                    <th className="p-3 pl-4">{"Invoice No"}</th>
+                    <th className="p-3 pl-4">{"Invoice Number"}</th>
                     <th className="p-3">{"Supplier"}</th>
                     <th className="p-3">{"Due Date"}</th>
                     <th className="p-3">{"Status"}</th>
@@ -483,7 +484,7 @@ const tInvoices = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").re
                               }}
                             >
                               <CreditCard />
-                              {"Pay"}
+                              {"Record Payment"}
                             </DropdownMenuItem>
                           </Can>
                           <DropdownMenuItem
@@ -539,7 +540,7 @@ const tInvoices = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").re
                             }}
                           >
                             <CreditCard />
-                            {"Pay"}
+                            {"Record Payment"}
                           </DropdownMenuItem>
                         </Can>
                         <DropdownMenuItem onClick={() => router.push(`/purchasing/invoices/${inv.id}`)}>

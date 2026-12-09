@@ -110,7 +110,7 @@ export function DateRangePicker({
             });
           }
         }}
-        placeholder={placeholder || "Select Date"}
+        placeholder={placeholder || "Select date"}
         disabled={disabled}
         required={required}
         minDate={minDate ? new Date(`${minDate}T00:00:00.000Z`) : undefined}
@@ -170,7 +170,7 @@ export function DateRangePicker({
   };
 
   // Display label on the trigger button
-  let displayText = placeholder || "Select Date";
+  let displayText = placeholder || "Select date";
   if (validFrom) {
     const fromFormatted = formatDateOnly(validFrom, {
       calendar: "GREGORIAN",

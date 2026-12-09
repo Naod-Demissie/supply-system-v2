@@ -64,7 +64,7 @@ export function OpeningStockForm({
   const backHref = isProductLocked && initialProductId
     ? `/inventory/${initialProductId}`
     : "/inventory";
-  const backLabel = isProductLocked ? "Back To Product" : "Back To Inventory";
+  const backLabel = isProductLocked ? "Back to Product" : "Back to Inventory";
 
   const matchedProduct = initialProductId
     ? products.find((p) => p.id === initialProductId)
@@ -137,17 +137,17 @@ export function OpeningStockForm({
       try {
         const res = await receiveOpeningStockAction(data);
         if (res?.data?.success) {
-          toast.success("Success");
+          toast.success("Opening stock received successfully");
           router.push(`/inventory/${data.productId}`);
           router.refresh();
         } else if (res?.serverError) {
           toast.error(res.serverError);
         } else if (res?.validationErrors) {
-          toast.error("Check Inputs");
+          toast.error("Please check form inputs");
         }
       } catch (err) {
         toast.error(
-          err instanceof Error ? err.message : "Failed"
+          err instanceof Error ? err.message : "Failed to receive opening stock"
         );
       }
     });
@@ -171,7 +171,7 @@ export function OpeningStockForm({
             className="gap-2"
           >
             <Save className="h-4 w-4" />
-            {isPending ? "Saving" : "Receive Stock"}
+            {isPending ? "Saving..." : "Receive Stock"}
           </Button>
           <Button
             type="button"
@@ -188,7 +188,7 @@ export function OpeningStockForm({
       <div className="mb-6">
         <h1 className="text-base sm:text-lg font-semibold text-stone-900 dark:text-zinc-100 flex items-center gap-2">
           <PlusCircle className="text-primary h-5 w-5" />
-          {"Title"}
+          {"Receive Opening Stock"}
         </h1>
       </div>
 
@@ -198,7 +198,7 @@ export function OpeningStockForm({
           {warehouses && warehouses.length > 1 ? (
             <div className="space-y-2 md:col-span-2">
               <Label htmlFor="branchSelect">
-                {"Branch Label"} <span className="text-destructive">*</span>
+                {"Warehouse"} <span className="text-destructive">*</span>
               </Label>
               <input type="hidden" {...register("warehouseId")} value={selectedWarehouseId} />
               <Select
@@ -211,7 +211,7 @@ export function OpeningStockForm({
                 }}
               >
                 <SelectTrigger id="branchSelect" className="h-10 w-full font-medium">
-                  <SelectValue placeholder={"Select Branch Placeholder"}>
+                  <SelectValue placeholder={"-- Select Warehouse --"}>
                     {currentWarehouse ? `${currentWarehouse.name} (${currentWarehouse.code})` : undefined}
                   </SelectValue>
                 </SelectTrigger>
@@ -226,7 +226,7 @@ export function OpeningStockForm({
             </div>
           ) : warehouses && warehouses.length === 1 ? (
             <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="branchName">{"Branch Label"}</Label>
+              <Label htmlFor="branchName">{"Warehouse"}</Label>
               <Input
                 id="branchName"
                 readOnly
@@ -241,7 +241,7 @@ export function OpeningStockForm({
           {/* Product Selector */}
           <div className="space-y-2 md:col-span-2">
             <Label htmlFor="productId">
-              {"Product Label"} <span className="text-destructive">*</span>
+              {"Product"} <span className="text-destructive">*</span>
             </Label>
             <input type="hidden" {...register("productId")} value={selectedProductId} />
             <Select
@@ -256,7 +256,7 @@ export function OpeningStockForm({
                 className="h-10 w-full"
                 hideChevron={isProductLocked}
               >
-                <SelectValue placeholder={"Select Product Placeholder"}>
+                <SelectValue placeholder={"-- Select Product --"}>
                   {currentProduct
                     ? `${currentProduct.name || currentProduct.genericName}${currentProduct.strength ? ` (${currentProduct.strength})` : ""}${currentProduct.brandName ? ` — ${currentProduct.brandName}` : ""}`
                     : undefined}
@@ -281,7 +281,7 @@ export function OpeningStockForm({
           {/* Unit Selector */}
           <div className="space-y-2">
             <Label htmlFor="unitId">
-              {"Unit Label"} <span className="text-destructive">*</span>
+              {"Packaging Unit"} <span className="text-destructive">*</span>
             </Label>
             <input type="hidden" {...register("unitId")} value={selectedUnitId} />
             <Select
@@ -292,16 +292,16 @@ export function OpeningStockForm({
               disabled={!currentProduct || currentProduct.units.length === 0}
             >
               <SelectTrigger id="unitId" className="h-10 w-full">
-                <SelectValue placeholder={"Select Unit Placeholder"}>
+                <SelectValue placeholder={"-- Select Unit --"}>
                   {currentUnit
-                    ? `Unit Option (${currentUnit.name} ${currentUnit.factor} ${currentProduct?.baseUnitName || ""})`
+                    ? `${currentUnit.name} (Factor: ${currentUnit.factor} ${currentProduct?.baseUnitName || ""})`
                     : undefined}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent className="max-h-60">
                 {currentProduct?.units.map((u) => (
                   <SelectItem key={u.id} value={u.id}>
-                    {`Unit Option (${u.name} ${u.factor} ${currentProduct.baseUnitName})`}
+                    {`${u.name} (Factor: ${u.factor} ${currentProduct.baseUnitName})`}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -311,14 +311,14 @@ export function OpeningStockForm({
           {/* Quantity */}
           <div className="space-y-2">
             <Label htmlFor="quantity">
-              {"Quantity Label"} <span className="text-destructive">*</span>
+              {"Quantity Received"} <span className="text-destructive">*</span>
             </Label>
             <Input
               id="quantity"
               type="number"
               min={1}
               {...register("quantity")}
-              placeholder={"Quantity Placeholder"}
+              placeholder={"e.g. 50"}
             />
             {errors.quantity && (
               <p className="text-destructive text-xs">
@@ -326,19 +326,19 @@ export function OpeningStockForm({
               </p>
             )}
             <p className="text-muted-foreground text-xs">
-              {`Equals Base Units (${totalBaseUnits} ${currentProduct?.baseUnitName || ""})`}
+              {`Equals ${totalBaseUnits} ${currentProduct?.baseUnitName || ""} base units.`}
             </p>
           </div>
 
           {/* Batch Number */}
           <div className="space-y-2">
             <Label htmlFor="batchNumber">
-              {"Batch Number Label"} <span className="text-destructive">*</span>
+              {"Batch / Lot Number"} <span className="text-destructive">*</span>
             </Label>
             <div className="flex items-center gap-2">
               <Input
                 id="batchNumber"
-                placeholder={"Batch Number Placeholder"}
+                placeholder={"e.g. BATCH-2026-X1"}
                 {...register("batchNumber")}
                 className="min-w-0 flex-1 font-mono"
               />
@@ -359,7 +359,7 @@ export function OpeningStockForm({
           {/* Expiry Date */}
           <div className="space-y-2">
             <Label htmlFor="expiryDate">
-              {"Expiry Date Label"} <span className="text-destructive">*</span>
+              {"Expiry Date"} <span className="text-destructive">*</span>
             </Label>
             <Controller
               control={control}
@@ -385,7 +385,7 @@ export function OpeningStockForm({
           {/* Unit Cost */}
           <div className="space-y-2">
             <Label htmlFor="unitCost">
-              {`Unit Cost Label (${currentUnit?.name || "unit"})`}{" "}
+              {`Unit Purchase Cost (ETB per ${currentUnit?.name || "unit"})`}{" "}
               <span className="text-destructive">*</span>
             </Label>
             <Input
@@ -400,7 +400,7 @@ export function OpeningStockForm({
               </p>
             )}
             <p className="text-muted-foreground text-xs">
-              {`Total Cost (${formatETB(totalCost)})`}
+              {`Total Cost: ${formatETB(totalCost)}`}
             </p>
           </div>
         </div>

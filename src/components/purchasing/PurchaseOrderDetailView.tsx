@@ -106,7 +106,8 @@ export function PurchaseOrderDetailView({
   userRole,
 }: PurchaseOrderDetailViewProps) {
   const role = (userRole as Role) || undefined;
-const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+const tMessages: Record<string, string> = {"warehouse":"Destination Warehouse","title":"Purchase Orders","supplier":"Supplier","newOrder":"New Purchase Order","editOrder":"Edit Purchase Order","orderNumber":"PO Number","orderDate":"Order Date","expectedDate":"Expected Delivery","notes":"Notes & Terms","items":"Ordered Items","addItem":"Add Item","product":"Product","unit":"Purchase Unit","quantity":"Quantity","received":"Received","unitCost":"Unit Cost (ETB)","lineTotal":"Line Total","totalAmount":"Total Amount","send":"Send Order","cancel":"Cancel Order","downloadPdf":"Download PDF","print":"Print PO","receiveGoods":"Receive Goods","supplierInfo":"Supplier Information","datesAndTerms":"Dates & Terms","notesAndDelivery":"Notes & Delivery Instructions","status.DRAFT":"Draft","status.SENT":"Sent","status.PARTIALLY_RECEIVED":"Partially Received","status.RECEIVED":"Received","status.CANCELLED":"Cancelled","statusHeader":"Status","statusLabel":"Status"};
+const t = (key: string) => tMessages[key] ?? key;
   const router = useRouter();
   const pdfHref = `/api/purchasing/orders/${order.id}/pdf`;
   const [loading, setLoading] = useState(false);
@@ -202,8 +203,8 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
           <>
             <PdfActions
               pdfHref={pdfHref}
-              downloadLabel={"Download Pdf"}
-              printLabel={"Print"}
+              downloadLabel={"Download PDF"}
+              printLabel={"Print PO"}
             />
 
             {/* DRAFT Actions */}
@@ -230,7 +231,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                     className="w-full gap-1.5 sm:w-auto"
                   >
                     <Send className="h-4 w-4" />
-                    <span>{"Send"}</span>
+                    <span>{"Send Order"}</span>
                   </Button>
                   <Button
                     variant="ghost"
@@ -240,7 +241,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                     className="text-destructive hover:bg-destructive/10 col-span-2 w-full gap-1.5 sm:col-auto sm:w-auto"
                   >
                     <XCircle className="h-4 w-4" />
-                    <span>{"Cancel"}</span>
+                    <span>{"Cancel Order"}</span>
                   </Button>
                 </Can>
               </div>
@@ -280,7 +281,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                       className="text-destructive hover:bg-destructive/10 w-full gap-1.5 sm:w-auto"
                     >
                       <XCircle className="h-4 w-4" />
-                      <span>{"Cancel"}</span>
+                      <span>{"Cancel Order"}</span>
                     </Button>
                   </Can>
                 </div>
@@ -335,7 +336,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
           <div className="space-y-1.5">
             <div className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold uppercase">
               <Building2 className="h-3.5 w-3.5" />
-              <span>{"Supplier Info"}</span>
+              <span>{"Supplier Information"}</span>
             </div>
             <Link
               href={`/purchasing/suppliers/${order.supplier.id}`}
@@ -363,7 +364,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
           <div className="space-y-1.5">
             <div className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold uppercase">
               <Calendar className="h-3.5 w-3.5" />
-              <span>{"Dates And Terms"}</span>
+              <span>{"Dates & Terms"}</span>
             </div>
             <div className="text-xs">
               <span className="text-muted-foreground">Order Date:</span>{" "}
@@ -393,7 +394,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
 
           <div className="space-y-1.5">
             <div className="text-muted-foreground text-xs font-semibold uppercase">
-              {"Notes And Delivery"}
+              {"Notes & Delivery Instructions"}
             </div>
             <div className="text-muted-foreground text-xs italic">
               {order.notes || "None provided"}
@@ -405,7 +406,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
       {/* Ordered Items Table */}
       <div className="space-y-2">
         <h2 className="text-foreground text-base font-semibold">
-          {"Items"} ({order.items.length})
+          {"Ordered Items"} ({order.items.length})
         </h2>
 
         {/* Desktop Table */}
@@ -415,10 +416,10 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
               <tr>
                 <th className="p-3 pl-4">#</th>
                 <th className="p-3">{"Product"}</th>
-                <th className="p-3">{"Unit"}</th>
+                <th className="p-3">{"Purchase Unit"}</th>
                 <th className="p-3 text-right">{"Quantity"}</th>
                 <th className="p-3 text-right">{"Received"}</th>
-                <th className="p-3 text-right">{"Unit Cost"}</th>
+                <th className="p-3 text-right">{"Unit Cost (ETB)"}</th>
                 <th className="p-3 pr-4 text-right">{"Line Total"}</th>
               </tr>
             </thead>
@@ -566,9 +567,9 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
       <ConfirmDialog
         open={showCancelDialog}
         onOpenChange={setShowCancelDialog}
-        title={"Cancel"}
+        title={"Cancel Order"}
         description={"Are you sure you want to proceed?"}
-        confirmText={"Cancel"}
+        confirmText={"Cancel Order"}
         cancelText={"Cancel"}
         variant="destructive"
         isLoading={loading}

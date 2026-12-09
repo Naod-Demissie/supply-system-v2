@@ -31,13 +31,13 @@ export function InventorySummaryCards({
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <div className="bg-card rounded-lg border p-4 shadow-xs">
         <span className="text-muted-foreground text-xs">
-          {"Valuation Title"}
+          {"Warehouse Inventory Valuation"}
         </span>
         <div className="text-primary mt-1 text-2xl font-bold">
           {formatETB(branchTotalValuation)}
         </div>
         <span className="text-muted-foreground text-[11px]">
-          {"Valuation Hint"}
+          {"Based on batch unit costs"}
         </span>
       </div>
 
@@ -46,18 +46,18 @@ export function InventorySummaryCards({
         className="bg-card rounded-lg border p-4 shadow-xs hover:border-primary/50 transition-colors block group"
       >
         <span className="text-muted-foreground text-xs group-hover:text-foreground transition-colors">
-          {"Tracked Title"}
+          {"Tracked Products"}
         </span>
         <div className="mt-1 text-2xl font-bold">
           {formatNumber(totalTracked)}{" "}
           <span className="text-muted-foreground text-sm font-normal">
-            {`Products (${totalTracked})`}
+            {((totalTracked) === 1 ? "product" : "products")}
           </span>
         </div>
         <span className="text-muted-foreground text-[11px]">
           {filteredCount !== undefined && filteredCount !== totalTracked
-            ? `Matching Filters (${filteredCount})`
-            : "Active Catalog"}
+            ? `${filteredCount} matching current filters`
+            : "Active in warehouse catalog"}
         </span>
       </Link>
 
@@ -66,18 +66,18 @@ export function InventorySummaryCards({
         className="bg-card rounded-lg border p-4 shadow-xs hover:border-amber-500/50 transition-colors block group"
       >
         <span className="text-muted-foreground text-xs group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors">
-          {"Low Stock Title"}
+          {"Low-stock products"}
         </span>
         <div className="mt-1 text-2xl font-bold text-amber-600">
           {formatNumber(lowStockCount)}{" "}
           <span className="text-muted-foreground text-sm font-normal">
-            {`Products (${lowStockCount})`}
+            {((lowStockCount) === 1 ? "product" : "products")}
           </span>
         </div>
         <span className="text-muted-foreground text-[11px]">
           {outOfStockCount > 0
-            ? `Out Of Stock (${outOfStockCount})`
-            : "Low Stock Hint"}
+            ? `${outOfStockCount} out of stock`
+            : "At or below reorder level"}
         </span>
       </Link>
 
@@ -86,16 +86,16 @@ export function InventorySummaryCards({
         className="bg-card rounded-lg border p-4 shadow-xs hover:border-red-500/50 transition-colors block group"
       >
         <span className="text-muted-foreground text-xs group-hover:text-red-700 dark:group-hover:text-red-300 transition-colors">
-          {"Expiring Title"}
+          {"Expired / Expiring"}
         </span>
         <div className="mt-1 text-2xl font-bold text-red-600">
           {formatNumber(expiringCount)}{" "}
           <span className="text-muted-foreground text-sm font-normal">
-            {`Products (${expiringCount})`}
+            {((expiringCount) === 1 ? "product" : "products")}
           </span>
         </div>
         <span className="text-muted-foreground text-[11px]">
-          {"Clinical Review"}
+          {"Needs expiry review"}
         </span>
       </Link>
     </div>

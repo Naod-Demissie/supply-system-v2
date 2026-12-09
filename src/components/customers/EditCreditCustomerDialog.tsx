@@ -46,7 +46,7 @@ export function EditCreditCustomerDialog({
 
   const handleUpdate = () => {
     if (!name.trim()) {
-      toast.error("Name Required");
+      toast.error("Customer name is required");
       return;
     }
 
@@ -58,11 +58,11 @@ export function EditCreditCustomerDialog({
       });
 
       if (!res?.data?.account) {
-        toast.error(res?.serverError || "Update Error");
+        toast.error(res?.serverError || "Failed to update customer credit account.");
         return;
       }
 
-      toast.success("Update Success");
+      toast.success("Credit account updated successfully.");
       onOpenChange(false);
       onSuccess();
     });
@@ -72,7 +72,7 @@ export function EditCreditCustomerDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{"Edit Customer Title"}</DialogTitle>
+          <DialogTitle>{"Edit Credit Customer"}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 py-2 text-xs">
           <div>
@@ -89,11 +89,11 @@ export function EditCreditCustomerDialog({
           </div>
           <div>
             <Label htmlFor="edit-credit-account-phone" className="text-xs">
-              {"Phone"}
+              {"Phone Number"}
             </Label>
             <PhoneInput
               id="edit-credit-account-phone"
-              ariaLabel={"Phone"}
+              ariaLabel={"Phone Number"}
               value={phone}
               onChange={setPhone}
               className="mt-1 h-9 text-xs"

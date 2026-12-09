@@ -25,6 +25,7 @@ import {
   DollarSign,
   ArrowRight,
   Navigation,
+  RotateCcw,
 } from "lucide-react";
 import {
   formatFieldMoney,
@@ -124,14 +125,14 @@ export function SalesDashboard({
     : "off";
   const gpsLabel =
     visibleGpsStatus === "active"
-      ? "Tracking"
+      ? "Tracking on"
       : visibleGpsStatus === "waiting"
-        ? "Waiting For Gps"
+        ? "Waiting for GPS"
         : visibleGpsStatus === "paused"
-          ? "Gps Paused"
+          ? "GPS paused"
           : visibleGpsStatus === "offline"
-            ? "Gps Offline"
-            : "Off Duty";
+            ? "GPS unavailable"
+            : "Off duty";
 
   useEffect(() => {
     if (!activeFieldDayId || !supportsGeolocation) return;
@@ -283,15 +284,15 @@ export function SalesDashboard({
         return;
       }
       setGpsStatus("waiting");
-      toast.success("Checked In");
+      toast.success("Checked in for today");
       router.refresh();
     } catch (error) {
       toast.error(
         error instanceof Error &&
           (error.message === "Geolocation is not available" ||
             error.message === "GPS coordinates are required")
-          ? "Gps Required"
-          : "Check In Failed"
+          ? "Allow location access and make sure GPS is available to check in."
+          : "Could not check in. Please try again."
       );
     } finally {
       setBusy(false);
@@ -312,10 +313,10 @@ export function SalesDashboard({
         return;
       }
       setGpsStatus("off");
-      toast.success("Checked Out");
+      toast.success("Checked out for today");
       router.refresh();
     } catch {
-      toast.error("Check Out Failed");
+      toast.error("Could not check out. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -351,7 +352,7 @@ export function SalesDashboard({
         <Card className="shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-muted-foreground text-xs font-semibold uppercase">
-              {"Cash Held"}
+              {"Cash in custody"}
             </CardTitle>
             <Wallet className="text-muted-foreground h-4 w-4" />
           </CardHeader>
@@ -363,7 +364,7 @@ export function SalesDashboard({
               href="/sales/remittances/submit"
               className="text-primary mt-1 flex items-center gap-1 text-xs hover:underline"
             >
-              <span>{"Submit Remittance"}</span>
+              <span>{"Submit remittance"}</span>
               <ArrowRight className="h-3 w-3" />
             </Link>
           </CardContent>
@@ -384,7 +385,7 @@ export function SalesDashboard({
               href="/customers"
               className="text-primary mt-1 flex items-center gap-1 text-xs hover:underline"
             >
-              <span>{"Customers"}</span>
+              <span>{"Route customers"}</span>
               <ArrowRight className="h-3 w-3" />
             </Link>
           </CardContent>
@@ -402,7 +403,7 @@ export function SalesDashboard({
               {((fieldDay?.distanceMeters ?? 0) / 1000).toFixed(1)} km
             </div>
             <p className="text-muted-foreground mt-1 truncate text-xs">
-              {vanName ?? "No Van"}
+              {vanName ?? "No van assigned"}
             </p>
           </CardContent>
         </Card>
@@ -419,7 +420,7 @@ export function SalesDashboard({
           })}
         >
           <PlusCircle className="mr-1.5 h-3.5 w-3.5" />
-          <span>{"New Sale"}</span>
+          <span>{"New sale"}</span>
         </Link>
         <Link
           href="/sales/collections/new"
@@ -431,7 +432,7 @@ export function SalesDashboard({
           })}
         >
           <Wallet className="text-muted-foreground mr-1.5 h-3.5 w-3.5" />
-          <span>{"Collect Payment"}</span>
+          <span>{"Collect payment"}</span>
         </Link>
         <Link
           href="/sales/day-close"
@@ -443,7 +444,7 @@ export function SalesDashboard({
           })}
         >
           <CheckSquare className="text-muted-foreground mr-1.5 h-3.5 w-3.5" />
-          <span>{"Day Close"}</span>
+          <span>{"Day close"}</span>
         </Link>
         <Link
           href="/sales/remittances/submit"
@@ -455,7 +456,19 @@ export function SalesDashboard({
           })}
         >
           <Landmark className="text-muted-foreground mr-1.5 h-3.5 w-3.5" />
-          <span>{"Submit Remittance"}</span>
+          <span>{"Submit remittance"}</span>
+        </Link>
+        <Link
+          href="/sales/returns/new"
+          className={buttonVariants({
+            variant: "outline",
+            size: "sm",
+            className:
+              "border-primary/60 bg-card text-foreground hover:border-primary hover:bg-primary/10 w-full justify-center text-xs font-semibold shadow-xs sm:w-auto",
+          })}
+        >
+          <RotateCcw className="text-muted-foreground mr-1.5 h-3.5 w-3.5" />
+          <span>{"New return"}</span>
         </Link>
       </div>
 
@@ -468,7 +481,7 @@ export function SalesDashboard({
             </div>
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm font-semibold">{"Field Day"}</p>
+                <p className="text-sm font-semibold">{"Field day"}</p>
                 {fieldDay?.status === "ACTIVE" && (
                   <Badge
                     variant="outline"
@@ -493,9 +506,9 @@ export function SalesDashboard({
                 )}
               </div>
               <p className="text-muted-foreground truncate text-xs">
-                {vanName ?? "No Van"}
+                {vanName ?? "No van assigned"}
                 {fieldDay?.status === "ACTIVE"
-                  ? ` • ${"Tracking Privacy"}`
+                  ? ` • ${"Location is collected only while checked in."}`
                   : ""}
               </p>
             </div>
@@ -509,7 +522,7 @@ export function SalesDashboard({
               className="w-full shrink-0 text-xs font-semibold shadow-xs sm:w-auto"
             >
               <LogIn className="mr-1.5 h-3.5 w-3.5" />
-              {busy ? "Checking In" : "Check In"}
+              {busy ? "Getting location…" : "Check in"}
             </Button>
           ) : fieldDay.status === "ACTIVE" ? (
             <Button
@@ -520,7 +533,7 @@ export function SalesDashboard({
               className="border-primary/60 bg-card text-foreground hover:border-primary hover:bg-primary/10 w-full shrink-0 text-xs font-semibold shadow-xs sm:w-auto"
             >
               <LogOut className="text-muted-foreground mr-1.5 h-3.5 w-3.5" />
-              {"Check Out"}
+              {"Check out"}
             </Button>
           ) : null}
         </CardContent>
@@ -539,44 +552,44 @@ export function SalesDashboard({
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-sm font-semibold">
                   <AlertCircle className="text-muted-foreground h-4 w-4" />
-                  {"Pending Actions"}
+                  {"Needs your attention"}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
                 {pendingIssues > 0 && (
                   <PendingAction
                     href="/inventory/issues"
-                    label={`Issues To Confirm (${pendingIssues})`}
+                    label={((pendingIssues) === 1 ? `${pendingIssues} stock issue to confirm` : `${pendingIssues} stock issues to confirm`)}
                   />
                 )}
                 {pendingReturns > 0 && (
                   <PendingAction
-                    href="/inventory/issues?tab=returns"
-                    label={`Returns To Acknowledge (${pendingReturns})`}
+                    href="/inventory/returns"
+                    label={((pendingReturns) === 1 ? `${pendingReturns} stock return to acknowledge` : `${pendingReturns} stock returns to acknowledge`)}
                   />
                 )}
                 {rejectedRemittances > 0 && (
                   <PendingAction
                     href="/sales/remittances/submit"
-                    label={`Remittances Rejected (${rejectedRemittances})`}
+                    label={((rejectedRemittances) === 1 ? `${rejectedRemittances} remittance needs attention` : `${rejectedRemittances} remittances need attention`)}
                   />
                 )}
                 {pendingRemittances > 0 && (
                   <PendingAction
                     href="/sales/remittances/submit"
-                    label={`Remittance Pending Review (${pendingRemittances})`}
+                    label={((pendingRemittances) === 1 ? `${pendingRemittances} remittance pending review` : `${pendingRemittances} remittances pending review`)}
                   />
                 )}
                 {remittanceDue && (
                   <PendingAction
                     href="/sales/remittances/submit"
-                    label={`Cash To Remit (${formatFieldMoney(cashHeldCents, locale)})`}
+                    label={`Submit cash remittance (ETB ${formatFieldMoney(cashHeldCents, locale)})`}
                   />
                 )}
                 {dayCloseDue && (
                   <PendingAction
                     href="/sales/day-close"
-                    label={"Day Close Due"}
+                    label={"Submit today’s day close"}
                   />
                 )}
               </CardContent>
@@ -587,7 +600,7 @@ export function SalesDashboard({
             <Card className="shadow-sm">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-semibold">
-                  {"Visits Title"}
+                  {"Today’s visits"}
                 </CardTitle>
                 <Link
                   href="/customers"
@@ -597,7 +610,7 @@ export function SalesDashboard({
                     className: "text-xs",
                   })}
                 >
-                  <span>{"Customers"}</span>
+                  <span>{"Route customers"}</span>
                   <ArrowRight className="ml-1 h-3 w-3" />
                 </Link>
               </CardHeader>
@@ -616,7 +629,7 @@ export function SalesDashboard({
                         {v.customer.businessName}
                       </span>
                       <Badge variant="outline" className="text-[11px]">
-                        {v.outcome ?? "Visit Open"}
+                        {v.outcome ?? "Open"}
                       </Badge>
                     </Link>
                   ))

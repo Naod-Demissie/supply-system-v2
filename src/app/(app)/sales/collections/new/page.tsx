@@ -18,8 +18,8 @@ export default async function SalesCollectionNewPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={"Collection Title"}
-        description={"Collection Description"}
+        title={"Collect Customer Payment"}
+        description={"Record payment for an outstanding customer balance."}
       />
       <SalesNavTabs />
       <SalesCollectionSubmitClient

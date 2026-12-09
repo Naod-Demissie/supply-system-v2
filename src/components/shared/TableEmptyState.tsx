@@ -31,7 +31,7 @@ export function TableEmptyState({
         />
       </div>
       <p className="mt-3 text-sm font-medium text-foreground">
-        {title ?? "No Data"}
+        {title ?? "No data available"}
       </p>
       {description && (
         <p className="mt-1 max-w-sm text-xs text-muted-foreground">

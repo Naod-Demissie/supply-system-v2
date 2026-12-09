@@ -16,8 +16,8 @@ export default async function SalesDayClosesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={"Day Closes Title"}
-        description={"Day Closes Description"}
+        title={"Field Day Closes"}
+        description={"End-of-day cash and stock reconciliation submitted by field sales reps."}
       />
       <SalesNavTabs />
       <DayClosesClient

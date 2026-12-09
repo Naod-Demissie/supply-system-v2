@@ -54,16 +54,16 @@ export function LowStockReportView({
         <Card className="sm:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase">
-              {"Total Low Stock"}
+              {"Total Low Stock Items"}
             </CardTitle>
             <AlertTriangle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {formatNumber(data.totalLowStock)} {"Products Unit"}
+              {formatNumber(data.totalLowStock)} {"Products"}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              {"Low Stock Subtitle"}
+              {"Currently at or below minimum warehouse reorder levels"}
             </p>
           </CardContent>
         </Card>
@@ -75,7 +75,7 @@ export function LowStockReportView({
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm sm:text-base font-semibold">
-            {"Low Stock Details"} ({formatNumber(data.items.length)})
+            {"Low Stock Items"} ({formatNumber(data.items.length)})
           </h2>
         </div>
 
@@ -189,11 +189,11 @@ export function LowStockReportView({
                       <td className="py-3 px-4 text-xs whitespace-nowrap">
                         {item.onHand === 0 ? (
                           <Badge variant="destructive" className="text-[10px]">
-                            {"Out Of Stock"}
+                            {"OUT OF STOCK"}
                           </Badge>
                         ) : (
                           <Badge variant="secondary" className="text-[10px] bg-amber-100 text-amber-800">
-                            {"Low Stock Badge"}
+                            {"LOW STOCK"}
                           </Badge>
                         )}
                       </td>
@@ -227,11 +227,11 @@ export function LowStockReportView({
                     <div className="shrink-0">
                       {item.onHand === 0 ? (
                         <Badge variant="destructive" className="text-[10px]">
-                          {"Out Of Stock"}
+                          {"OUT OF STOCK"}
                         </Badge>
                       ) : (
                         <Badge variant="secondary" className="text-[10px] bg-amber-100 text-amber-800">
-                          {"Low Stock Badge"}
+                          {"LOW STOCK"}
                         </Badge>
                       )}
                     </div>

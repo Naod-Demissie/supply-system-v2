@@ -39,7 +39,6 @@ export interface ProductDetailData {
 }
 
 export function ProductDetailClient({ product }: { product: ProductDetailData }) {
-  const locale = "en";
   const { addItem } = useCart();
 
   const gallery =
@@ -56,7 +55,8 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
   const selectedUnit =
     product.units.find((u) => u.id === selectedUnitId) || product.units[0];
   const displayName = product.name;
-  const displayDesc = product.description;
+  const displayDesc =
+    product.description;
 
   const handleAddToCart = () => {
     if (!selectedUnit) return;
@@ -77,7 +77,9 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
       quantity,
       true
     );
-    toast.success(`Added ${quantity} × ${selectedUnit.name} of ${displayName} to cart`);
+    toast.success(
+      `Added ${quantity} × ${selectedUnit.name} of ${displayName} to cart`
+    );
   };
 
   return (
@@ -208,7 +210,7 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
             disabled={!selectedUnit}
           >
             <ShoppingCart className="h-4 w-4" />
-            Add to Cart
+            {"Add to Cart"}
           </Button>
         </div>
 

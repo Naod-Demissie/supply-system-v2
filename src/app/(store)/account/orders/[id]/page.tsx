@@ -11,9 +11,7 @@ import { ArrowLeft, CheckCircle2, Circle, XCircle } from "lucide-react";
 
 const STATUS_STEPS = ["PENDING", "CONFIRMED", "DISPATCHED", "DELIVERED"] as const;
 
-export default async function CustomerOrderDetailPage({
-  params,
-}: {
+export default async function CustomerOrderDetailPage({ params }: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;

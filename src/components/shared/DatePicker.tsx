@@ -93,7 +93,7 @@ export function DatePicker({
         value={selectedUtc}
         onChange={(date) => onChange(date ? date.toISOString().slice(0, 10) : "")}
         calendarMode={calendarPreference}
-        placeholder={placeholder || "Select Date"}
+        placeholder={placeholder || "Select date"}
         disabled={disabled}
         required={required}
         minDate={minDate ? new Date(`${minDate}T00:00:00.000Z`) : undefined}
@@ -188,7 +188,7 @@ export function DatePicker({
                       calendar: calendarPreference,
                       locale,
                     })
-                  : placeholder || "Select Date"}
+                  : placeholder || "Select date"}
               </span>
               <ChevronDownIcon data-icon="inline-end" />
             </Button>
@@ -210,14 +210,14 @@ export function DatePicker({
             canNavigatePrevious={canNavigate(-1)}
             canNavigateNext={canNavigate(1)}
             labels={{
-              previousMonth: "Previous Month",
-              nextMonth: "Next Month",
-              previousYear: "Previous Year",
-              nextYear: "Next Year",
-              previousDecade: "Previous Decade",
-              nextDecade: "Next Decade",
-              chooseMonth: "Choose Month",
-              chooseYear: "Choose Year",
+              previousMonth: "Previous month",
+              nextMonth: "Next month",
+              previousYear: "Previous year",
+              nextYear: "Next year",
+              previousDecade: "Previous decade",
+              nextDecade: "Next decade",
+              chooseMonth: "Choose month",
+              chooseYear: "Choose year",
             }}
             onNavigate={(direction) => {
               if (view === "years") {

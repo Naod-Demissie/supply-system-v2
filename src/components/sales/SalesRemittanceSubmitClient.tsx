@@ -69,13 +69,13 @@ export function SalesRemittanceSubmitClient({
         toast.error(res.serverError);
         return;
       }
-      toast.success("Submitted");
+      toast.success("Cash remittance submitted");
       setAmount("");
       setReference("");
       setDialogOpen(false);
       router.refresh();
     } catch {
-      toast.error("Submit Failed");
+      toast.error("Failed to submit remittance");
     } finally {
       setBusy(false);
     }
@@ -85,7 +85,7 @@ export function SalesRemittanceSubmitClient({
     <div className="space-y-4">
       <Card>
         <CardHeader className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <CardTitle className="text-base">{"Recent Title"}</CardTitle>
+          <CardTitle className="text-base">{"Recent Remittances"}</CardTitle>
           <Button
             type="button"
             onClick={() => setDialogOpen(true)}
@@ -97,7 +97,7 @@ export function SalesRemittanceSubmitClient({
         </CardHeader>
         <CardContent className="p-0">
           {remittances.length === 0 ? (
-            <TableEmptyState title={"No Remittances"} />
+            <TableEmptyState title={"No remittances yet."} />
           ) : (
             <>
               <div className="hidden overflow-x-auto rounded-lg border md:block">
@@ -105,7 +105,7 @@ export function SalesRemittanceSubmitClient({
                   <thead className="border-b bg-muted/40 text-left text-xs uppercase text-muted-foreground">
                     <tr>
                       <th className="px-4 py-3">
-                        {"Reference Number"}
+                        {"Ref #"}
                       </th>
                       <th className="px-4 py-3">{"Date"}</th>
                       <th className="px-4 py-3 text-right">
@@ -170,7 +170,7 @@ export function SalesRemittanceSubmitClient({
           )}
           {bankAccounts.length === 0 && (
             <p className="border-t px-4 py-3 text-sm text-muted-foreground">
-              {"No Bank Accounts"}
+              {"No active bank accounts configured."}
             </p>
           )}
         </CardContent>
@@ -179,13 +179,13 @@ export function SalesRemittanceSubmitClient({
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{"Remittance Title"}</DialogTitle>
+            <DialogTitle>{"Submit Remittance"}</DialogTitle>
             <DialogDescription>
-              {"Remittance Description"}
+              {"Submit a bank deposit and review your recent remittances."}
             </DialogDescription>
           </DialogHeader>
           {bankAccounts.length === 0 ? (
-            <TableEmptyState title={"No Bank Accounts"} />
+            <TableEmptyState title={"No active bank accounts configured."} />
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3">
               <div className="space-y-1.5">
@@ -214,7 +214,7 @@ export function SalesRemittanceSubmitClient({
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="remittance-amount">
-                  {"Deposited Amount"}
+                  {"Deposited Amount (ETB)"}
                 </Label>
                 <Input
                   id="remittance-amount"
@@ -228,7 +228,7 @@ export function SalesRemittanceSubmitClient({
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="remittance-reference">
-                  {"Reference"}
+                  {"Deposit Slip / Reference"}
                 </Label>
                 <Input
                   id="remittance-reference"
@@ -250,7 +250,7 @@ export function SalesRemittanceSubmitClient({
                   disabled={busy}
                   className="w-full sm:w-auto"
                 >
-                  {busy ? "Submitting" : "Submit"}
+                  {busy ? "Submitting..." : "Submit Remittance"}
                 </Button>
               </DialogFooter>
             </form>

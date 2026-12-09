@@ -260,9 +260,9 @@ export function UserForm({ initialData, warehouses, vans = [], callerRole, isEdi
           }
 
           if (res.data.inviteSent) {
-            toast.success("Created");
+            toast.success("Staff member created.");
           } else {
-            toast.warning("Created Invite Failed");
+            toast.warning("Staff member created, but the invitation email failed. Use Resend Invite from the staff list.");
           }
           router.push("/staff");
           router.refresh();
@@ -309,15 +309,15 @@ export function UserForm({ initialData, warehouses, vans = [], callerRole, isEdi
             className="inline-flex items-center gap-2 text-sm font-semibold text-stone-600 hover:text-stone-900 transition-colors dark:text-zinc-400 dark:hover:text-zinc-100 w-full sm:w-auto"
           >
             <ArrowLeft className="size-4" />
-            <span>{"Back To Staff"}</span>
+            <span>{"Back to Staff list"}</span>
           </Link>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto [&_button]:w-full sm:[&_button]:w-auto">
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting
-                ? "Saving"
+                ? "Saving..."
                 : isEdit
-                  ? "Update Staff"
-                  : "Invite Staff"}
+                  ? "Update staff"
+                  : "Create staff and send invitation"}
             </Button>
             <Button
               type="button"
@@ -334,7 +334,7 @@ export function UserForm({ initialData, warehouses, vans = [], callerRole, isEdi
       {isStandalone && (
         <div className="mb-6">
           <h1 className="text-base font-semibold text-stone-900 dark:text-zinc-100">
-            {isEdit ? "Edit Staff" : "New Staff Title"}
+            {isEdit ? "Edit staff member" : "Create staff member"}
           </h1>
         </div>
       )}
@@ -350,7 +350,7 @@ export function UserForm({ initialData, warehouses, vans = [], callerRole, isEdi
         />
         <div className="text-center sm:text-left space-y-1">
           <p className="text-sm font-medium text-stone-900 dark:text-zinc-100">
-            {"Profile Photo"}
+            {"Profile photo"}
           </p>
           <p className="text-xs text-muted-foreground">
             {isEdit
@@ -414,7 +414,7 @@ export function UserForm({ initialData, warehouses, vans = [], callerRole, isEdi
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="role" required>{"Job Title"}</Label>
+              <Label htmlFor="role" required>{"Job title"}</Label>
               <Select
                 value={selectedRole}
                 onValueChange={(val) => {
@@ -427,7 +427,7 @@ export function UserForm({ initialData, warehouses, vans = [], callerRole, isEdi
                 }}
               >
                 <SelectTrigger id="role" className="h-10 w-full">
-                  <SelectValue placeholder={"Job Title"}>
+                  <SelectValue placeholder={"Job title"}>
                     {ROLE_DISPLAY_NAMES[selectedRole]?.[locale as "en" | "am"] ||
                       selectedRole}
                   </SelectValue>
@@ -492,7 +492,7 @@ export function UserForm({ initialData, warehouses, vans = [], callerRole, isEdi
                 {"Assign Van"}
               </Label>
               <p className="text-xs text-muted-foreground">
-                {"Assign Van Helper"}
+                {"Select an existing van or auto-create a new van for this sales rep."}
               </p>
               <Select
                 value={selectedVanWarehouseId || (isEdit ? "__none__" : "__auto__")}
@@ -504,20 +504,20 @@ export function UserForm({ initialData, warehouses, vans = [], callerRole, isEdi
                 <SelectTrigger id="vanWarehouseId" className="h-10 w-full">
                   <SelectValue>
                     {selectedVanWarehouseId === "__auto__"
-                      ? "Auto Create Van"
+                      ? "Auto-create a new Van"
                       : selectedVanWarehouseId === "__none__" || !selectedVanWarehouseId
-                        ? "No Van Assigned"
+                        ? "No van assigned"
                         : (() => {
                             const v = vans.find((item) => item.id === selectedVanWarehouseId);
-                            return v ? `${v.name} (${v.code})` : "No Van Assigned";
+                            return v ? `${v.name} (${v.code})` : "No van assigned";
                           })()}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {!isEdit && (
-                    <SelectItem value="__auto__">{"Auto Create Van"}</SelectItem>
+                    <SelectItem value="__auto__">{"Auto-create a new Van"}</SelectItem>
                   )}
-                  <SelectItem value="__none__">{"No Van Assigned"}</SelectItem>
+                  <SelectItem value="__none__">{"No van assigned"}</SelectItem>
                   {vans.map((van) => {
                     const assignedElsewhere =
                       van.ownerUserId && van.ownerUserId !== initialData?.id;
@@ -537,11 +537,11 @@ export function UserForm({ initialData, warehouses, vans = [], callerRole, isEdi
 
           {selectedRole !== Role.SYSTEM_ADMIN && (
             <section className="space-y-4 rounded-lg border p-4">
-              <h2 className="text-sm font-semibold">{"Employment Details"}</h2>
+              <h2 className="text-sm font-semibold">{"Employment details"}</h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="staffWarehouseId" required>
-                    {"Staff Branch"}
+                    {"Primary staff warehouse"}
                   </Label>
                   <Select
                     value={selectedStaffWarehouseId}
@@ -551,7 +551,7 @@ export function UserForm({ initialData, warehouses, vans = [], callerRole, isEdi
                     }
                   >
                     <SelectTrigger id="staffWarehouseId" className="h-10 w-full">
-                      <SelectValue placeholder={"Select Branch"}>
+                      <SelectValue placeholder={"Select warehouse"}>
                         {warehouses.find((warehouse) => warehouse.id === selectedStaffWarehouseId)?.name}
                       </SelectValue>
                     </SelectTrigger>
@@ -573,7 +573,7 @@ export function UserForm({ initialData, warehouses, vans = [], callerRole, isEdi
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="hireDate" required>
-                    {"Hire Date"}
+                    {"Hire date"}
                   </Label>
                   <Controller
                     control={control}
@@ -581,7 +581,7 @@ export function UserForm({ initialData, warehouses, vans = [], callerRole, isEdi
                     render={({ field }) => (
                       <DatePicker
                         id="hireDate"
-                        ariaLabel={"Hire Date"}
+                        ariaLabel={"Hire date"}
                         value={field.value ?? ""}
                         onChange={field.onChange}
                         onBlur={field.onBlur}
@@ -599,7 +599,7 @@ export function UserForm({ initialData, warehouses, vans = [], callerRole, isEdi
                   <>
                     <div className="space-y-1.5">
                       <Label htmlFor="basicSalary" required>
-                        {"Basic Salary"}
+                        {"Basic salary (ETB)"}
                       </Label>
                       <Input
                         id="basicSalary"
@@ -617,7 +617,7 @@ export function UserForm({ initialData, warehouses, vans = [], callerRole, isEdi
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="allowances" required>
-                        {"Allowances"}
+                        {"Allowances (ETB)"}
                       </Label>
                       <Input
                         id="allowances"
@@ -640,8 +640,6 @@ export function UserForm({ initialData, warehouses, vans = [], callerRole, isEdi
           )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            
-
             <div className="space-y-1.5">
               <Label htmlFor="calendarPref">Calendar Preference</Label>
               <Select
@@ -688,10 +686,10 @@ export function UserForm({ initialData, warehouses, vans = [], callerRole, isEdi
           <div className="flex flex-col sm:flex-row sm:justify-end gap-3 border-t border-stone-100 dark:border-zinc-800 pt-4 mt-6 w-full sm:w-auto [&_button]:w-full sm:[&_button]:w-auto">
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting
-                ? "Saving"
+                ? "Saving..."
                 : isEdit
-                  ? "Update Staff"
-                  : "Invite Staff"}
+                  ? "Update staff"
+                  : "Create staff and send invitation"}
             </Button>
             <Button
               type="button"
@@ -714,12 +712,12 @@ export function UserForm({ initialData, warehouses, vans = [], callerRole, isEdi
     <Card className="w-full border-border">
       <CardHeader>
         <CardTitle>
-          {isEdit ? "Edit User" : "New Staff Title"}
+          {isEdit ? "Edit Staff Member" : "Create staff member"}
         </CardTitle>
         <CardDescription>
           {isEdit
-            ? "Edit Staff Description"
-            : "New Staff Description"}
+            ? "Update account access and warehouse assignments."
+            : "Create the login account and staff profile together."}
         </CardDescription>
       </CardHeader>
       <CardContent>

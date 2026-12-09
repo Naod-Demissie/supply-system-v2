@@ -309,7 +309,7 @@ export function PurchaseOrderForm({
               ? "Loading..."
               : initialOrder
                 ? "Save"
-                : "New Order"}
+                : "New Purchase Order"}
           </Button>
         </div>
       </div>
@@ -318,7 +318,7 @@ export function PurchaseOrderForm({
       <div className="mb-6 space-y-1">
         <h1 className="text-base sm:text-lg font-semibold text-stone-900 dark:text-zinc-100 flex items-center gap-2">
           <ShoppingCart className="h-5 w-5 text-primary" />
-          {initialOrder ? "Edit Order" : "New Order"}
+          {initialOrder ? "Edit Purchase Order" : "New Purchase Order"}
         </h1>
         <p className="text-xs text-muted-foreground">
           {initialOrder
@@ -332,7 +332,7 @@ export function PurchaseOrderForm({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1">
             <Label htmlFor="warehouse-select" required>
-              Warehouse
+              Destination Warehouse
             </Label>
             {warehouses && warehouses.length > 0 ? (
               <Select
@@ -407,7 +407,7 @@ export function PurchaseOrderForm({
           </div>
 
           <div className="space-y-1">
-            <Label htmlFor="expected-date">{"Expected Date"}</Label>
+            <Label htmlFor="expected-date">{"Expected Delivery"}</Label>
             <DatePicker
               id="expected-date"
               minDate={orderDate}
@@ -418,7 +418,7 @@ export function PurchaseOrderForm({
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor="notes">{"Notes"}</Label>
+          <Label htmlFor="notes">{"Notes & Terms"}</Label>
           <Input
             id="notes"
             value={notes}
@@ -432,7 +432,7 @@ export function PurchaseOrderForm({
       <div className="space-y-3">
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <h3 className="text-foreground text-base font-semibold">
-            {"Items"} ({items.length})
+            {"Ordered Items"} ({items.length})
           </h3>
           <Button
             type="button"
@@ -452,9 +452,9 @@ export function PurchaseOrderForm({
             <thead className="bg-muted/50 border-border text-muted-foreground border-b text-left font-medium">
               <tr>
                 <th className="p-3 pl-4">{"Product"} <RequiredMark /></th>
-                <th className="w-40 p-3">{"Unit"} <RequiredMark /></th>
+                <th className="w-40 p-3">{"Purchase Unit"} <RequiredMark /></th>
                 <th className="w-28 p-3">{"Quantity"} <RequiredMark /></th>
-                <th className="w-36 p-3">{"Unit Cost"} <RequiredMark /></th>
+                <th className="w-36 p-3">{"Unit Cost (ETB)"} <RequiredMark /></th>
                 <th className="w-36 p-3 text-right">{"Line Total"}</th>
                 <th className="w-12 p-3 pr-4 text-center"></th>
               </tr>
@@ -602,7 +602,7 @@ export function PurchaseOrderForm({
 
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
-                    <Label className="text-xs" required>{"Unit"}</Label>
+                    <Label className="text-xs" required>{"Purchase Unit"}</Label>
                     <Select
                       value={item.productUnitId}
                       onValueChange={(val) => {
@@ -658,7 +658,7 @@ export function PurchaseOrderForm({
 
                 <div className="grid grid-cols-2 items-end gap-2">
                   <div className="space-y-1">
-                    <Label className="text-xs" required>{"Unit Cost"}</Label>
+                    <Label className="text-xs" required>{"Unit Cost (ETB)"}</Label>
                     <Input
                       type="number"
                       step="0.01"

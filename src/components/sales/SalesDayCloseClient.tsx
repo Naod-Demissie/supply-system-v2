@@ -47,11 +47,11 @@ export function SalesDayCloseClient({
         toast.error(res.serverError);
         return;
       }
-      toast.success("Submitted");
+      toast.success("Day close submitted");
       setDialogOpen(false);
       router.refresh();
     } catch {
-      toast.error("Submit Failed");
+      toast.error("Failed to submit day close");
     } finally {
       setBusy(false);
     }
@@ -60,13 +60,13 @@ export function SalesDayCloseClient({
   return (
     <Card>
       <CardHeader className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-        <CardTitle className="text-base">{"Title"}</CardTitle>
+        <CardTitle className="text-base">{"End of Day Reconciliation"}</CardTitle>
         {existing && <Badge variant="outline">{existing.status}</Badge>}
       </CardHeader>
       <CardContent className="space-y-4">
         {!fieldDayId ? (
           <p className="text-sm text-muted-foreground">
-            {"No Field Day"}
+            {"You have not checked in today."}
           </p>
         ) : (
           <>
@@ -95,7 +95,7 @@ export function SalesDayCloseClient({
               onClick={() => setDialogOpen(true)}
               className="w-full sm:w-auto"
             >
-              {"Submit"}
+              {"Submit Day Close"}
             </Button>
           </>
         )}
@@ -103,9 +103,9 @@ export function SalesDayCloseClient({
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{"Day Close Title"}</DialogTitle>
+            <DialogTitle>{"Day Close"}</DialogTitle>
             <DialogDescription>
-              {"Day Close Description"}
+              {"Reconcile and submit the closing report for today's field day."}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-3">
@@ -127,7 +127,7 @@ export function SalesDayCloseClient({
                 {"Cancel"}
               </Button>
               <Button type="submit" disabled={busy} className="w-full sm:w-auto">
-                {busy ? "Submitting" : "Submit"}
+                {busy ? "Submitting..." : "Submit Day Close"}
               </Button>
             </DialogFooter>
           </form>

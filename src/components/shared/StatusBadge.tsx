@@ -53,7 +53,7 @@ export function StatusBadge({ status, label, className }: StatusBadgeProps) {
             className
           )}
         >
-          {label || "Out Of Stock"}
+          {label || "Out of Stock"}
         </Badge>
       );
     case "expired":

@@ -13,9 +13,6 @@ export const metadata = {
 };
 
 interface CreditAccountsPageProps {
-  params: Promise<{
-    locale: "en" | "am";
-  }>;
   searchParams: Promise<{
     search?: string;
     balanceStatus?: string;
@@ -26,14 +23,10 @@ interface CreditAccountsPageProps {
   }>;
 }
 
-export default async function CreditAccountsPage({
-  params,
-  searchParams,
+export default async function CreditAccountsPage({ searchParams,
 }: CreditAccountsPageProps) {
   const user = await requireActiveUser();
   requirePermission(user, "customer:read");
-
-  const { locale } = await params;
   const warehouseId = await getActiveWarehouseId(user);
 
   if (!warehouseId) {
@@ -66,7 +59,7 @@ export default async function CreditAccountsPage({
         createdAt: a.createdAt,
       }))}
       warehouseId={warehouseId}
-      locale={locale}
+      locale="en"
       totalCount={total}
       page={page}
       pageSize={pageSize}

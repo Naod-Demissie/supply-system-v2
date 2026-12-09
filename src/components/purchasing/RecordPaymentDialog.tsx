@@ -153,7 +153,7 @@ function RecordPaymentInner({
         <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
           <div className="space-y-1">
             <Label htmlFor="payment-amount" className="block text-xs" required>
-              {"Amount"}
+              {"Payment Amount (ETB)"}
             </Label>
             <Input
               id="payment-amount"
@@ -182,15 +182,15 @@ function RecordPaymentInner({
               <SelectTrigger id="payment-method" className="h-10 w-full text-sm">
                 <SelectValue>
                   {method === "BANK_TRANSFER"
-                    ? "BANK TRANSFER"
-                    : "CASH"}
+                    ? "Bank Transfer"
+                    : "Cash"}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="BANK_TRANSFER">
-                  {"BANK TRANSFER"}
+                  {"Bank Transfer"}
                 </SelectItem>
-                <SelectItem value="CASH">{"CASH"}</SelectItem>
+                <SelectItem value="CASH">{"Cash"}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -243,7 +243,7 @@ function RecordPaymentInner({
           </div>
 
           <div className="space-y-1">
-            <Label htmlFor="paid-at" required>{"Paid At"}</Label>
+            <Label htmlFor="paid-at" required>{"Payment Date"}</Label>
             <DatePicker
               id="paid-at"
               required

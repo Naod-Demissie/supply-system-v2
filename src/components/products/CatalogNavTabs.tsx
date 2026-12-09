@@ -7,7 +7,8 @@ import { Can } from "@/components/shared/Can";
 import { cn } from "@/lib/utils";
 
 export function CatalogNavTabs() {
-const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+const tMessages: Record<string, string> = {"navigationLabel":"Catalog sections","productCatalog":"Product Catalog","shortProductCatalog":"Products","categories":"Categories"};
+const t = (key: string) => tMessages[key] ?? key;
   const pathname = usePathname();
 
   const tabs = [
@@ -34,7 +35,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
   return (
     <div className="overflow-x-auto overflow-y-hidden">
       <nav
-        aria-label={"Navigation Label"}
+        aria-label={"Catalog sections"}
         className="flex w-full min-w-0 gap-2 border-b border-stone-200 px-1 dark:border-zinc-800 sm:gap-8"
       >
         {tabs.map((tab) => {

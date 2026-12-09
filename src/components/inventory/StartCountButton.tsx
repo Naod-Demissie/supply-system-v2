@@ -39,14 +39,14 @@ export function StartCountButton({ warehouseId, categories }: StartCountButtonPr
         });
 
         if (res?.data?.success && res.data.stockCountId) {
-          toast.success("Start Success");
+          toast.success("Stock count started successfully");
           router.push(`/inventory/counts/${res.data.stockCountId}`);
           router.refresh();
         } else if (res?.serverError) {
           toast.error(res.serverError);
         }
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Start Failed");
+        toast.error(err instanceof Error ? err.message : "Failed to start stock count");
       }
     });
   };
@@ -96,7 +96,7 @@ export function StartCountButton({ warehouseId, categories }: StartCountButtonPr
 
       <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:items-center">
         <Button onClick={handleStart} size="sm" disabled={isPending} className="w-full sm:w-auto">
-          {isPending ? "Starting" : "Confirm And Start"}
+          {isPending ? "Starting..." : "Confirm & Start"}
         </Button>
 
         <Button

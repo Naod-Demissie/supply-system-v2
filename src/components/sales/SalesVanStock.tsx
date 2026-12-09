@@ -29,17 +29,17 @@ export function SalesVanStock({ van }: { van: FieldVanData["van"] }) {
     <>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 border-b">
-          <CardTitle className="text-base">{"Van Stock Title"}</CardTitle>
+          <CardTitle className="text-base">{"Van Stock"}</CardTitle>
           {van && <Badge variant="secondary">{van.code}</Badge>}
         </CardHeader>
         <CardContent className="p-3 sm:p-4">
           <InventoryRecordsTable
             rows={stockItems}
-            searchPlaceholder={"Search Van Stock"}
+            searchPlaceholder={"Search products by name..."}
             getSearchText={(row) => row.product.name}
-            emptyMessage={"Empty Van Stock"}
-            noMatchMessage={"No Matching Records"}
-            resetLabel={"Clear Filters"}
+            emptyMessage={"No stock is currently available in your van."}
+            noMatchMessage={"No matching records found."}
+            resetLabel={"Clear search"}
             sortResolvers={{
               product: (row) => row.product.name,
               quantity: (row) => row.quantity,
@@ -75,7 +75,7 @@ export function SalesVanStock({ van }: { van: FieldVanData["van"] }) {
                         <th className="px-4 py-3 text-right">
                           <TableSortHeader
                             field="quantity"
-                            title={"On Hand Base"}
+                            title={"On Hand (Base)"}
                             activeField={sortState.sortBy}
                             direction={sortState.sortDirection}
                             onSort={sortState.changeSort}

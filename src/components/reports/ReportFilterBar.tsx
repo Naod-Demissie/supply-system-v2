@@ -117,12 +117,12 @@ export function ReportFilterBar({
               disabled={isPending}
             >
               <SelectTrigger className="h-9 w-full text-xs border border-input bg-card shadow-2xs">
-                <SelectValue placeholder={"Select Branch"}>
+                <SelectValue placeholder={"Select Warehouse"}>
                   {activeBranchValue === "ALL"
                     ? "All Warehouses"
                     : matchedWarehouse
                       ? `${matchedWarehouse.name} (${matchedWarehouse.code})`
-                      : "Select Branch"}
+                      : "Select Warehouse"}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -169,31 +169,31 @@ export function ReportFilterBar({
               <SelectTrigger className="h-9 w-full border border-input bg-card text-xs shadow-2xs">
                 <SelectValue placeholder={"Alert Window"}>
                   {String(alertDays) === "30"
-                    ? "Days30"
+                    ? "30 Days"
                     : String(alertDays) === "60"
-                      ? "Days60"
+                      ? "60 Days"
                       : String(alertDays) === "180"
-                        ? "Days180"
+                        ? "180 Days (6 mos)"
                         : String(alertDays) === "365"
-                          ? "Days365"
-                          : "Days90 Default"}
+                          ? "365 Days (1 yr)"
+                          : "90 Days (Default)"}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="30" className="text-xs">
-                  {"Days30"}
+                  {"30 Days"}
                 </SelectItem>
                 <SelectItem value="60" className="text-xs">
-                  {"Days60"}
+                  {"60 Days"}
                 </SelectItem>
                 <SelectItem value="90" className="text-xs">
-                  {"Days90 Default"}
+                  {"90 Days (Default)"}
                 </SelectItem>
                 <SelectItem value="180" className="text-xs">
-                  {"Days180"}
+                  {"180 Days (6 mos)"}
                 </SelectItem>
                 <SelectItem value="365" className="text-xs">
-                  {"Days365"}
+                  {"365 Days (1 yr)"}
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -241,7 +241,7 @@ export function ReportFilterBar({
           })}
         >
           <FileText className="h-4 w-4 text-rose-600" />
-          <span>{"Export Pdf"}</span>
+          <span>{"Export PDF"}</span>
         </a>
       </div>
     </div>

@@ -26,9 +26,10 @@ import { TableRowActions } from "@/components/shared/TableRowActions";
 import { Can } from "@/components/shared/Can";
 import { createVanAction, updateVanAction } from "../actions";
 import type { WarehouseItem } from "./warehouses-table-client";
-import { Truck, UserCheck, Pencil, Plus } from "lucide-react";
+import { Truck, UserCheck, Pencil, Plus, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { generateHumanIdentifier } from "@/lib/human-identifiers";
 
 export interface SalesRepOption {
   id: string;
@@ -74,6 +75,11 @@ export function VansTableClient({
     setDialogOpen(true);
   };
 
+  const handleGenerateCode = () => {
+    const generated = generateHumanIdentifier("warehouse").replace(/^WH/, "VAN-");
+    setCode(generated.slice(0, 16));
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
@@ -95,15 +101,15 @@ export function VansTableClient({
       }
       if (res?.validationErrors) {
         const firstErr = Object.values(res.validationErrors).flat()[0];
-        toast.error(typeof firstErr === "string" ? firstErr : "Van Error Saving");
+        toast.error(typeof firstErr === "string" ? firstErr : "Failed to save van.");
         return;
       }
 
-      toast.success(editingVan ? "Van Success Updated" : "Van Success Created");
+      toast.success(editingVan ? "Van updated successfully." : "Van created successfully.");
       setDialogOpen(false);
       router.refresh();
     } catch {
-      toast.error("Van Error Saving");
+      toast.error("Failed to save van.");
     } finally {
       setIsSaving(false);
     }
@@ -117,7 +123,7 @@ export function VansTableClient({
   const columns: Column<WarehouseItem>[] = [
     {
       key: "name",
-      header: "Van Brand",
+      header: "Van Name",
       sortValue: (van) => van.name,
       cell: (van) => (
         <div className="flex flex-col">
@@ -226,18 +232,18 @@ export function VansTableClient({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>{editingVan ? "Edit Van" : "New Van"}</DialogTitle>
-            <DialogDescription>{"Van Dialog Description"}</DialogDescription>
+            <DialogDescription>{"Create or update a sales van and optionally assign it to a sales rep."}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSave} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="van-name" required>
-                {"Van Brand"}
+                {"Van Name"}
               </Label>
               <Input
                 id="van-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Isuzu NPR"
+                placeholder="e.g. Isuzu NPR - Bole"
                 required
                 disabled={isSaving}
               />
@@ -245,16 +251,29 @@ export function VansTableClient({
 
             <div className="space-y-1.5">
               <Label htmlFor="van-code" required>
-                {"Van Plate"}
+                {"Van Code"}
               </Label>
-              <Input
-                id="van-code"
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="e.g. AA-3-12345"
-                required
-                disabled={isSaving}
-              />
+              <div className="flex gap-2">
+                <Input
+                  id="van-code"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.toUpperCase())}
+                  placeholder="VAN-01"
+                  required
+                  disabled={isSaving}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleGenerateCode}
+                  disabled={isSaving}
+                  className="shrink-0"
+                >
+                  <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                  {"Generate ID"}
+                </Button>
+              </div>
             </div>
 
             <div className="space-y-1.5">
@@ -281,7 +300,7 @@ export function VansTableClient({
             <div className="flex items-center justify-between rounded-lg border p-3">
               <div>
                 <Label htmlFor="van-active">{"Active"}</Label>
-                <p className="text-xs text-muted-foreground">{"Van Active Helper"}</p>
+                <p className="text-xs text-muted-foreground">{"Inactive vans cannot be used for field sales or stock issues."}</p>
               </div>
               <Switch
                 id="van-active"

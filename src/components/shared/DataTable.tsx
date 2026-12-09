@@ -214,7 +214,7 @@ export function DataTable<T>({
         <div className="flex flex-col items-center justify-between gap-3 px-2 py-1 text-sm sm:flex-row">
           <div className="text-muted-foreground text-xs sm:text-sm">
             {"Page"} <span className="font-medium text-foreground">{pagination.page}</span>{" "}
-            {"Of"}{" "}
+            {"of"}{" "}
             <span className="font-medium text-foreground">{totalPages}</span> (
             {pagination.totalCount} items)
           </div>

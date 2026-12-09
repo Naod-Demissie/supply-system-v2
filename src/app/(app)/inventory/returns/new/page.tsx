@@ -1,4 +1,4 @@
-
+import { Role } from "@prisma/client";
 import { InventoryStockReturnFormClient } from "@/components/field-workflow/InventoryStockReturnFormClient";
 import { RecordPageHeader } from "@/components/shared/RecordPageHeader";
 import { requireActiveUser } from "@/lib/auth/session";
@@ -9,17 +9,19 @@ export default async function NewInventoryStockReturnPage() {
   const user = await requireActiveUser();
   requirePermission(user, "return:create");
   const options = await getInventoryReturnFormOptions();
+  const isAdmin =
+    user.role === Role.ADMIN || user.role === Role.SYSTEM_ADMIN;
 
   return (
     <div className="space-y-6">
       <RecordPageHeader
-        backHref="/inventory/issues?tab=returns"
-        backLabel="Back to List"
+        backHref="/inventory/returns"
+        backLabel="Back to Returns"
       >
         <div>
-          <h1 className="text-2xl font-bold">Record Van Stock Return</h1>
+          <h1 className="text-2xl font-bold">Return Unsold Van Stock</h1>
           <p className="text-muted-foreground text-sm">
-            Receive and inspect stock returned from a sales van
+            Select a sales rep. Their unsold van-stock items are listed automatically.
           </p>
         </div>
       </RecordPageHeader>
@@ -28,6 +30,7 @@ export default async function NewInventoryStockReturnPage() {
         vans={options.vans.flatMap((van) =>
           van.ownerUser ? [{ ...van, ownerUser: van.ownerUser }] : []
         )}
+        isAdmin={isAdmin}
       />
     </div>
   );

@@ -77,7 +77,8 @@ export function AttendancePageClient({
   weeklyOffDays: string[];
   lockedPeriods: LockedPeriod[];
 }) {
-const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+const tMessages: Record<string, string> = {"title":"Staff","subtitle":"Manage employee records, attendance, leave, and payroll.","areaNavigation":"Staff sections","staffTab":"Staff","newStaffTitle":"Create staff member","newStaffDescription":"Create the login account and staff profile together.","employmentDetails":"Employment details","staffBranch":"Primary staff warehouse","editStaff":"Edit staff member","editStaffDescription":"Update account access and warehouse assignments.","inviteStaff":"Create staff and send invitation","updateStaff":"Update staff","attendanceTab":"Attendance","leaveTab":"Leave","payrollTab":"Payroll","overviewTab":"Overview","salaryHistoryTab":"Payroll history","backToStaff":"Back to Staff list","previewProfilePhoto":"Profile Photo Preview","copiedEmail":"Email copied to clipboard","copiedPhone":"Phone number copied to clipboard","attendanceTitle":"Staff Attendance","attendanceDescription":"Mark daily attendance and review the monthly grid.","leaveTitle":"Staff Leave","leaveDescription":"Apply for leave, review requests, and manage leave types.","payrollTitle":"Payroll","payrollDescription":"Prepare salary drafts, review deductions, submit slips, and record payment.","warehouse":"Warehouse","selectBranch":"Select warehouse","name":"Name","employeeNumber":"Employee number","jobTitle":"Job title","status":"Status","notes":"Notes","active":"Active","inactive":"Inactive","salary":"Basic salary","noStaff":"No staff records found for this warehouse.","newStaff":"New staff member","phone":"Phone","email":"Email","licenseNo":"Business / Trade License No.","hireDate":"Hire date","terminationDate":"Termination date","basicSalary":"Basic salary (ETB)","allowances":"Allowances (ETB)","created":"Staff member created.","createdInviteFailed":"Staff member created, but the invitation email failed. Use Resend Invite from the staff list.","saving":"Saving...","profilePhoto":"Profile photo","previewPhoto":"Preview profile photo","changePhoto":"Change photo","uploadingPhoto":"Uploading photo...","photoUploaded":"Profile photo updated.","photoUploadFailed":"Could not update profile photo.","photoProcessingFailed":"Could not process this image.","photoInvalidType":"Choose a valid JPEG, PNG, or WebP image.","photoSourceTooLarge":"Choose an image smaller than 10 MB.","photoTooLarge":"The compressed photo must be under 1 MB.","attendanceDate":"Attendance date","markAllPresent":"Mark all present","attendanceLockedByLeave":"Locked: on approved leave","attendanceLockedByPayroll":"Locked by submitted payroll","attendanceSaveFailed":"Could not save attendance.","attendanceSaved":"Attendance saved.","monthGrid":"Monthly attendance grid","calendarPreference":"Calendar preference","onLeave":"On leave","attendanceStatus.PRESENT":"Present","attendanceStatus.ABSENT":"Absent","attendanceStatus.DAY_OFF":"Day off","attendanceStatus.NO_RECORD":"No record","weekdayShort.SUN":"Su","weekdayShort.MON":"Mo","weekdayShort.TUE":"Tu","weekdayShort.WED":"We","weekdayShort.THU":"Th","weekdayShort.FRI":"Fr","weekdayShort.SAT":"Sa","pendingRequests":"Pending requests","onLeaveToday":"On leave today","approvedThisMonth":"Approved this month","staffLeaveTab":"Staff Leave","leaveTypesTab":"Leave Types","applyForLeave":"Apply for leave","leaveType":"Leave type","startDate":"Start date","endDate":"End date","startHalfDay":"Start with a half day","endHalfDay":"End with a half day","reason":"Reason","applyLeave":"Apply","leaveSaveFailed":"Could not apply for leave.","leaveApplied":"Leave application submitted.","leaveReviewFailed":"Could not review the leave request.","leaveApproved":"Leave approved.","leaveRejected":"Leave rejected.","leaveBalances":"Leave balances","leaveBalancesSubtitle":"Current allowances and leave balances","leaveTrackSubtitle":"Track staff leave allowances and apply for time off","leaveTypesSubtitle":"Configure leave categories and entitlement rules","entitlement":"Annual entitlement","used":"Used","remaining":"Remaining","unlimited":"No limit","leaveHistory":"Leave history","leaveSearchPlaceholder":"Search by staff, leave type, or reason...","clearFilters":"Clear filters","allStaff":"All staff","allLeaveTypes":"All leave types","allStatuses":"All statuses","dateFrom":"Date from","dateTo":"Date to","leaveStatus.PENDING":"Pending","leaveStatus.APPROVED":"Approved","leaveStatus.REJECTED":"Rejected","leaveTypeNames.Annual":"Annual","leaveTypeNames.Sick":"Sick","leaveTypeNames.Unpaid":"Unpaid","leaveTypeNames.Maternity":"Maternity","leaveTypeNames.Paternity":"Paternity","leaveTypeNames.Compassionate":"Compassionate","leaveTypeNames.ANNUAL":"Annual","leaveTypeNames.SICK":"Sick","leaveTypeNames.UNPAID":"Unpaid","leaveTypeNames.MATERNITY":"Maternity","leaveTypeNames.PATERNITY":"Paternity","leaveTypeNames.COMPASSIONATE":"Compassionate","leaveTypeNames.A":"Annual","leaveTypeNames.S":"Sick","leaveTypeNames.U":"Unpaid","days":"days","balanceExceededWarning":"This request exceeds the remaining annual balance. Review before approval.","approve":"Approve","reject":"Reject","noLeaveRequests":"No leave requests match these filters.","paidLeave":"Paid","unpaidLeave":"Unpaid","editLeaveType":"Edit leave type","newLeaveType":"New leave type","typeName":"Name","shortCode":"Short code","typeColor":"Color","annualEntitlement":"Annual entitlement days","requiresApproval":"Requires approval","deactivateLeaveType":"Deactivate","deactivateLeaveTypeDescription":"Are you sure you want to deactivate \"{name}\"? Staff will not be able to select it for new leave applications.","activateLeaveType":"Activate","leaveTypeActivated":"Leave type activated.","leaveTypeDeactivated":"Leave type deactivated.","saveLeaveType":"Save leave type","leaveTypeSaveFailed":"Could not save leave type.","leaveTypeSaved":"Leave type saved.","cancel":"Cancel","calendarYear":"Calendar year","attendancePercent":"Attendance","monthCalendar":"Month calendar","changeSalary":"Record salary change","effectiveDate":"Effective date","salarySaveFailed":"Could not save salary change.","salarySaved":"Salary history updated.","saveSalary":"Save salary change","salarySlips":"Salary slips","salaryChangeHistory":"Salary change history","grossPay":"Gross pay","unpaidLeaveDays":"Unpaid leave days","absentDays":"Absent days","unpaidDeduction":"Unpaid-day deduction","otherDeductions":"Other deductions","netPay":"Net pay","periodStart":"Period start","periodEnd":"Period end","generatingPayroll":"Generating drafts...","generatePayroll":"Generate payroll drafts","payrollGenerateFailed":"Could not generate payroll drafts.","payrollGenerated":"Generated {count} salary slips.","payrollSubmitFailed":"Could not submit salary slip.","draftRefreshed":"Attendance or payroll inputs changed. Review the refreshed draft before submitting.","payrollSubmitted":"Salary slip submitted.","payrollPaymentFailed":"Could not mark salary slip paid.","payrollPaid":"Salary slip marked paid.","reviewAndSubmit":"Review and submit","markPaid":"Mark paid","payslipPdf":"Payslip PDF","noSalarySlips":"No salary slips found.","payrollPeriod":"Payroll period","payrollSearchPlaceholder":"Search by staff, employee #, or warehouse...","paid":"Paid","weeklyOffDays":"Weekly off days","absentDaysAffectPay":"Absent days reduce pay","enabled":"On","disabled":"Off","payrollPolicyWarning":"Confirm the absence deduction policy before using production payroll.","salarySlipStatus.DRAFT":"Draft","salarySlipStatus.SUBMITTED":"Submitted","salarySlipStatus.PAID":"Paid","pdf.title":"Salary slip","pdf.employee":"Employee","pdf.employeeNumber":"Employee number","pdf.warehouse":"Warehouse","pdf.period":"Pay period","pdf.basicSalary":"Basic salary","pdf.allowances":"Allowances","pdf.grossPay":"Gross pay","pdf.unpaidLeave":"Unpaid leave days","pdf.absentDays":"Absent days","pdf.unpaidDeduction":"Unpaid-day deduction","pdf.otherDeductions":"Other deductions","pdf.netPay":"Net pay","pdf.status":"Status","noneAssigned":"None assigned","periodCol":"Period","statusCol":"Status","payslipCol":"Payslip","effectiveDateCol":"Effective Date","recordedByCol":"Recorded By","manageCompSubtitle":"Manage compensation, salary slips, and rate adjustments","copyEmailTooltip":"Click to copy email","copyPhoneTooltip":"Click to copy phone","noPhotoAvailable":"No photo available","periodEndAfterStart":"Period end must be on or after Period start.","leaveBalancesDescription":"Track staff leave allowances and apply for time off","leaveTypesDescription":"Configure leave categories and entitlement rules","calendarColumnNoteEC":"Day columns match Ethiopian Calendar (EC)","calendarColumnNoteGC":"Day columns match Gregorian Calendar (GC)","noEmployeesAttendance":"No employees found for attendance tracking.","attendanceLegend":"Legend","calendarEthiopian":"Ethiopian Calendar","calendarGregorian":"Gregorian Calendar","presentDaysInYear":"{count} present days in {year}","unmarkedOnly":"Unmarked only","attendanceBeforeHireDate":"Before hire date","attendanceAfterTerminationDate":"After termination date","attendanceNote":"Attendance note","attendanceNotePlaceholder":"Add a note (e.g. half-day, late)...","saveNote":"Save note","selectEmployee":"Select staff member","noStaffFound":"No staff members found","noLeaveApplicationsRecorded":"No leave applications recorded.","leaveProfileUnavailable":"No staff profile is linked to your account.","copyEmailFailed":"Failed to copy email","copyPhoneFailed":"Failed to copy phone","allWarehouses":"All Warehouses"};
+const t = (key: string) => tMessages[key] ?? key;
   const router = useRouter();
   const calendar = useCalendarPreference(calendarPreference);
   const [bulkPending, startBulkTransition] = useTransition();
@@ -204,10 +205,10 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
     });
     if (!result?.data?.success) {
       setLocalRecords(previous);
-      toast.error(result?.serverError || "Attendance Save Failed");
+      toast.error(result?.serverError || "Could not save attendance.");
       return;
     }
-    toast.success("Attendance Saved");
+    toast.success("Attendance saved.");
     router.refresh();
   }
 
@@ -251,18 +252,18 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
         });
         if (!result?.data?.success) {
           setLocalRecords(previous);
-          toast.error(result?.serverError || "Attendance Save Failed");
+          toast.error(result?.serverError || "Could not save attendance.");
           return;
         }
       }
-      toast.success("Attendance Saved");
+      toast.success("Attendance saved.");
       router.refresh();
     });
   }
 
   const statusLabel = (status: string, leaveType?: ApprovedLeave["leaveType"] | null) =>
     status === "ON_LEAVE"
-      ? `${"On Leave"}: ${leaveType?.name ?? ""}`
+      ? `${"On leave"}: ${leaveType?.name ?? ""}`
       : t(`attendanceStatus.${status}`);
 
   function markSymbol(status: string, leaveType?: ApprovedLeave["leaveType"] | null) {
@@ -284,10 +285,10 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <label htmlFor="attendance-date" className="text-sm font-medium">{"Attendance Date"}</label>
+          <label htmlFor="attendance-date" className="text-sm font-medium">{"Attendance date"}</label>
           <DatePicker
             id="attendance-date"
-            ariaLabel={"Attendance Date"}
+            ariaLabel={"Attendance date"}
             value={date}
             maxDate={today}
             onChange={(value) => {
@@ -307,7 +308,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
             onClick={() => setUnmarkedOnly((v) => !v)}
             className="flex-1 sm:flex-none"
           >
-            {"Unmarked Only"} ({dailySummary.unmarked})
+            {"Unmarked only"} ({dailySummary.unmarked})
           </Button>
           <Button
             type="button"
@@ -315,7 +316,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
             onClick={markAllPresent}
             className="flex-1 sm:flex-none"
           >
-            {"Mark All Present"}
+            {"Mark all present"}
           </Button>
         </div>
       </div>
@@ -323,19 +324,19 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
       {/* Daily summary strip */}
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="rounded-md border bg-card px-2.5 py-1 font-medium">
-          {"PRESENT"}: <span className="text-green-600 dark:text-green-400 font-semibold">{dailySummary.present}</span>
+          {"Present"}: <span className="text-green-600 dark:text-green-400 font-semibold">{dailySummary.present}</span>
         </span>
         <span className="rounded-md border bg-card px-2.5 py-1 font-medium">
-          {"ABSENT"}: <span className="text-red-600 dark:text-red-400 font-semibold">{dailySummary.absent}</span>
+          {"Absent"}: <span className="text-red-600 dark:text-red-400 font-semibold">{dailySummary.absent}</span>
         </span>
         <span className="rounded-md border bg-card px-2.5 py-1 font-medium">
-          {"On Leave"}: <span className="font-semibold">{dailySummary.onLeave}</span>
+          {"On leave"}: <span className="font-semibold">{dailySummary.onLeave}</span>
         </span>
         <span className="rounded-md border bg-card px-2.5 py-1 font-medium">
-          {"DAY OFF"}: <span className="font-semibold">{dailySummary.dayOff}</span>
+          {"Day off"}: <span className="font-semibold">{dailySummary.dayOff}</span>
         </span>
         <span className="rounded-md border bg-card px-2.5 py-1 font-medium">
-          {"NO RECORD"}: <span className="font-semibold">{dailySummary.unmarked}</span>
+          {"No record"}: <span className="font-semibold">{dailySummary.unmarked}</span>
         </span>
       </div>
 
@@ -383,13 +384,13 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                 <span className="text-muted-foreground text-xs">{statusLabel(current.status, current.leaveType)}</span>
               </div>
               {current.status === "ON_LEAVE" ? (
-                <span className="text-muted-foreground text-sm">{"Attendance Locked By Leave"}</span>
+                <span className="text-muted-foreground text-sm">{"Locked: on approved leave"}</span>
               ) : locked ? (
-                <span className="text-muted-foreground text-sm">{"Attendance Locked By Payroll"}</span>
+                <span className="text-muted-foreground text-sm">{"Locked by submitted payroll"}</span>
               ) : beforeHire ? (
-                <span className="text-muted-foreground text-sm">{"Attendance Before Hire Date"}</span>
+                <span className="text-muted-foreground text-sm">{"Before hire date"}</span>
               ) : afterTerm ? (
-                <span className="text-muted-foreground text-sm">{"Attendance After Termination Date"}</span>
+                <span className="text-muted-foreground text-sm">{"After termination date"}</span>
               ) : (
                 <div className="flex flex-wrap items-center gap-1.5">
                   <Button
@@ -398,9 +399,9 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                     variant={current.status === "PRESENT" ? "default" : "outline"}
                     disabled={disabled}
                     onClick={() => mark(employee.id, date, "PRESENT")}
-                    aria-label={`${employee.firstName} ${employee.lastName}: ${"PRESENT"}`}
+                    aria-label={`${employee.firstName} ${employee.lastName}: ${"Present"}`}
                   >
-                    ✓ {"PRESENT"}
+                    ✓ {"Present"}
                   </Button>
                   <Button
                     type="button"
@@ -408,9 +409,9 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                     variant={current.status === "ABSENT" ? "destructive" : "outline"}
                     disabled={disabled}
                     onClick={() => mark(employee.id, date, "ABSENT")}
-                    aria-label={`${employee.firstName} ${employee.lastName}: ${"ABSENT"}`}
+                    aria-label={`${employee.firstName} ${employee.lastName}: ${"Absent"}`}
                   >
-                    X {"ABSENT"}
+                    X {"Absent"}
                   </Button>
                   <Button
                     type="button"
@@ -418,9 +419,9 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                     variant={current.status === "DAY_OFF" ? "secondary" : "outline"}
                     disabled={disabled}
                     onClick={() => mark(employee.id, date, "DAY_OFF")}
-                    aria-label={`${employee.firstName} ${employee.lastName}: ${"DAY OFF"}`}
+                    aria-label={`${employee.firstName} ${employee.lastName}: ${"Day off"}`}
                   >
-                    · {"DAY OFF"}
+                    · {"Day off"}
                   </Button>
                   <NotePopover
                     employeeName={`${employee.firstName} ${employee.lastName}`}
@@ -435,9 +436,9 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                           : "PRESENT";
                       return mark(employee.id, date, statusToSave, note);
                     }}
-                    label={"Attendance Note"}
-                    placeholder={"Attendance Note Placeholder"}
-                    saveLabel={"Save Note"}
+                    label={"Attendance note"}
+                    placeholder={"Add a note (e.g. half-day, late)..."}
+                    saveLabel={"Save note"}
                   />
                 </div>
               )}
@@ -448,16 +449,16 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">{"Month Grid"}</h2>
+          <h2 className="text-lg font-semibold">{"Monthly attendance grid"}</h2>
           <span className="text-xs text-muted-foreground font-medium">
             {calendar === "ETHIOPIAN"
-              ? "Calendar Column Note EC"
-              : "Calendar Column Note GC"}
+              ? "Day columns match Ethiopian Calendar (EC)"
+              : "Day columns match Gregorian Calendar (GC)"}
           </span>
         </div>
         {employees.length === 0 ? (
           <p className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">
-            {"No Employees Attendance"}
+            {"No employees found for attendance tracking."}
           </p>
         ) : (
         <div className="overflow-auto rounded-xl border bg-card">
@@ -528,10 +529,10 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                           onSelect={(nextStatus, noteText) =>
                             mark(employee.id, key, nextStatus, noteText)
                           }
-                          presentLabel={"PRESENT"}
-                          absentLabel={"ABSENT"}
-                          dayOffLabel={"DAY OFF"}
-                          notePlaceholder={"Attendance Note Placeholder"}
+                          presentLabel={"Present"}
+                          absentLabel={"Absent"}
+                          dayOffLabel={"Day off"}
+                          notePlaceholder={"Add a note (e.g. half-day, late)..."}
                         >
                           {markSymbol(current.status, current.leaveType)}
                         </GridCellPopover>
@@ -546,30 +547,30 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
         )}
         {/* Legend */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground pt-1">
-          <span className="font-medium text-foreground">{"Attendance Legend"}:</span>
+          <span className="font-medium text-foreground">{"Legend"}:</span>
           <span className="flex items-center gap-1.5">
             <span className="flex size-5 items-center justify-center rounded-full bg-green-600 text-[10px] font-bold text-white">✓</span>
-            {"PRESENT"}
+            {"Present"}
           </span>
           <span className="flex items-center gap-1.5">
             <span className="flex size-5 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white">X</span>
-            {"ABSENT"}
+            {"Absent"}
           </span>
           <span className="flex items-center gap-1.5">
             <span className="text-muted-foreground text-base leading-none">·</span>
-            {"DAY OFF"}
+            {"Day off"}
           </span>
           <span className="flex items-center gap-1.5">
             <span className="border-muted-foreground/50 size-4 rounded-full border" />
-            {"NO RECORD"}
+            {"No record"}
           </span>
           <span className="flex items-center gap-1.5">
             <span className="flex size-5 items-center justify-center rounded-full text-[9px] font-bold text-white bg-blue-400">AL</span>
-            {"On Leave"}
+            {"On leave"}
           </span>
         </div>
         <p className="text-muted-foreground text-xs">
-          {"Calendar Preference"}: {calendar === "ETHIOPIAN" ? "Calendar Ethiopian" : "Calendar Gregorian"}
+          {"Calendar preference"}: {calendar === "ETHIOPIAN" ? "Ethiopian Calendar" : "Gregorian Calendar"}
         </p>
       </section>
     </div>

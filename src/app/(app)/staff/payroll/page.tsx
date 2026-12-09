@@ -11,9 +11,7 @@ import { serializeForClient } from "@/lib/serialize";
 
 export const dynamic = "force-dynamic";
 
-export default async function PayrollPage({ }: {
-  params: Promise<{ locale: "en" | "am" }>;
-}) {
+export default async function PayrollPage() {
   const user = await requireActiveUser();
   if (
     user.role !== Role.SYSTEM_ADMIN &&
@@ -30,12 +28,11 @@ export default async function PayrollPage({ }: {
       />
     );
   }
-
   const data = await getPayrollPageData();
   const serializedData = serializeForClient(data);
   return (
     <div className="space-y-5">
-      <PageHeader title="Payroll" description="Manage staff salaries, deductions, and payslips" />
+      <PageHeader title="Payroll" description="Prepare salary drafts, review deductions, submit slips, and record payment." />
       <StaffNavigation showPayroll />
       <PayrollPageClient
         employees={serializedData.employees}

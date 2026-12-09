@@ -68,7 +68,7 @@ export default async function StaffPage({ searchParams,
 
   return (
     <div className="space-y-5">
-      <PageHeader title={"Title"} description={"Subtitle"} />
+      <PageHeader title={"Staff"} description={"Manage employee records, attendance, leave, and payroll."} />
       <StaffNavigation
         showPayroll={user.role === Role.SYSTEM_ADMIN || user.role === Role.ADMIN}
       />

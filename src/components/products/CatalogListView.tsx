@@ -205,7 +205,7 @@ export function CatalogListView({
         }}
         searchPlaceholder={"Search..."}
         isFiltered={Boolean(search.trim() || selectedCategory)}
-        resetLabel={"Clear Filters"}
+        resetLabel={"Clear filters"}
         onReset={handleReset}
         isLoading={isPending}
         actionComponent={viewSwitcher}
@@ -239,7 +239,7 @@ export function CatalogListView({
                     value={selectedCategory}
                     onChange={(val) => setSelectedCategory(val)}
                     placeholder={"All Categories"}
-                    searchPlaceholder={"Search Categories"}
+                    searchPlaceholder={"Search categories..."}
                     clearable
                   />
                 </div>
@@ -254,7 +254,7 @@ export function CatalogListView({
                     setMobileFiltersOpen(false);
                   }}
                 >
-                  {"Clear Filters"}
+                  {"Clear filters"}
                 </Button>
                 <Button
                   type="button"
@@ -282,8 +282,8 @@ export function CatalogListView({
                 applyFilters({ category: val || null });
               }}
               placeholder={"All Categories"}
-              searchPlaceholder={"Search Categories"}
-              emptyText={"No Results"}
+              searchPlaceholder={"Search categories..."}
+              emptyText={"No results match your search"}
               clearable
               className="h-8 text-xs"
             />
@@ -295,18 +295,18 @@ export function CatalogListView({
       {products.length === 0 ? (
         Boolean(search.trim() || selectedCategory) ? (
           <EmptyState
-            title={"No Data"}
-            description={"No Match Desc"}
+            title={"No data available"}
+            description={"Try adjusting your search criteria or clear the filters to view all products."}
             action={
               <Button size="sm" variant="outline" onClick={handleReset}>
-                {"Clear Filters"}
+                {"Clear filters"}
               </Button>
             }
           />
         ) : (
           <EmptyState
-            title={"No Data"}
-            description={"No Products Desc"}
+            title={"No data available"}
+            description={"Add your first product to the catalog to get started."}
             action={
               canCreateProduct ? (
                 <Link href="/products/new">
@@ -435,7 +435,7 @@ export function CatalogListView({
                       <th className="py-3 px-4 text-left">
                         <TableSortHeader
                           field="name"
-                          title={"Col Product Info"}
+                          title={"Product Name & Brand"}
                           activeField={sortBy}
                           direction={sortDirection}
                           onSort={changeSort}
@@ -451,7 +451,7 @@ export function CatalogListView({
                           onSort={changeSort}
                         />
                       </th>
-                      <th className="py-3 px-4 text-left">{"Col Packaging Prices"}</th>
+                      <th className="py-3 px-4 text-left">{"Packaging & Retail Prices"}</th>
                       <th className="py-3 px-4 text-center">
                         <TableSortHeader
                           field="isActive"
@@ -659,7 +659,7 @@ export function CatalogListView({
 
                       <div className="text-xs space-y-1 bg-muted/30 p-2 rounded">
                         <div className="font-semibold text-muted-foreground text-[10px]">
-                          {"Col Packaging Prices".toUpperCase()}
+                          {"Packaging & Retail Prices".toUpperCase()}
                         </div>
                         {product.units.map((u) => {
                           const price = u.branchPrices?.[0]?.price ?? u.defaultPrice;

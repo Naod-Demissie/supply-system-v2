@@ -55,7 +55,7 @@ export function CollectPaymentDialog({
   const handleCollect = () => {
     const numAmount = parseFloat(amount);
     if (isNaN(numAmount) || numAmount < 0.01 || Math.round(numAmount * 100) !== Number((numAmount * 100).toFixed(6))) {
-      toast.error("Invalid Amount");
+      toast.error("Please enter a valid amount greater than zero.");
       return;
     }
 
@@ -69,11 +69,11 @@ export function CollectPaymentDialog({
       });
 
       if (!res?.data?.payment) {
-        toast.error(res?.serverError || "Error Collecting");
+        toast.error(res?.serverError || "Failed to collect payment.");
         return;
       }
 
-      toast.success(`Success Collecting (${numAmount.toFixed(2)})`);
+      toast.success("Payment collected successfully.");
       onOpenChange(false);
       onSuccess();
     });
@@ -83,7 +83,7 @@ export function CollectPaymentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{`Title (${account.name})`}</DialogTitle>
+          <DialogTitle>{"Collect Debt Payment"}</DialogTitle>
           <p className="text-xs text-muted-foreground">
             {"Current Balance"}:{" "}
             <strong className="text-foreground font-mono">
@@ -94,7 +94,7 @@ export function CollectPaymentDialog({
 
         <div className="space-y-4 py-2 text-xs">
           <div>
-            <Label className="text-xs" required>{"Payment Amount"}</Label>
+            <Label className="text-xs" required>{"Payment Amount (ETB)"}</Label>
             <Input
               type="number"
               step="0.01"
@@ -111,7 +111,7 @@ export function CollectPaymentDialog({
             <Select value={method} onValueChange={(val) => val && setMethod(val as PaymentMethod)}>
               <SelectTrigger className="w-full mt-1 h-9">
                 <SelectValue>
-                  {method === "CASH" ? "Cash" : "Bank"}
+                  {method === "CASH" ? "Cash" : "Bank Transfer"}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -124,7 +124,7 @@ export function CollectPaymentDialog({
                 <SelectItem value="BANK_TRANSFER">
                   <span className="flex items-center gap-1.5">
                     <Building className="h-4 w-4 text-violet-600" />
-                    {"Bank"}
+                    {"Bank Transfer"}
                   </span>
                 </SelectItem>
               </SelectContent>
@@ -133,7 +133,7 @@ export function CollectPaymentDialog({
 
           {method === "BANK_TRANSFER" && (
             <div>
-              <Label className="text-xs" required>{"Reference"}</Label>
+              <Label className="text-xs" required>{"Payment Reference / Receipt #"}</Label>
               <Input
                 placeholder="e.g. CBE Transaction Ref"
                 value={reference}
@@ -162,7 +162,7 @@ export function CollectPaymentDialog({
             disabled={isPending}
             className="w-full sm:w-auto"
           >
-            {isPending ? "Saving..." : "Confirm Collection"}
+            {isPending ? "Saving..." : "Confirm & Record Payment"}
           </Button>
           <Button
             type="button"

@@ -14,7 +14,9 @@ export const metadata = {
   title: "Categories",
 };
 
-export default async function CategoriesPage() {
+export default async function CategoriesPage({ }: {
+  params?: Promise<{ locale?: string }>;
+}) {
   const user = await requireActiveUser();
 
   if (!can(user.role, "category:manage")) {
@@ -40,7 +42,7 @@ export default async function CategoriesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Categories"
-        description="Organize your product catalog with categories"
+        description="Organize products into wholesale and retail categories"
         className="w-full"
       />
       <CatalogNavTabs />

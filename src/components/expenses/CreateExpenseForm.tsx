@@ -67,7 +67,7 @@ function ExpenseFormFields({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^\d+(?:\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
-      toast.error("Invalid Amount");
+      toast.error("Enter a valid amount greater than zero.");
       return;
     }
 
@@ -84,11 +84,11 @@ function ExpenseFormFields({
         });
 
         if (!res?.data?.success) {
-          toast.error(res?.serverError || "Update Failed");
+          toast.error(res?.serverError || "Could not update the expense.");
           return;
         }
 
-        toast.success("Success Updated");
+        toast.success("Expense updated successfully");
         onSuccess?.();
       } else {
         const res = await createExpenseAction({
@@ -101,11 +101,11 @@ function ExpenseFormFields({
         });
 
         if (!res?.data?.expense) {
-          toast.error(res?.serverError || "Create Failed");
+          toast.error(res?.serverError || "Could not record the expense.");
           return;
         }
 
-        toast.success("Success Created");
+        toast.success("Expense recorded successfully");
         onSuccess?.();
       }
     });
@@ -116,14 +116,14 @@ function ExpenseFormFields({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1 sm:col-span-2">
           <Label className="block text-xs" required>
-            {"Expense Type"}
+            {"Expense type"}
           </Label>
           <Select
             value={expenseTypeId}
             onValueChange={(val) => val && setExpenseTypeId(val)}
           >
             <SelectTrigger className="h-9 w-full">
-              <SelectValue placeholder={"Expense Type"}>
+              <SelectValue placeholder={"Expense type"}>
                 {expenseTypes.find((item) => item.id === expenseTypeId)?.name}
               </SelectValue>
             </SelectTrigger>
@@ -162,10 +162,10 @@ function ExpenseFormFields({
           <Label
             htmlFor="expense-date"
             className="block truncate text-xs"
-            title={"Date Gregorian"}
+            title={"Expense date"}
             required
           >
-            {"Date Gregorian"}
+            {"Expense date"}
           </Label>
           <DatePicker
             id="expense-date"

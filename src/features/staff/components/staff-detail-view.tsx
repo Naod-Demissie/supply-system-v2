@@ -143,7 +143,8 @@ export function StaffDetailView({
     paidAt: string | null;
   }[];
 }) {
-const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+const tMessages: Record<string, string> = {"title":"Staff","subtitle":"Manage employee records, attendance, leave, and payroll.","areaNavigation":"Staff sections","staffTab":"Staff","newStaffTitle":"Create staff member","newStaffDescription":"Create the login account and staff profile together.","employmentDetails":"Employment details","staffBranch":"Primary staff warehouse","editStaff":"Edit staff member","editStaffDescription":"Update account access and warehouse assignments.","inviteStaff":"Create staff and send invitation","updateStaff":"Update staff","attendanceTab":"Attendance","leaveTab":"Leave","payrollTab":"Payroll","overviewTab":"Overview","salaryHistoryTab":"Payroll history","backToStaff":"Back to Staff list","previewProfilePhoto":"Profile Photo Preview","copiedEmail":"Email copied to clipboard","copiedPhone":"Phone number copied to clipboard","attendanceTitle":"Staff Attendance","attendanceDescription":"Mark daily attendance and review the monthly grid.","leaveTitle":"Staff Leave","leaveDescription":"Apply for leave, review requests, and manage leave types.","payrollTitle":"Payroll","payrollDescription":"Prepare salary drafts, review deductions, submit slips, and record payment.","warehouse":"Warehouse","selectBranch":"Select warehouse","name":"Name","employeeNumber":"Employee number","jobTitle":"Job title","status":"Status","notes":"Notes","active":"Active","inactive":"Inactive","salary":"Basic salary","noStaff":"No staff records found for this warehouse.","newStaff":"New staff member","phone":"Phone","email":"Email","licenseNo":"Business / Trade License No.","hireDate":"Hire date","terminationDate":"Termination date","basicSalary":"Basic salary (ETB)","allowances":"Allowances (ETB)","created":"Staff member created.","createdInviteFailed":"Staff member created, but the invitation email failed. Use Resend Invite from the staff list.","saving":"Saving...","profilePhoto":"Profile photo","previewPhoto":"Preview profile photo","changePhoto":"Change photo","uploadingPhoto":"Uploading photo...","photoUploaded":"Profile photo updated.","photoUploadFailed":"Could not update profile photo.","photoProcessingFailed":"Could not process this image.","photoInvalidType":"Choose a valid JPEG, PNG, or WebP image.","photoSourceTooLarge":"Choose an image smaller than 10 MB.","photoTooLarge":"The compressed photo must be under 1 MB.","attendanceDate":"Attendance date","markAllPresent":"Mark all present","attendanceLockedByLeave":"Locked: on approved leave","attendanceLockedByPayroll":"Locked by submitted payroll","attendanceSaveFailed":"Could not save attendance.","attendanceSaved":"Attendance saved.","monthGrid":"Monthly attendance grid","calendarPreference":"Calendar preference","onLeave":"On leave","attendanceStatus.PRESENT":"Present","attendanceStatus.ABSENT":"Absent","attendanceStatus.DAY_OFF":"Day off","attendanceStatus.NO_RECORD":"No record","weekdayShort.SUN":"Su","weekdayShort.MON":"Mo","weekdayShort.TUE":"Tu","weekdayShort.WED":"We","weekdayShort.THU":"Th","weekdayShort.FRI":"Fr","weekdayShort.SAT":"Sa","pendingRequests":"Pending requests","onLeaveToday":"On leave today","approvedThisMonth":"Approved this month","staffLeaveTab":"Staff Leave","leaveTypesTab":"Leave Types","applyForLeave":"Apply for leave","leaveType":"Leave type","startDate":"Start date","endDate":"End date","startHalfDay":"Start with a half day","endHalfDay":"End with a half day","reason":"Reason","applyLeave":"Apply","leaveSaveFailed":"Could not apply for leave.","leaveApplied":"Leave application submitted.","leaveReviewFailed":"Could not review the leave request.","leaveApproved":"Leave approved.","leaveRejected":"Leave rejected.","leaveBalances":"Leave balances","leaveBalancesSubtitle":"Current allowances and leave balances","leaveTrackSubtitle":"Track staff leave allowances and apply for time off","leaveTypesSubtitle":"Configure leave categories and entitlement rules","entitlement":"Annual entitlement","used":"Used","remaining":"Remaining","unlimited":"No limit","leaveHistory":"Leave history","leaveSearchPlaceholder":"Search by staff, leave type, or reason...","clearFilters":"Clear filters","allStaff":"All staff","allLeaveTypes":"All leave types","allStatuses":"All statuses","dateFrom":"Date from","dateTo":"Date to","leaveStatus.PENDING":"Pending","leaveStatus.APPROVED":"Approved","leaveStatus.REJECTED":"Rejected","leaveTypeNames.Annual":"Annual","leaveTypeNames.Sick":"Sick","leaveTypeNames.Unpaid":"Unpaid","leaveTypeNames.Maternity":"Maternity","leaveTypeNames.Paternity":"Paternity","leaveTypeNames.Compassionate":"Compassionate","leaveTypeNames.ANNUAL":"Annual","leaveTypeNames.SICK":"Sick","leaveTypeNames.UNPAID":"Unpaid","leaveTypeNames.MATERNITY":"Maternity","leaveTypeNames.PATERNITY":"Paternity","leaveTypeNames.COMPASSIONATE":"Compassionate","leaveTypeNames.A":"Annual","leaveTypeNames.S":"Sick","leaveTypeNames.U":"Unpaid","days":"days","balanceExceededWarning":"This request exceeds the remaining annual balance. Review before approval.","approve":"Approve","reject":"Reject","noLeaveRequests":"No leave requests match these filters.","paidLeave":"Paid","unpaidLeave":"Unpaid","editLeaveType":"Edit leave type","newLeaveType":"New leave type","typeName":"Name","shortCode":"Short code","typeColor":"Color","annualEntitlement":"Annual entitlement days","requiresApproval":"Requires approval","deactivateLeaveType":"Deactivate","deactivateLeaveTypeDescription":"Are you sure you want to deactivate \"{name}\"? Staff will not be able to select it for new leave applications.","activateLeaveType":"Activate","leaveTypeActivated":"Leave type activated.","leaveTypeDeactivated":"Leave type deactivated.","saveLeaveType":"Save leave type","leaveTypeSaveFailed":"Could not save leave type.","leaveTypeSaved":"Leave type saved.","cancel":"Cancel","calendarYear":"Calendar year","attendancePercent":"Attendance","monthCalendar":"Month calendar","changeSalary":"Record salary change","effectiveDate":"Effective date","salarySaveFailed":"Could not save salary change.","salarySaved":"Salary history updated.","saveSalary":"Save salary change","salarySlips":"Salary slips","salaryChangeHistory":"Salary change history","grossPay":"Gross pay","unpaidLeaveDays":"Unpaid leave days","absentDays":"Absent days","unpaidDeduction":"Unpaid-day deduction","otherDeductions":"Other deductions","netPay":"Net pay","periodStart":"Period start","periodEnd":"Period end","generatingPayroll":"Generating drafts...","generatePayroll":"Generate payroll drafts","payrollGenerateFailed":"Could not generate payroll drafts.","payrollGenerated":"Generated {count} salary slips.","payrollSubmitFailed":"Could not submit salary slip.","draftRefreshed":"Attendance or payroll inputs changed. Review the refreshed draft before submitting.","payrollSubmitted":"Salary slip submitted.","payrollPaymentFailed":"Could not mark salary slip paid.","payrollPaid":"Salary slip marked paid.","reviewAndSubmit":"Review and submit","markPaid":"Mark paid","payslipPdf":"Payslip PDF","noSalarySlips":"No salary slips found.","payrollPeriod":"Payroll period","payrollSearchPlaceholder":"Search by staff, employee #, or warehouse...","paid":"Paid","weeklyOffDays":"Weekly off days","absentDaysAffectPay":"Absent days reduce pay","enabled":"On","disabled":"Off","payrollPolicyWarning":"Confirm the absence deduction policy before using production payroll.","salarySlipStatus.DRAFT":"Draft","salarySlipStatus.SUBMITTED":"Submitted","salarySlipStatus.PAID":"Paid","pdf.title":"Salary slip","pdf.employee":"Employee","pdf.employeeNumber":"Employee number","pdf.warehouse":"Warehouse","pdf.period":"Pay period","pdf.basicSalary":"Basic salary","pdf.allowances":"Allowances","pdf.grossPay":"Gross pay","pdf.unpaidLeave":"Unpaid leave days","pdf.absentDays":"Absent days","pdf.unpaidDeduction":"Unpaid-day deduction","pdf.otherDeductions":"Other deductions","pdf.netPay":"Net pay","pdf.status":"Status","noneAssigned":"None assigned","periodCol":"Period","statusCol":"Status","payslipCol":"Payslip","effectiveDateCol":"Effective Date","recordedByCol":"Recorded By","manageCompSubtitle":"Manage compensation, salary slips, and rate adjustments","copyEmailTooltip":"Click to copy email","copyPhoneTooltip":"Click to copy phone","noPhotoAvailable":"No photo available","periodEndAfterStart":"Period end must be on or after Period start.","leaveBalancesDescription":"Track staff leave allowances and apply for time off","leaveTypesDescription":"Configure leave categories and entitlement rules","calendarColumnNoteEC":"Day columns match Ethiopian Calendar (EC)","calendarColumnNoteGC":"Day columns match Gregorian Calendar (GC)","noEmployeesAttendance":"No employees found for attendance tracking.","attendanceLegend":"Legend","calendarEthiopian":"Ethiopian Calendar","calendarGregorian":"Gregorian Calendar","presentDaysInYear":"{count} present days in {year}","unmarkedOnly":"Unmarked only","attendanceBeforeHireDate":"Before hire date","attendanceAfterTerminationDate":"After termination date","attendanceNote":"Attendance note","attendanceNotePlaceholder":"Add a note (e.g. half-day, late)...","saveNote":"Save note","selectEmployee":"Select staff member","noStaffFound":"No staff members found","noLeaveApplicationsRecorded":"No leave applications recorded.","leaveProfileUnavailable":"No staff profile is linked to your account.","copyEmailFailed":"Failed to copy email","copyPhoneFailed":"Failed to copy phone","allWarehouses":"All Warehouses"};
+const t = (key: string) => tMessages[key] ?? key;
   const router = useRouter();
   const preference = useCalendarPreference(calendar);
   const canManagePayroll = role === Role.SYSTEM_ADMIN || role === Role.ADMIN;
@@ -190,14 +191,14 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
     label: string;
     icon: React.ComponentType<{ className?: string }>;
   }> = [
-    { key: "overview", label: "Overview Tab", icon: User },
-    { key: "attendance", label: "Attendance Tab", icon: CalendarCheck },
-    { key: "leave", label: "Leave Tab", icon: CalendarDays },
+    { key: "overview", label: "Overview", icon: User },
+    { key: "attendance", label: "Attendance", icon: CalendarCheck },
+    { key: "leave", label: "Leave", icon: CalendarDays },
     ...(canManagePayroll
       ? [
           {
             key: "payroll" as const,
-            label: "Salary History Tab", // Payroll history
+            label: "Payroll history", // Payroll history
             icon: CreditCard,
           },
         ]
@@ -217,10 +218,10 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
         reason,
       });
       if (!result?.data?.success) {
-        toast.error(result?.serverError || "Leave Save Failed");
+        toast.error(result?.serverError || "Could not apply for leave.");
         return;
       }
-      toast.success("Leave Applied");
+      toast.success("Leave application submitted.");
       setIsLeaveDialogOpen(false);
       router.refresh();
     });
@@ -230,11 +231,11 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
     startTransition(async () => {
       const result = await reviewLeaveAction({ id, decision });
       if (!result?.data?.success) {
-        toast.error(result?.serverError || "Leave Review Failed");
+        toast.error(result?.serverError || "Could not review the leave request.");
         return;
       }
       toast.success(
-        (decision === "APPROVED" ? "Leave request approved" : "Leave request rejected")
+        (decision === "APPROVED" ? "Leave approved." : "Leave rejected.")
       );
       router.refresh();
     });
@@ -260,10 +261,10 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
         effectiveDate,
       });
       if (!result?.data?.success) {
-        toast.error(result?.serverError || "Salary Save Failed");
+        toast.error(result?.serverError || "Could not save salary change.");
         return;
       }
-      toast.success("Salary Saved");
+      toast.success("Salary history updated.");
       setIsSalaryDialogOpen(false);
       router.refresh();
     });
@@ -281,7 +282,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
       {/* Purchasing-style Tab switcher (icons with labels, underline active indicator) */}
       <div className="overflow-x-auto overflow-y-hidden border-b border-stone-200 dark:border-zinc-800">
         <nav
-          aria-label={"Title"}
+          aria-label={"Staff"}
           className="flex min-w-max gap-3 px-1 sm:gap-8"
         >
           {tabs.map((tab) => {
@@ -312,23 +313,23 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
       {activeTab === "overview" && (
         <div className="space-y-6">
           <section className="grid gap-4 rounded-2xl border border-stone-200/80 bg-white p-5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900 sm:grid-cols-2 lg:grid-cols-3">
-            <Detail label={"Employee Number"} value={employee.employeeNumber || "—"} />
+            <Detail label={"Employee number"} value={employee.employeeNumber || "—"} />
             <Detail
-              label={"Job Title"}
+              label={"Job title"}
               value={formatEnumValue(employee.jobTitle)}
             />
             <Detail label={"Warehouse"} value={employee.warehouse?.name ?? "HQ"} />
             <Detail label={"Phone"} value={employee.phone ? formatEthiopianPhone(employee.phone) : "—"} />
             <Detail label={"Email"} value={employee.email || "—"} />
             <Detail
-              label={"Hire Date"}
+              label={"Hire date"}
               value={formatDateOnly(employee.hireDate, {
                 calendar: preference,
                 locale,
               })}
             />
             <Detail
-              label={"Termination Date"}
+              label={"Termination date"}
               value={
                 employee.terminationDate
                   ? formatDateOnly(employee.terminationDate, {
@@ -345,11 +346,11 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
             {canManagePayroll && (
               <>
                 <Detail
-                  label={"Basic Salary"}
+                  label={"Basic salary (ETB)"}
                   value={employee.basicSalary ? formatETB(employee.basicSalary, locale) : "—"}
                 />
                 <Detail
-                  label={"Allowances"}
+                  label={"Allowances (ETB)"}
                   value={employee.allowances ? formatETB(employee.allowances, locale) : "—"}
                 />
               </>
@@ -377,10 +378,10 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold text-stone-900 dark:text-zinc-100">
-                  {"Leave Balances"}
+                  {"Leave balances"}
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  {"Leave Balances Subtitle"}
+                  {"Current allowances and leave balances"}
                 </p>
               </div>
               {(role === Role.SYSTEM_ADMIN || role === Role.ADMIN) && (
@@ -390,7 +391,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                   className="w-full sm:w-auto flex items-center justify-center gap-1.5"
                 >
                   <Plus className="size-4" />
-                  {"Apply For Leave"}
+                  {"Apply for leave"}
                 </Button>
               )}
             </div>
@@ -416,7 +417,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                     </div>
                     <div className="mt-3 text-xs text-muted-foreground flex items-center justify-between gap-1 flex-wrap">
                       <span>
-                        {"Entitlement"}: <strong className="text-foreground">{balance.entitlement ?? "Unlimited"}</strong>
+                        {"Annual entitlement"}: <strong className="text-foreground">{balance.entitlement ?? "No limit"}</strong>
                       </span>
                       <span>
                         {"Used"}: <strong className="text-foreground">{balance.used}</strong>
@@ -424,7 +425,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                       <span>
                         {"Remaining"}:{" "}
                         <strong className="text-foreground">
-                          {balance.remaining ?? "Unlimited"}
+                          {balance.remaining ?? "No limit"}
                         </strong>
                       </span>
                     </div>
@@ -438,11 +439,11 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
             <Dialog open={isLeaveDialogOpen} onOpenChange={setIsLeaveDialogOpen}>
               <DialogContent className="max-w-md">
                 <DialogHeader>
-                  <DialogTitle>{"Apply For Leave"}</DialogTitle>
+                  <DialogTitle>{"Apply for leave"}</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={submitLeave} className="space-y-4 pt-2">
                   <div className="space-y-1">
-                    <Label required>{"Leave Type"}</Label>
+                    <Label required>{"Leave type"}</Label>
                     <Select
                       value={leaveTypeId}
                       onValueChange={(val) => {
@@ -450,7 +451,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                       }}
                     >
                       <SelectTrigger className="h-10 w-full text-sm">
-                        <SelectValue placeholder={"Leave Type"}>
+                        <SelectValue placeholder={"Leave type"}>
                           {(() => {
                             const selectedType = leaveTypes.find(
                               (type) => type.id === leaveTypeId
@@ -474,18 +475,18 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <Label required>{"Start Date"}</Label>
+                      <Label required>{"Start date"}</Label>
                       <DatePicker
-                        ariaLabel={"Start Date"}
+                        ariaLabel={"Start date"}
                         value={startDate}
                         onChange={setStartDate}
                         required
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label required>{"End Date"}</Label>
+                      <Label required>{"End date"}</Label>
                       <DatePicker
-                        ariaLabel={"End Date"}
+                        ariaLabel={"End date"}
                         value={endDate}
                         onChange={setEndDate}
                         required
@@ -499,7 +500,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                         checked={startHalfDay}
                         onChange={(event) => setStartHalfDay(event.target.checked)}
                       />
-                      {"Start Half Day"}
+                      {"Start with a half day"}
                     </label>
                     <label className="flex items-center gap-2">
                       <input
@@ -507,7 +508,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                         checked={endHalfDay}
                         onChange={(event) => setEndHalfDay(event.target.checked)}
                       />
-                      {"End Half Day"}
+                      {"End with a half day"}
                     </label>
                   </div>
                   <div className="space-y-1">
@@ -523,7 +524,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                       type="submit"
                       disabled={pending || !leaveTypeId}
                     >
-                      {pending ? "Saving" : "Apply Leave"}
+                      {pending ? "Saving..." : "Apply"}
                     </Button>
                     <Button
                       type="button"
@@ -540,7 +541,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
 
           <section className="space-y-3">
             <h2 className="text-base font-semibold text-stone-900 dark:text-zinc-100">
-              {"Leave History"}
+              {"Leave history"}
             </h2>
             <div className="space-y-3">
               {leaveRows.map((item) => {
@@ -560,12 +561,12 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                   >
                     {exceedsBalance && (
                       <p className="w-full text-sm font-medium text-amber-700">
-                        {"Balance Exceeded Warning"}
+                        {"This request exceeds the remaining annual balance. Review before approval."}
                       </p>
                     )}
                     <div>
                       <p className="font-semibold text-sm">
-                        {getLocalizedLeaveTypeName(item.leaveType, t)} · {item.requestedDays} {"Days"}
+                        {getLocalizedLeaveTypeName(item.leaveType, t)} · {item.requestedDays} {"days"}
                       </p>
                       <p className="text-muted-foreground text-xs mt-0.5">
                         {formatDateOnly(item.startDate, { calendar: preference })}{" "}
@@ -622,7 +623,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                 );
               })}
               {leaveRows.length === 0 && (
-                <TableEmptyState title={"No Leave Applications Recorded"} />
+                <TableEmptyState title={"No leave applications recorded."} />
               )}
             </div>
           </section>
@@ -635,10 +636,10 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-stone-900 dark:text-zinc-100">
-                {"Salary History Tab"}
+                {"Payroll history"}
               </h2>
               <p className="text-xs text-muted-foreground">
-                {"Manage Comp Subtitle"}
+                {"Manage compensation, salary slips, and rate adjustments"}
               </p>
             </div>
             <Button
@@ -647,18 +648,18 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
               className="w-full sm:w-auto flex items-center justify-center gap-1.5"
             >
               <Plus className="size-4" />
-              {"Change Salary"}
+              {"Record salary change"}
             </Button>
           </div>
 
           <Dialog open={isSalaryDialogOpen} onOpenChange={setIsSalaryDialogOpen}>
             <DialogContent className="max-w-md">
               <DialogHeader>
-                <DialogTitle>{"Change Salary"}</DialogTitle>
+                <DialogTitle>{"Record salary change"}</DialogTitle>
               </DialogHeader>
               <form onSubmit={saveSalary} className="space-y-4 pt-2">
                 <div className="space-y-1">
-                  <Label htmlFor="salary-basic-input" required>{"Basic Salary"}</Label>
+                  <Label htmlFor="salary-basic-input" required>{"Basic salary (ETB)"}</Label>
                   <Input
                     id="salary-basic-input"
                     type="number"
@@ -671,7 +672,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="salary-allowances-input" required>{"Allowances"}</Label>
+                  <Label htmlFor="salary-allowances-input" required>{"Allowances (ETB)"}</Label>
                   <Input
                     id="salary-allowances-input"
                     type="number"
@@ -684,10 +685,10 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="salary-effective-date" required>{"Effective Date"}</Label>
+                  <Label htmlFor="salary-effective-date" required>{"Effective date"}</Label>
                   <DatePicker
                     id="salary-effective-date"
-                    ariaLabel={"Effective Date"}
+                    ariaLabel={"Effective date"}
                     value={effectiveDate}
                     onChange={setEffectiveDate}
                     required
@@ -695,7 +696,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                 </div>
                 <DialogFooter className="pt-2">
                   <Button type="submit" disabled={pending}>
-                    {pending ? "Saving" : "Save Salary"}
+                    {pending ? "Saving..." : "Save salary change"}
                   </Button>
                   <Button
                     type="button"
@@ -718,7 +719,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                   className="flex shrink-0 items-center gap-2"
                 >
                   <Receipt className="size-4" />
-                  <span>{"Salary Slips"}</span>
+                  <span>{"Salary slips"}</span>
                   <span className="ml-1 rounded-full bg-stone-200/80 px-2 py-0.5 text-xs font-semibold text-stone-700 dark:bg-zinc-800 dark:text-zinc-300">
                     {salarySlips.length}
                   </span>
@@ -728,7 +729,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                   className="flex shrink-0 items-center gap-2"
                 >
                   <History className="size-4" />
-                  <span>{"Salary Change History"}</span>
+                  <span>{"Salary change history"}</span>
                   <span className="ml-1 rounded-full bg-stone-200/80 px-2 py-0.5 text-xs font-semibold text-stone-700 dark:bg-zinc-800 dark:text-zinc-300">
                     {salaryHistory.length}
                   </span>
@@ -745,12 +746,12 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                   <table className="w-full min-w-[650px] text-sm">
                     <thead className="bg-muted/40 text-muted-foreground border-b text-xs font-semibold">
                       <tr>
-                        <th className="px-4 py-3 text-left">{"Period Col"}</th>
-                        <th className="px-4 py-3 text-right">{"Gross Pay"}</th>
-                        <th className="px-4 py-3 text-right">{"Unpaid Deduction"}</th>
-                        <th className="px-4 py-3 text-right">{"Net Pay"}</th>
-                        <th className="px-4 py-3 text-left">{"Status Col"}</th>
-                        <th className="px-4 py-3 text-right">{"Payslip Col"}</th>
+                        <th className="px-4 py-3 text-left">{"Period"}</th>
+                        <th className="px-4 py-3 text-right">{"Gross pay"}</th>
+                        <th className="px-4 py-3 text-right">{"Unpaid-day deduction"}</th>
+                        <th className="px-4 py-3 text-right">{"Net pay"}</th>
+                        <th className="px-4 py-3 text-left">{"Status"}</th>
+                        <th className="px-4 py-3 text-right">{"Payslip"}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-border divide-y">
@@ -809,7 +810,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                               rel="noreferrer"
                             >
                               <FileText className="size-3.5" />
-                              {"Payslip Pdf"}
+                              {"Payslip PDF"}
                             </a>
                           </td>
                         </tr>
@@ -829,10 +830,10 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                   <table className="w-full min-w-[550px] text-sm">
                     <thead className="bg-muted/40 text-muted-foreground border-b text-xs font-semibold">
                       <tr>
-                        <th className="px-4 py-3 text-left">{"Effective Date Col"}</th>
-                        <th className="px-4 py-3 text-left">{"Basic Salary"}</th>
-                        <th className="px-4 py-3 text-left">{"Allowances"}</th>
-                        <th className="px-4 py-3 text-left">{"Recorded By Col"}</th>
+                        <th className="px-4 py-3 text-left">{"Effective Date"}</th>
+                        <th className="px-4 py-3 text-left">{"Basic salary (ETB)"}</th>
+                        <th className="px-4 py-3 text-left">{"Allowances (ETB)"}</th>
+                        <th className="px-4 py-3 text-left">{"Recorded By"}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-border divide-y">

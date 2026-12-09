@@ -114,7 +114,7 @@ export function InventoryListView({
   const viewSwitcher = (
     <div
       role="group"
-      aria-label={"Label"}
+      aria-label={"Inventory view"}
       className="bg-card hidden w-fit items-center overflow-hidden rounded-full border p-0.5 shadow-2xs md:inline-flex"
     >
       <Button
@@ -122,9 +122,9 @@ export function InventoryListView({
         variant={viewMode === "table" ? "default" : "ghost"}
         size="sm"
         onClick={() => setViewMode("table")}
-        aria-label={"Table"}
+        aria-label={"Table view"}
         aria-pressed={viewMode === "table"}
-        title={"Table"}
+        title={"Table view"}
         className="h-7 rounded-l-full rounded-r-none px-3"
       >
         <List className="h-4 w-4" />
@@ -134,9 +134,9 @@ export function InventoryListView({
         variant={viewMode === "card" ? "default" : "ghost"}
         size="sm"
         onClick={() => setViewMode("card")}
-        aria-label={"Card"}
+        aria-label={"Card view"}
         aria-pressed={viewMode === "card"}
-        title={"Card"}
+        title={"Card view"}
         className="h-7 rounded-l-none rounded-r-full px-3"
       >
         <LayoutGrid className="h-4 w-4" />
@@ -281,7 +281,7 @@ export function InventoryListView({
                 className="text-destructive hover:bg-destructive/10 w-full gap-2 text-xs sm:w-auto sm:text-sm"
               >
                 <ShieldAlert className="h-4 w-4" />
-                {"Write Off"}
+                {"Write-Off"}
               </Button>
             </Link>
             <Link
@@ -293,7 +293,7 @@ export function InventoryListView({
                 className="w-full gap-2 text-xs sm:w-auto sm:text-sm"
               >
                 <Plus className="h-4 w-4" />
-                {"Opening Stock"}
+                {"Receive Opening Stock"}
               </Button>
             </Link>
           </div>
@@ -306,7 +306,7 @@ export function InventoryListView({
           setSearch(value);
           applyFilters({ search: value.trim() || null });
         }}
-        searchPlaceholder={"Search Products Placeholder"}
+        searchPlaceholder={"Search products by name, brand, or SKU..."}
         isFiltered={Boolean(search || selectedCategory || selectedStatus)}
         resetLabel={"Reset"}
         onReset={handleReset}
@@ -314,7 +314,7 @@ export function InventoryListView({
         actionComponent={viewSwitcher}
       >
         <TableSelectFilter
-          label={"Filter Category"}
+          label={"Category"}
           value={selectedCategory || "ALL"}
           options={[
             { value: "ALL", label: "All Categories" },
@@ -330,13 +330,13 @@ export function InventoryListView({
           }}
         />
         <TableSelectFilter
-          label={"Filter Stock Status"}
+          label={"Stock Status"}
           value={selectedStatus || "ALL"}
           options={[
             { value: "ALL", label: "All Stock Statuses" },
             { value: "inStock", label: "In Stock" },
             { value: "lowStock", label: "Low Stock" },
-            { value: "outOfStock", label: "Out Of Stock" },
+            { value: "outOfStock", label: "Out of Stock" },
           ]}
           onValueChange={(value) => {
             const status = value === "ALL" ? "" : value;
@@ -351,13 +351,13 @@ export function InventoryListView({
         <TableEmptyState description={"No active warehouse is assigned to your account. Ask an administrator to assign you to a warehouse."} />
       ) : items.length === 0 ? (
         <TableEmptyState
-          description={"No Matches"}
+          description={"No records match your search or filters."}
           action={
             canManageStock ? (
               <Link href="/inventory/opening-stock">
                 <Button size="sm" className="gap-2">
                   <Plus className="h-4 w-4" />
-                  {"Opening Stock"}
+                  {"Receive Opening Stock"}
                 </Button>
               </Link>
             ) : undefined
@@ -414,7 +414,7 @@ export function InventoryListView({
                   <div className="bg-muted/30 flex items-center justify-between rounded-md p-3 text-xs">
                     <div>
                       <div className="text-muted-foreground">
-                        {"Mobile Total On Hand"}
+                        {"TOTAL ON HAND"}
                       </div>
                       <div className="text-foreground mt-1 font-bold">
                         {formatNumber(item.totalOnHand)}{" "}
@@ -423,7 +423,7 @@ export function InventoryListView({
                     </div>
                     <div className="text-right">
                       <div className="text-muted-foreground">
-                        {"Mobile Active Batches"}
+                        {"ACTIVE BATCHES"}
                       </div>
                       <div className="mt-1 font-semibold">
                         {formatNumber(item.batchCount)}
@@ -481,7 +481,7 @@ export function InventoryListView({
                           className="text-destructive focus:text-destructive"
                         >
                           <ShieldAlert className="text-destructive h-4 w-4" />
-                          {"Write Off"}
+                          {"Write-Off"}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() =>
@@ -491,7 +491,7 @@ export function InventoryListView({
                           }
                         >
                           <Plus className="h-4 w-4" />
-                          {"Opening Stock"}
+                          {"Receive Opening Stock"}
                         </DropdownMenuItem>
                       </TableRowActions>
                     )}
@@ -527,7 +527,7 @@ export function InventoryListView({
                       <th className="px-4 py-3 text-right">
                         <TableSortHeader
                           field="onHand"
-                          title={"On Hand Base"}
+                          title={"On Hand (Base)"}
                           activeField={sortBy}
                           direction={sortDirection}
                           onSort={changeSort}
@@ -564,7 +564,7 @@ export function InventoryListView({
                         <th className="px-4 py-3 text-right">
                           <TableSortHeader
                             field="valuation"
-                            title={"Valuation"}
+                            title={"Inventory Valuation"}
                             activeField={sortBy}
                             direction={sortDirection}
                             onSort={changeSort}
@@ -644,12 +644,12 @@ export function InventoryListView({
                             </div>
                             {nonExpiredOnHand !== totalOnHand && (
                               <div className="text-destructive text-[10px]">
-                                {`Sellable Count (${formatNumber(nonExpiredOnHand)})`}
+                                {`(${formatNumber(nonExpiredOnHand)} sellable)`}
                               </div>
                             )}
                             {reorderLevel > 0 && (
                               <div className="text-muted-foreground text-[10px]">
-                                {`Min Stock (${formatNumber(reorderLevel)})`}
+                                {`Min: ${formatNumber(reorderLevel)}`}
                               </div>
                             )}
                           </td>
@@ -714,7 +714,7 @@ export function InventoryListView({
                                     className="text-destructive focus:text-destructive"
                                   >
                                     <ShieldAlert className="text-destructive h-4 w-4" />
-                                    {"Write Off"}
+                                    {"Write-Off"}
                                   </DropdownMenuItem>
                                   <DropdownMenuItem
                                     onClick={() =>
@@ -724,7 +724,7 @@ export function InventoryListView({
                                     }
                                   >
                                     <Plus className="h-4 w-4" />
-                                    {"Opening Stock"}
+                                    {"Receive Opening Stock"}
                                   </DropdownMenuItem>
                                 </>
                               )}
@@ -795,7 +795,7 @@ export function InventoryListView({
                       <div className="bg-muted/30 flex items-center justify-between rounded p-2.5 text-xs">
                         <div>
                           <div className="text-muted-foreground text-[10px]">
-                            {"Mobile Total On Hand"}
+                            {"TOTAL ON HAND"}
                           </div>
                           <div className="text-sm font-bold">
                             {formatNumber(totalOnHand)} {product.baseUnitName}
@@ -803,7 +803,7 @@ export function InventoryListView({
                         </div>
                         <div>
                           <div className="text-muted-foreground text-[10px]">
-                            {"Mobile Active Batches"}
+                            {"ACTIVE BATCHES"}
                           </div>
                           <div className="text-right font-semibold">
                             {formatNumber(batchCount)}
@@ -865,7 +865,7 @@ export function InventoryListView({
                               className="text-destructive focus:text-destructive"
                             >
                               <ShieldAlert className="text-destructive h-4 w-4" />
-                              {"Write Off"}
+                              {"Write-Off"}
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() =>
@@ -875,7 +875,7 @@ export function InventoryListView({
                               }
                             >
                               <Plus className="h-4 w-4" />
-                              {"Opening Stock"}
+                              {"Receive Opening Stock"}
                             </DropdownMenuItem>
                           </TableRowActions>
                         )}

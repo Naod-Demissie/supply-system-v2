@@ -21,8 +21,8 @@ export default async function SalesFieldProfilePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={"Profile Title"}
-        description={"Profile Description"}
+        title={"Sales Profile"}
+        description={"Review your assigned van and sales route."}
       />
       <Card>
         <CardHeader>

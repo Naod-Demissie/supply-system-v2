@@ -23,13 +23,7 @@ export const metadata = {
   title: "Dashboard",
 };
 
-interface DashboardPageProps {
-  params: Promise<{
-    locale: "en" | "am";
-  }>;
-}
-
-async function DashboardContent({ locale }: { locale: string }) {
+async function DashboardContent() {
   const user = await requireActiveUser();
   requirePermission(user, "dashboard:view");
 
@@ -47,13 +41,13 @@ async function DashboardContent({ locale }: { locale: string }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={"Title"}
-        description={`${"Welcome"}, ${user.name} • ${formatRole(user.role)}`}
+        title={"Dashboard"}
+        description={`${"Welcome back"}, ${user.name} • ${formatRole(user.role)}`}
       />
 
       {user.role === Role.SYSTEM_ADMIN && (
         <SystemAdminDashboard
-          locale={locale}
+          locale="en"
           selectedWarehouseId={warehouseId}
           data={await getSystemAdminDashboardData(warehouseId)}
         />
@@ -61,7 +55,7 @@ async function DashboardContent({ locale }: { locale: string }) {
 
       {(user.role === Role.ADMIN || user.role === Role.ACCOUNTANT) && (
         <AdminDashboard
-          locale={locale}
+          locale="en"
           selectedWarehouseId={warehouseId}
           data={await getAdminDashboardData(warehouseId)}
         />
@@ -69,7 +63,7 @@ async function DashboardContent({ locale }: { locale: string }) {
 
       {user.role === Role.STORE_KEEPER && (
         <StoreKeeperDashboard
-          locale={locale}
+          locale="en"
           selectedWarehouseId={warehouseId}
           data={await getStoreKeeperDashboardData(warehouseId)}
         />
@@ -111,8 +105,7 @@ async function DashboardContent({ locale }: { locale: string }) {
   );
 }
 
-export default async function DashboardPage({ params }: DashboardPageProps) {
-  const { locale } = await params;
+export default async function DashboardPage() {
 
   return (
     <Suspense
@@ -128,7 +121,7 @@ export default async function DashboardPage({ params }: DashboardPageProps) {
         </div>
       }
     >
-      <DashboardContent locale={locale} />
+      <DashboardContent />
     </Suspense>
   );
 }

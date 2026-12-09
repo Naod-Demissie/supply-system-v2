@@ -168,7 +168,7 @@ export function SaleDetailView({
     <div className="w-full space-y-6">
       <RecordPageHeader
         backHref="/sales"
-        backLabel={"Back To Sales"}
+        backLabel={"Back to Sales"}
         actions={
           <PdfActions pdfHref={`/api/sales/${sale.id}/pdf`} />
         }
@@ -184,14 +184,14 @@ export function SaleDetailView({
                   variant="outline"
                   className="border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
                 >
-                  {`Completed (${"Completed"})`}
+                  {"Completed"}
                 </Badge>
               ) : (
                 <Badge
                   variant="outline"
                   className="border-rose-300 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400"
                 >
-                  {`Cancelled (${"Cancelled"})`}
+                  {"Cancelled"}
                 </Badge>
               )}
 
@@ -273,7 +273,7 @@ export function SaleDetailView({
                       {item.batch.batchNumber}
                     </Badge>
                     <span>
-                      {`Exp (${"Exp"})`}: {formatDateOnly(item.batch.expiryDate, { calendar: calendarPreference, locale, style: "short" })}
+                      {"Exp"}: {formatDateOnly(item.batch.expiryDate, { calendar: calendarPreference, locale, style: "short" })}
                     </span>
                   </div>
                   <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-5">
@@ -286,7 +286,7 @@ export function SaleDetailView({
                     {"Unit Price"}: ETB {typeof item.unitPrice === "number" ? item.unitPrice.toFixed(2) : item.unitPrice}
                   </span>
                   <span>
-                    {"Vat"}: ETB {typeof item.vatAmount === "number" ? item.vatAmount.toFixed(2) : item.vatAmount}
+                    {"VAT"}: ETB {typeof item.vatAmount === "number" ? item.vatAmount.toFixed(2) : item.vatAmount}
                   </span>
                 </div>
               </div>
@@ -308,12 +308,12 @@ export function SaleDetailView({
                   </TableHead>
                   {canViewCost && (
                     <TableHead className="text-right text-xs">
-                      {`Unit Cost (${"Unit Cost"})`}
+                      {"Unit Cost"}
                     </TableHead>
                   )}
-                  <TableHead className="text-right text-xs">{"Vat"}</TableHead>
+                  <TableHead className="text-right text-xs">{"VAT"}</TableHead>
                   <TableHead className="text-right text-xs">
-                    {"Total"}
+                    {"Total Amount"}
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -338,7 +338,7 @@ export function SaleDetailView({
                           {item.batch.batchNumber}
                         </Badge>
                         <span className="text-muted-foreground text-[10px]">
-                          {`Exp (${"Exp"})`}:{" "}
+                          {"Exp"}:{" "}
                           {formatDateOnly(item.batch.expiryDate, {
                             calendar: calendarPreference,
                             locale,
@@ -443,7 +443,7 @@ export function SaleDetailView({
                                 })
                               }
                               className="group relative h-16 w-20 shrink-0 cursor-pointer overflow-hidden rounded-md border border-border bg-background shadow-2xs hover:opacity-95 focus:outline-hidden focus:ring-2 focus:ring-ring"
-                              title={`Click Thumbnail (${"Click thumbnail to view enlarged preview"})`}
+                              title={"Click thumbnail to view enlarged preview"}
                             >
                               <img
                                 src={p.proofUrl}
@@ -457,20 +457,20 @@ export function SaleDetailView({
                             <div className="min-w-0 space-y-0.5">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="font-semibold text-xs text-foreground">
-                                  {`Payment Screenshot (${"Payment Screenshot"})`}
+                                  {"Payment Screenshot"}
                                 </span>
                                 <Badge
                                   variant="outline"
                                   className="h-4 border-emerald-300 bg-emerald-50 px-1 text-[9px] font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
                                 >
-                                  {`Attached (${"Attached"})`}
+                                  {"Attached"}
                                 </Badge>
                               </div>
                               <p className="font-mono text-[11px] text-muted-foreground truncate">
-                                {p.reference ? `${`Reference (${"Ref"})`}: ${p.reference}` : `No Reference Id (${"No reference ID"})`}
+                                {p.reference ? `${"Reference"}: ${p.reference}` : "No reference ID"}
                               </p>
                               <p className="text-[10px] text-muted-foreground">
-                                {`Click Thumbnail (${"Click thumbnail to view enlarged preview"})`}
+                                {"Click thumbnail to view enlarged preview"}
                               </p>
                             </div>
                           </div>
@@ -490,7 +490,7 @@ export function SaleDetailView({
                               }
                             >
                               <Eye className="mr-1 h-3.5 w-3.5" />
-                              {`Preview (${"Preview"})`}
+                              {"Preview"}
                             </Button>
                             <a
                               href={p.proofUrl}
@@ -502,14 +502,14 @@ export function SaleDetailView({
                               )}
                             >
                               <ExternalLink className="mr-1 h-3.5 w-3.5" />
-                              {`Full Size (${"Full Size"})`}
+                              {"Full Size"}
                             </a>
                           </div>
                         </div>
                       ) : (
                         <div className="flex items-center gap-2 rounded-lg border border-dashed bg-muted/10 p-2 text-muted-foreground text-[11px]">
                           <ImageIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                          <span>{`No Screenshot Attached (${"No payment transfer screenshot attached for this transaction"})`}</span>
+                          <span>{"No payment transfer screenshot attached for this transaction"}</span>
                         </div>
                       )}
                     </div>
@@ -524,7 +524,7 @@ export function SaleDetailView({
                   <div className="flex items-center gap-1.5">
                     <CreditCard className="h-4 w-4" />
                     <span>
-                      {"On Credit To"}:{" "}
+                      {"Sold on credit to"}:{" "}
                       <Link
                         href={`/customers/${sale.creditAccount.id}`}
                         className="font-semibold underline"
@@ -548,7 +548,7 @@ export function SaleDetailView({
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-muted-foreground text-xs font-semibold uppercase">
-              {"Summary"}
+              {"Sale Summary"}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-1.5 text-xs">
@@ -562,7 +562,7 @@ export function SaleDetailView({
               </span>
             </div>
             <div className="text-muted-foreground flex justify-between">
-              <span>{"Vat"} ({vatPercentage}%)</span>
+              <span>{"VAT"} ({vatPercentage}%)</span>
               <span className="font-mono">
                 ETB{" "}
                 {typeof sale.vatAmount === "number"
@@ -571,7 +571,7 @@ export function SaleDetailView({
               </span>
             </div>
             <div className="text-foreground flex justify-between border-t pt-2 text-sm font-bold">
-              <span>{"Total"}</span>
+              <span>{"Total Amount"}</span>
               <span className="text-primary font-mono text-base">
                 ETB{" "}
                 {typeof sale.total === "number"
@@ -604,11 +604,11 @@ export function SaleDetailView({
             {canViewCost && (
               <div className="mt-3 border-t border-dashed pt-2 space-y-1 text-muted-foreground">
                 <div className="flex justify-between">
-                  <span>{`Cogs (${"Cost of Goods (COGS)"})`}</span>
+                  <span>{"Cost of Goods (COGS)"}</span>
                   <span className="font-mono">ETB {totalCogs.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-foreground font-medium">
-                  <span>{`Profit Margin (${"Gross Margin"})`}</span>
+                  <span>{"Gross Margin"}</span>
                   <span className="font-mono">
                     ETB {grossProfit.toFixed(2)} ({grossMarginPercent.toFixed(1)}%)
                   </span>
@@ -628,15 +628,15 @@ export function SaleDetailView({
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold flex items-center gap-2">
               <ImageIcon className="h-4 w-4 text-primary" />
-              {`Payment Screenshot Title (${selectedProof?.method || ""} ${`${selectedProof?.method || ""} Payment Transfer Screenshot`})`}
+              {`${selectedProof?.method || ""} Payment Transfer Screenshot`}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               {selectedProof?.reference ? (
                 <span className="font-mono">
-                  {`Reference (${"Reference"})`}: {selectedProof.reference} •{" "}
+                  {"Reference"}: {selectedProof.reference} •{" "}
                 </span>
               ) : null}
-              {`Amount (${"Amount"})`}:{" "}
+              {"Amount"}:{" "}
               <span className="font-semibold text-foreground">
                 ETB {selectedProof?.amount}
               </span>
@@ -663,7 +663,7 @@ export function SaleDetailView({
                 className="inline-flex items-center gap-1.5 text-primary hover:underline font-medium"
               >
                 <Download className="h-3.5 w-3.5" />
-                {`Download Original Image (${"Download Original Image"})`}
+                {"Download Original Image"}
               </a>
             ) : <span />}
             <Button
@@ -673,7 +673,7 @@ export function SaleDetailView({
               className="text-xs"
               onClick={() => setSelectedProof(null)}
             >
-              {`Close (${"Close"})`}
+              {"Close"}
             </Button>
           </div>
         </DialogContent>

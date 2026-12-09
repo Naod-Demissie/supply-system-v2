@@ -123,21 +123,21 @@ export function ProductStockDetailView({
   const getMovementLabel = (type: string) => {
     switch (type) {
       case "OPENING":
-        return "OPENING";
+        return "Opening Stock";
       case "RECEIPT":
-        return "RECEIPT";
+        return "Receipt";
       case "ADJUSTMENT_IN":
-        return "ADJUSTMENT IN";
+        return "Adjustment In";
       case "SALE":
-        return "SALE";
+        return "Sale";
       case "WRITE_OFF_EXPIRED":
-        return "WRITE OFF EXPIRED";
+        return "Write-Off (Expired)";
       case "WRITE_OFF_DAMAGED":
-        return "WRITE OFF DAMAGED";
+        return "Write-Off (Damaged)";
       case "ADJUSTMENT_OUT":
-        return "ADJUSTMENT OUT";
+        return "Adjustment Out";
       case "COUNT_CORRECTION":
-        return "COUNT CORRECTION";
+        return "Count Correction";
       default:
         return type;
     }
@@ -196,7 +196,7 @@ export function ProductStockDetailView({
     <div className="space-y-6">
       <RecordPageHeader
         backHref="/inventory"
-        backLabel={"Back To Inventory"}
+        backLabel={"Inventory"}
         actions={
           canManageStock ? (
             <>
@@ -236,7 +236,7 @@ export function ProductStockDetailView({
                   className="text-destructive w-full gap-2 sm:w-auto"
                 >
                   <ShieldAlert className="h-4 w-4" />
-                  {"Write Off"}
+                  {"Write-Off"}
                 </Button>
               </Link>
             </>
@@ -268,7 +268,7 @@ export function ProductStockDetailView({
           </div>
           {product.brandName && (
             <p className="text-muted-foreground text-sm">
-              {"Brand"}{" "}
+              {"Brand:"}{" "}
               <span className="text-foreground font-semibold">
                 {product.brandName}
               </span>{" "}
@@ -304,7 +304,7 @@ export function ProductStockDetailView({
 
         {!isSales && (
           <div className="bg-card rounded-lg border p-4 shadow-xs">
-            <span className="text-muted-foreground text-xs">{"Valuation"}</span>
+            <span className="text-muted-foreground text-xs">{"Inventory Valuation"}</span>
             <div className="mt-1 text-xl font-bold text-primary font-mono">
               {formatETB(productValuation)}
             </div>
@@ -321,7 +321,7 @@ export function ProductStockDetailView({
               className="flex shrink-0 items-center gap-2"
             >
               <Layers className="size-4" />
-              <span>{"Active Batches Tab"}</span>
+              <span>{"Active Batches"}</span>
               <span className="ml-1 rounded-full bg-stone-200/80 px-2 py-0.5 text-xs font-semibold text-stone-700 dark:bg-zinc-800 dark:text-zinc-300">
                 {batches.length}
               </span>
@@ -331,7 +331,7 @@ export function ProductStockDetailView({
               className="flex shrink-0 items-center gap-2"
             >
               <History className="size-4" />
-              <span>{"Movement Ledger Tab"}</span>
+              <span>{"Stock Movement Ledger"}</span>
               <span className="ml-1 rounded-full bg-stone-200/80 px-2 py-0.5 text-xs font-semibold text-stone-700 dark:bg-zinc-800 dark:text-zinc-300">
                 {movements.length}
               </span>
@@ -352,7 +352,7 @@ export function ProductStockDetailView({
                     <th className="px-4 py-3 text-left">{"Expiry Date"}</th>
                     <th className="px-4 py-3 text-right">{"Quantity On Hand"}</th>
                     {!isSales && (
-                      <th className="px-4 py-3 text-right">{"Unit Cost Base"}</th>
+                      <th className="px-4 py-3 text-right">{"Unit Cost (Base)"}</th>
                     )}
                     <th className="px-4 py-3 text-left">{"Received Date"}</th>
                     {canManageStock && (
@@ -374,7 +374,7 @@ export function ProductStockDetailView({
                                 className="border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 text-[10px] font-bold gap-1 py-0 px-1.5"
                               >
                                 <Sparkles className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                                <span>{"Fefo Priority"}</span>
+                                <span>{"FEFO Priority"}</span>
                               </Badge>
                             )}
                           </div>
@@ -424,7 +424,7 @@ export function ProductStockDetailView({
                                 }
                               >
                                 <ShieldAlert className="h-4 w-4" />
-                                {"Write Off"}
+                                {"Write-Off"}
                               </DropdownMenuItem>
                             </TableRowActions>
                           </td>
@@ -441,7 +441,7 @@ export function ProductStockDetailView({
           {batches.length > pageSize && (
             <div className="flex items-center justify-between text-xs text-muted-foreground px-2">
               <span>
-                {`Batches Pagination (${(batchPage - 1) * pageSize + 1} ${Math.min(batchPage * pageSize, batches.length)} ${batches.length})`}
+                {`Showing ${(batchPage - 1) * pageSize + 1} to ${Math.min(batchPage * pageSize, batches.length)} of ${batches.length} batches`}
               </span>
               <div className="flex items-center gap-1">
                 <Button
@@ -481,14 +481,14 @@ export function ProductStockDetailView({
               <table className="w-full min-w-[650px] text-sm">
                 <thead className="bg-muted/40 text-muted-foreground border-b text-xs font-semibold">
                   <tr>
-                    <th className="px-4 py-3 text-left">{"Date Time"}</th>
+                    <th className="px-4 py-3 text-left">{"Date & Time"}</th>
                     <th className="px-4 py-3 text-left">{"Type"}</th>
                     <th className="px-4 py-3 text-left">{"Batch"}</th>
                     <th className="px-4 py-3 text-right">{"Change"}</th>
                     {!isSales && (
                       <th className="px-4 py-3 text-right">{"Unit Cost"}</th>
                     )}
-                    <th className="px-4 py-3 text-left">{"Reason Reference"}</th>
+                    <th className="px-4 py-3 text-left">{"Reason / Reference"}</th>
                     <th className="px-4 py-3 text-left">{"Logged By"}</th>
                   </tr>
                 </thead>
@@ -545,7 +545,7 @@ export function ProductStockDetailView({
           {movements.length > pageSize && (
             <div className="flex items-center justify-between text-xs text-muted-foreground px-2">
               <span>
-                {`Movements Pagination (${(movementPage - 1) * pageSize + 1} ${Math.min(movementPage * pageSize, movements.length)} ${movements.length})`}
+                {`Showing ${(movementPage - 1) * pageSize + 1} to ${Math.min(movementPage * pageSize, movements.length)} of ${movements.length} movements`}
               </span>
               <div className="flex items-center gap-1">
                 <Button

@@ -22,7 +22,7 @@ export function CartDrawer() {
           <SheetTitle className="flex items-center gap-2">
             <ShoppingBag className="h-5 w-5 text-primary" />
             <span>
-              Shopping Cart ({itemCount})
+              {"Shopping Cart"} ({itemCount})
             </span>
           </SheetTitle>
         </SheetHeader>
@@ -32,16 +32,17 @@ export function CartDrawer() {
             <div className="flex h-full flex-col items-center justify-center space-y-4 text-center px-4">
               <ShoppingBag className="h-12 w-12 text-muted-foreground/40" />
               <p className="text-sm text-muted-foreground">
-                Your cart is empty.
+                {"Your cart is empty."}
               </p>
               <Button variant="outline" onClick={() => setIsOpen(false)}>
-                Continue shopping
+                {"Continue shopping"}
               </Button>
             </div>
           ) : (
             <div className="space-y-4">
               {items.map((item) => {
-                const displayName = item.name;
+                const displayName =
+                  item.name;
                 const lineGoods = (Number(item.unitPrice) * item.quantity).toFixed(2);
                 return (
                   <div
@@ -126,32 +127,32 @@ export function CartDrawer() {
           <SheetFooter className="border-t pt-4 flex-col gap-3 sm:flex-col">
             <div className="w-full space-y-1.5 text-sm">
               <div className="flex justify-between text-muted-foreground">
-                <span>Subtotal</span>
+                <span>{"Subtotal"}</span>
                 <span>ETB {totals.subtotal}</span>
               </div>
               {Number(totals.deliveryFee) > 0 && (
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Delivery Fee</span>
+                  <span>{"Delivery Fee"}</span>
                   <span>ETB {totals.deliveryFee}</span>
                 </div>
               )}
               <div className="flex justify-between text-muted-foreground">
-                <span>VAT</span>
+                <span>{"VAT"}</span>
                 <span>ETB {totals.vatAmount}</span>
               </div>
               <div className="flex justify-between border-t pt-2 text-base font-bold">
-                <span>Grand Total</span>
+                <span>{"Grand Total"}</span>
                 <span>ETB {totals.total}</span>
               </div>
             </div>
 
             <div className="grid w-full grid-cols-2 gap-2">
               <Button variant="outline" onClick={() => setIsOpen(false)}>
-                Continue
+                {"Continue"}
               </Button>
               <Link href="/checkout" onClick={() => setIsOpen(false)} className="w-full">
                 <Button className="w-full">
-                  Checkout
+                  {"Checkout"}
                 </Button>
               </Link>
             </div>

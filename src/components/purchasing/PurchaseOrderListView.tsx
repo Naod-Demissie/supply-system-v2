@@ -57,7 +57,8 @@ export function PurchaseOrderListView({
   pageSize: number;
 }) {
   const router = useRouter();
-const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+const tMessages: Record<string, string> = {"warehouse":"Destination Warehouse","title":"Purchase Orders","supplier":"Supplier","newOrder":"New Purchase Order","editOrder":"Edit Purchase Order","orderNumber":"PO Number","orderDate":"Order Date","expectedDate":"Expected Delivery","notes":"Notes & Terms","items":"Ordered Items","addItem":"Add Item","product":"Product","unit":"Purchase Unit","quantity":"Quantity","received":"Received","unitCost":"Unit Cost (ETB)","lineTotal":"Line Total","totalAmount":"Total Amount","send":"Send Order","cancel":"Cancel Order","downloadPdf":"Download PDF","print":"Print PO","receiveGoods":"Receive Goods","supplierInfo":"Supplier Information","datesAndTerms":"Dates & Terms","notesAndDelivery":"Notes & Delivery Instructions","status.DRAFT":"Draft","status.SENT":"Sent","status.PARTIALLY_RECEIVED":"Partially Received","status.RECEIVED":"Received","status.CANCELLED":"Cancelled","statusHeader":"Status","statusLabel":"Status"};
+const t = (key: string) => tMessages[key] ?? key;
   const { sortBy, sortDirection, changeSort } = useUrlTableSort();
   const calendarPreference = useCalendarPreference();
 
@@ -116,11 +117,11 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
         onSearchChange={(value) =>
           updateFilters({ search: value.trim() ? value : null })
         }
-        searchPlaceholder={"Search Placeholder"}
+        searchPlaceholder={"Search purchasing records..."}
         isFiltered={Boolean(
           search || statusFilter !== "ALL" || supplierFilter !== "ALL"
         )}
-        resetLabel={"Clear Filters"}
+        resetLabel={"Clear filters"}
         onReset={resetFilters}
         isLoading={isPending}
         actionComponent={
@@ -128,7 +129,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
             <Link href="/purchasing/orders/new" className="w-full sm:w-auto">
               <Button className="w-full shrink-0 gap-2 sm:w-auto">
                 <Plus className="h-4 w-4" />
-                <span>{"New Order"}</span>
+                <span>{"New Purchase Order"}</span>
               </Button>
             </Link>
           </Can>
@@ -138,7 +139,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
           label={"Status"}
           value={statusFilter}
           options={[
-            { value: "ALL", label: "All Statuses" },
+            { value: "ALL", label: "All statuses" },
             ...Object.values(PurchaseOrderStatus).map((status) => ({
               value: status,
               label: t(`status.${status}`),
@@ -152,7 +153,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
           label={"Supplier"}
           value={supplierFilter}
           options={[
-            { value: "ALL", label: "All Suppliers" },
+            { value: "ALL", label: "All suppliers" },
             ...suppliers.map((supplier) => ({
               value: supplier.id,
               label: supplier.name,
@@ -169,12 +170,12 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
         <table className="w-full text-sm">
           <thead className="bg-muted/50 border-border text-muted-foreground border-b text-left font-medium">
             <tr>
-              <th className="p-3 pl-4"><TableSortHeader field="number" title={"Order Number"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
+              <th className="p-3 pl-4"><TableSortHeader field="number" title={"PO Number"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
               <th className="p-3">
                 {"Supplier"}
               </th>
               <th className="p-3"><TableSortHeader field="orderDate" title={"Order Date"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
-              <th className="p-3"><TableSortHeader field="status" title={"Status Header"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
+              <th className="p-3"><TableSortHeader field="status" title={"Status"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
               <th className="p-3 text-right"><TableSortHeader field="totalAmount" title={"Total Amount"} activeField={sortBy} direction={sortDirection} onSort={changeSort} /></th>
               <th className="p-3 pr-4 text-right">{"Actions"}</th>
             </tr>
@@ -280,7 +281,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                         }
                       >
                         <Download className="h-4 w-4" />
-                        <span>{"Download Pdf"}</span>
+                        <span>{"Download PDF"}</span>
                       </DropdownMenuItem>
                     </TableRowActions>
                   </td>

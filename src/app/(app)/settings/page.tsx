@@ -76,8 +76,8 @@ export default async function SettingsPage({ searchParams,
   return (
     <div className="space-y-6">
       <PageHeader
-        title={"Title"}
-        description={"Description"}
+        title={"Settings"}
+        description={"Configure company parameters, tax rates, inventory alerts, and localized defaults."}
       />
       <SettingsForm
         initialData={defaultData}

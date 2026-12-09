@@ -111,10 +111,11 @@ export default async function ShopPage({ searchParams,
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h1 className="text-lg font-bold leading-tight">
-                  Shop Catalog
+                  {"Shop Catalog"}
                 </h1>
                 <p className="text-xs text-muted-foreground">
-                  {result.total} products found
+                  {result.total}{" "}
+                  {"products found"}
                 </p>
               </div>
 
@@ -150,7 +151,9 @@ export default async function ShopPage({ searchParams,
           {/* Product Grid */}
           {result.items.length === 0 ? (
             <TableEmptyState
-              title="No products matched your search or filter."
+              title={
+                "No products matched your search or filter."
+              }
               className="rounded-xl border bg-card p-12"
             />
           ) : (
@@ -181,12 +184,12 @@ export default async function ShopPage({ searchParams,
                 {page > 1 ? (
                   <Link href={buildHref({ page: String(page - 1) })}>
                     <Button variant="outline" size="sm">
-                      Previous
+                      {"Previous"}
                     </Button>
                   </Link>
                 ) : (
                   <Button variant="outline" size="sm" disabled>
-                    Previous
+                    {"Previous"}
                   </Button>
                 )}
 
@@ -228,12 +231,12 @@ export default async function ShopPage({ searchParams,
                 {page < result.totalPages ? (
                   <Link href={buildHref({ page: String(page + 1) })}>
                     <Button variant="outline" size="sm">
-                      Next
+                      {"Next"}
                     </Button>
                   </Link>
                 ) : (
                   <Button variant="outline" size="sm" disabled>
-                    Next
+                    {"Next"}
                   </Button>
                 )}
               </div>

@@ -30,7 +30,6 @@ export interface WarehouseFormProps {
 
 export function WarehouseForm({ initialData, isEdit = false }: WarehouseFormProps) {
   const router = useRouter();
-  const locale = "en";
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const {
@@ -69,11 +68,11 @@ export function WarehouseForm({ initialData, isEdit = false }: WarehouseFormProp
           id: initialData.id,
         });
         if (res?.data?.success) {
-          toast.success("Success Updated");
+          toast.success("Warehouse updated successfully.");
           router.push("/settings?tab=warehouses");
           router.refresh();
         } else {
-          const errMsg = res?.serverError || "Error Saving";
+          const errMsg = res?.serverError || "Failed to save warehouse.";
           if (errMsg.toLowerCase().includes("code")) {
             setError("code", { message: errMsg });
           }
@@ -82,11 +81,11 @@ export function WarehouseForm({ initialData, isEdit = false }: WarehouseFormProp
       } else {
         const res = await createWarehouseAction(data);
         if (res?.data?.success) {
-          toast.success("Success Created");
+          toast.success("Warehouse created successfully.");
           router.push("/settings?tab=warehouses");
           router.refresh();
         } else {
-          const errMsg = res?.serverError || "Error Saving";
+          const errMsg = res?.serverError || "Failed to save warehouse.";
           if (errMsg.toLowerCase().includes("code")) {
             setError("code", { message: errMsg });
           }
@@ -103,18 +102,18 @@ export function WarehouseForm({ initialData, isEdit = false }: WarehouseFormProp
   return (
     <Card className="w-full border-border">
       <CardHeader>
-        <CardTitle>{isEdit ? "Edit Branch" : "New Branch"}</CardTitle>
+        <CardTitle>{isEdit ? "Edit Warehouse" : "New Warehouse"}</CardTitle>
         <CardDescription>
           {isEdit
-            ? "Subtitle"
-            : "Subtitle"}
+            ? "Manage your distribution warehouses and storage locations."
+            : "Manage your distribution warehouses and storage locations."}
         </CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit(onSubmit)}>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="name">{"Branch Name"} *</Label>
+              <Label htmlFor="name">{"Warehouse Name"} *</Label>
               <Input
                 id="name"
                 placeholder="e.g. Bole Medhanialem Warehouse"
@@ -126,7 +125,7 @@ export function WarehouseForm({ initialData, isEdit = false }: WarehouseFormProp
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="code" required>{"Branch Code"} (e.g. BR01)</Label>
+              <Label htmlFor="code" required>{"Warehouse Code"} (e.g. BR01)</Label>
               <div className="flex items-center gap-2">
                 <Input
                   id="code"
@@ -185,7 +184,7 @@ export function WarehouseForm({ initialData, isEdit = false }: WarehouseFormProp
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="licenseNo">{"License No"}</Label>
+              <Label htmlFor="licenseNo">{"Warehouse / Trade License No."}</Label>
               <Input
                 id="licenseNo"
                 placeholder="e.g. AA/WH/2026/041"
@@ -198,7 +197,7 @@ export function WarehouseForm({ initialData, isEdit = false }: WarehouseFormProp
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="region">{"Region"} *</Label>
+            <Label htmlFor="region">{"Region / City"} *</Label>
             {(() => {
               const matchedRegion = ETHIOPIAN_REGIONS.find(
                 (r) => r.id === selectedRegion || r.nameEn.toLowerCase() === selectedRegion?.toLowerCase()
@@ -279,7 +278,7 @@ export function WarehouseForm({ initialData, isEdit = false }: WarehouseFormProp
 
         <CardFooter className="flex justify-end gap-3 border-t p-4">
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Saving..." : isEdit ? "Save Branch" : "Create Branch"}
+            {isSubmitting ? "Saving..." : isEdit ? "Save Warehouse" : "Create Warehouse"}
           </Button>
           <Button
             type="button"

@@ -206,7 +206,7 @@ export function SettingsForm({
 
   const handleAddAccount = () => {
     if (!accountNumber.trim()) {
-      toast.error("Enter Account Error");
+      toast.error("Please enter an account number or mobile wallet phone number.");
       return;
     }
     const exists = accounts.some(
@@ -215,7 +215,7 @@ export function SettingsForm({
         a.accountNumber.trim().toLowerCase() === accountNumber.trim().toLowerCase()
     );
     if (exists) {
-      toast.error("Duplicate Account Error");
+      toast.error("This account number has already been added.");
       return;
     }
 
@@ -332,7 +332,7 @@ export function SettingsForm({
 
     const input = event.currentTarget;
     if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-      toast.error("Logo Invalid Type");
+      toast.error("Choose a PNG, JPEG, or WebP image.");
       input.value = "";
       return;
     }
@@ -340,7 +340,7 @@ export function SettingsForm({
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result !== "string") {
-        toast.error("Logo Read Error");
+        toast.error("The selected image could not be read. Try another file.");
         input.value = "";
         return;
       }
@@ -374,7 +374,7 @@ export function SettingsForm({
         canvas.height = height;
         const ctx = canvas.getContext("2d");
         if (!ctx) {
-          toast.error("Logo Too Large");
+          toast.error("Choose an image that is 512 KB or smaller.");
           input.value = "";
           return;
         }
@@ -386,13 +386,13 @@ export function SettingsForm({
         });
       };
       img.onerror = () => {
-        toast.error("Logo Read Error");
+        toast.error("The selected image could not be read. Try another file.");
         input.value = "";
       };
       img.src = dataUrl;
     };
     reader.onerror = () => {
-      toast.error("Logo Read Error");
+      toast.error("The selected image could not be read. Try another file.");
       input.value = "";
     };
     reader.readAsDataURL(file);
@@ -435,8 +435,8 @@ export function SettingsForm({
           <div className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
             <div>
-              <span className="font-semibold">{"Unsaved Changes Title"}</span>{" "}
-              {"Unsaved Changes Desc"}
+              <span className="font-semibold">{"Unsaved Changes:"}</span>{" "}
+              {"You have modified configuration parameters. Saving will apply all modified sections across the organization."}
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -458,7 +458,7 @@ export function SettingsForm({
               className="h-7 gap-1 text-xs"
             >
               <Check className="h-3 w-3" />
-              {isSubmitting ? "Saving Settings" : "Save Settings"}
+              {isSubmitting ? "Saving Settings..." : "Save Settings"}
             </Button>
           </div>
         </div>
@@ -577,9 +577,9 @@ export function SettingsForm({
         <TabsContent value="business">
           <Card className="border-border">
             <CardHeader>
-              <CardTitle>{"Business Title"}</CardTitle>
+              <CardTitle>{"Company Business Profile"}</CardTitle>
               <CardDescription>
-                {"Business Description"}
+                {"Legal identification and contact information printed on official receipts and tax invoices."}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -600,7 +600,7 @@ export function SettingsForm({
                       <>
                         <Image
                           src={logoDataUrl}
-                          alt={"Logo Preview Alt"}
+                          alt={"Company logo preview"}
                           fill
                           unoptimized
                           className="object-contain p-2 transition-transform duration-200 group-hover:scale-105"
@@ -643,10 +643,10 @@ export function SettingsForm({
                 <div className="text-center sm:text-left space-y-2 flex-1 min-w-0">
                   <div>
                     <p className="text-sm font-semibold text-stone-900 dark:text-zinc-100">
-                      {"Logo Label"}
+                      {"Company logo"}
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      {"Logo Help"}
+                      {"PNG, JPEG, or WebP image. Maximum file size: 512 KB."}
                     </p>
                     {errors.logoDataUrl && (
                       <p className="text-destructive text-xs mt-1">
@@ -678,7 +678,7 @@ export function SettingsForm({
                           }
                         >
                           <X className="mr-1.5 h-3.5 w-3.5" />
-                          {"Remove Logo"}
+                          {"Remove logo"}
                         </Button>
                       )}
                     </div>
@@ -689,13 +689,13 @@ export function SettingsForm({
               {/* Pharmacy Name */}
               <div className="space-y-1.5">
                 <Label htmlFor="companyName">
-                  {"Company Name"}{" "}
+                  {"Company Legal Name"}{" "}
                   <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   id="companyName"
                   disabled={!canEdit}
-                  placeholder={"Pharmacy Name Placeholder"}
+                  placeholder={"e.g. Serkalem Import and Export"}
                   {...register("companyName")}
                 />
                 {errors.companyName && (
@@ -708,7 +708,7 @@ export function SettingsForm({
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="tin">
-                    {"Tin Label"}{" "}
+                    {"Tax Identification Number (TIN)"}{" "}
                     <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -725,13 +725,13 @@ export function SettingsForm({
                     </p>
                   )}
                   <p className="text-muted-foreground text-[11px]">
-                    {"Tin Help"}
+                    {"10-digit national tax identification number registered with the Ministry of Revenue."}
                   </p>
                 </div>
 
                 <div className="space-y-1.5">
                   <Label htmlFor="vatRegistrationNo">
-                    {"Vat Reg Label"}
+                    {"VAT Registration Number"}
                   </Label>
                   <Input
                     id="vatRegistrationNo"
@@ -750,7 +750,7 @@ export function SettingsForm({
 
               <div className="space-y-1.5">
                 <Label htmlFor="licenseNo">
-                  {"License Label"}
+                  {"Trade License No."}
                 </Label>
                 <Input
                   id="licenseNo"
@@ -776,14 +776,14 @@ export function SettingsForm({
                 <div>
                   <CardTitle className="flex items-center gap-2 text-base font-semibold">
                     <Wallet className="h-5 w-5 text-primary" />
-                    <span>{"Title"}</span>
+                    <span>{"Company Bank & Petty Cash Accounts"}</span>
                   </CardTitle>
                   <CardDescription className="text-xs">
-                    {"Description"}
+                    {"Configure verified Ethiopian bank accounts and digital wallets for payment verification and collections."}
                   </CardDescription>
                 </div>
                 <span className="text-xs text-muted-foreground font-medium">
-                  {accounts.length} {accounts.length === 1 ? "Account Single" : "Account Plural"}
+                  {accounts.length} {accounts.length === 1 ? "account configured" : "accounts configured"}
                 </span>
               </div>
             </CardHeader>
@@ -793,17 +793,17 @@ export function SettingsForm({
                 <div className="rounded-lg border bg-background p-4 shadow-xs space-y-4">
                   <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-xs font-semibold text-stone-800 dark:text-zinc-200">
-                      {"Add Account Prompt"}
+                      {"Add Bank Account"}
                     </p>
                     <span className="text-[11px] text-muted-foreground">
-                      {"Add Account Subprompt"}
+                      {"Verified Ethiopian bank accounts and mobile wallets used for customer payment verifications."}
                     </span>
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div className="space-y-1">
                       <Label htmlFor="owner-bank-select" className="text-xs font-medium">
-                        {"Bank Or Wallet"}
+                        {"Bank / Digital Wallet Provider"}
                       </Label>
                       <Select
                         value={selectedBankId}
@@ -856,7 +856,7 @@ export function SettingsForm({
 
                     <div className="space-y-1">
                       <Label htmlFor="owner-account-num" className="text-xs font-medium">
-                        {"Account Or Phone"}
+                        {"Account / Phone Number"}
                       </Label>
                       <Input
                         id="owner-account-num"
@@ -875,7 +875,7 @@ export function SettingsForm({
 
                     <div className="space-y-1">
                       <Label htmlFor="owner-account-name" className="text-xs font-medium">
-                        {"Account Holder Name"}
+                        {"Account Holder / Business Name"}
                       </Label>
                       <Input
                         id="owner-account-name"
@@ -895,7 +895,7 @@ export function SettingsForm({
 
                   <div className="flex items-center justify-between border-t border-dashed border-stone-200/80 pt-3 dark:border-zinc-800">
                     <span className="text-[11px] text-muted-foreground">
-                      {"Enter Hint"}
+                      {"Press Enter or click 'Add Account' to save this account to the list."}
                     </span>
                     <Button
                       type="button"
@@ -915,7 +915,7 @@ export function SettingsForm({
               <div className="space-y-2">
                 {accounts.length === 0 ? (
                   <div className="rounded-lg border border-dashed p-6 text-center text-xs text-muted-foreground">
-                    {"No Accounts Added"}
+                    {"No bank accounts configured yet."}
                   </div>
                 ) : (
                   accounts.map((acc) => {
@@ -1011,15 +1011,15 @@ export function SettingsForm({
         <TabsContent value="tax">
           <Card className="border-border">
             <CardHeader>
-              <CardTitle>{"Tax Title"}</CardTitle>
+              <CardTitle>{"Value Added Tax (VAT) Configuration"}</CardTitle>
               <CardDescription>
-                {"Tax Description"}
+                {"Set national standard VAT rates and pricing calculation policies."}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="max-w-xs space-y-1.5">
                 <Label htmlFor="vatRate">
-                  {"Vat Rate Label"}{" "}
+                  {"Standard VAT Rate (%)"}{" "}
                   <span className="text-destructive">*</span>
                 </Label>
                 <Input
@@ -1043,10 +1043,10 @@ export function SettingsForm({
                     htmlFor="pricesIncludeVat"
                     className="text-sm font-medium"
                   >
-                    {"Prices Include Vat"}
+                    {"Catalog Prices Include VAT"}
                   </Label>
                   <p className="text-muted-foreground text-xs">
-                    {"Prices Include Vat Desc"}
+                    {"When enabled, product prices entered in the catalog are treated as VAT-inclusive."}
                   </p>
                 </div>
                 <Switch
@@ -1062,17 +1062,17 @@ export function SettingsForm({
               {/* Tax Calculation Preview */}
               <div className="bg-muted/30 space-y-2 rounded-lg border p-4 text-xs">
                 <div className="text-foreground font-semibold">
-                  {"Tax Preview Title"}
+                  {"Tax Calculation Preview"}
                 </div>
                 <p className="text-muted-foreground">
-                  {"Tax Preview Help"}
+                  {"How a 100 ETB product will be billed:"}
                 </p>
                 <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
                   <div
                     className={`rounded border p-2.5 ${pricesIncludeVat ? "border-primary bg-primary/5" : "bg-card"}`}
                   >
                     <div className="text-foreground font-medium">
-                      {"Prices Include Vat"}{" "}
+                      {"Catalog Prices Include VAT"}{" "}
                       {pricesIncludeVat ? "(Active)" : "(Inactive)"}
                     </div>
                     <div className="text-muted-foreground mt-0.5 text-[11px]">
@@ -1094,7 +1094,7 @@ export function SettingsForm({
                   </div>
                 </div>
                 <p className="text-muted-foreground pt-1 text-[11px]">
-                  {"Tax Historical Note"}
+                  {"Historical sales record VAT rates at time of transaction and are not altered by changing this rate."}
                 </p>
               </div>
             </CardContent>
@@ -1105,15 +1105,15 @@ export function SettingsForm({
         <TabsContent value="inventory">
           <Card className="border-border">
             <CardHeader>
-              <CardTitle>{"Inventory Title"}</CardTitle>
+              <CardTitle>{"Inventory Expiry Alert Configuration"}</CardTitle>
               <CardDescription>
-                {"Inventory Description"}
+                {"Set thresholds for batch shelf-life warnings and near-expiry discounting."}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="max-w-xs space-y-1.5">
                 <Label htmlFor="defaultExpiryAlertDays">
-                  {"Expiry Alert Window"}{" "}
+                  {"Default Expiry Alert Window (Days)"}{" "}
                   <span className="text-destructive">*</span>
                 </Label>
                 <Input
@@ -1133,13 +1133,13 @@ export function SettingsForm({
                   </p>
                 )}
                 <p className="text-muted-foreground text-xs">
-                  {"Expiry Alert Window Help"}
+                  {"Items reaching this window appear on the Expiry Monitor and trigger warning notifications."}
                 </p>
               </div>
 
               <div className="max-w-xs space-y-1.5">
                 <Label htmlFor="defaultLowStockThreshold">
-                  {"Default Low Stock Threshold"}{" "}
+                  {"Default Low Stock Reorder Threshold"}{" "}
                   <span className="text-destructive">*</span>
                 </Label>
                 <Input
@@ -1159,7 +1159,7 @@ export function SettingsForm({
                   </p>
                 )}
                 <p className="text-muted-foreground text-xs">
-                  {"Default Low Stock Threshold Help"}
+                  {"Default minimum stock unit threshold that triggers reorder alerts."}
                 </p>
               </div>
 
@@ -1258,9 +1258,9 @@ export function SettingsForm({
         <TabsContent value="notifications">
           <Card className="border-border">
             <CardHeader>
-              <CardTitle>{"Notifications Title"}</CardTitle>
+              <CardTitle>{"Automated Email Notifications"}</CardTitle>
               <CardDescription>
-                {"Notifications Description"}
+                {"Configure automated alerts dispatched via email for operations."}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -1270,10 +1270,10 @@ export function SettingsForm({
                     htmlFor="expiryEmailEnabled"
                     className="text-sm font-medium"
                   >
-                    {"Batch Expiry Email"}
+                    {"Batch Expiry Warning Emails"}
                   </Label>
                   <p className="text-muted-foreground text-xs">
-                    {"Batch Expiry Email Desc"}
+                    {"Dispatches daily notifications for batches approaching the alert window."}
                   </p>
                 </div>
                 <Switch
@@ -1294,10 +1294,10 @@ export function SettingsForm({
                     htmlFor="lowStockEmailEnabled"
                     className="text-sm font-medium"
                   >
-                    {"Low Stock Email"}
+                    {"Low Stock Reorder Emails"}
                   </Label>
                   <p className="text-muted-foreground text-xs">
-                    {"Low Stock Email Desc"}
+                    {"Alerts managers when inventory falls below defined warehouse reorder levels."}
                   </p>
                 </div>
                 <Switch
@@ -1318,10 +1318,10 @@ export function SettingsForm({
                     htmlFor="dailySummaryEmailEnabled"
                     className="text-sm font-medium"
                   >
-                    {"Daily Summary Email"}
+                    {"Daily Sales Summary Email"}
                   </Label>
                   <p className="text-muted-foreground text-xs">
-                    {"Daily Summary Email Desc"}
+                    {"Sends end-of-day revenue, day-close, and payment breakdowns to admins."}
                   </p>
                 </div>
                 <Switch
@@ -1363,17 +1363,17 @@ export function SettingsForm({
               {/* Delivery Gateway Notice */}
               <div className="bg-muted/30 space-y-1 rounded-lg border p-3.5 text-xs">
                 <div className="text-foreground font-semibold">
-                  {"Channel Title"}
+                  {"Configured Delivery Channel"}
                 </div>
                 <p className="text-muted-foreground">
-                  {"Channel Desc"}
+                  {"Notifications are dispatched through the configured SMTP mail gateway to active System Admin and Admin email addresses."}
                 </p>
                 <div className="text-muted-foreground flex flex-wrap items-center gap-4 pt-1 text-[11px]">
                   <span>
-                    {"Cron Schedule"} <strong>{"Cron Daily"}</strong>
+                    {"Cron Schedule:"} <strong>{"Daily at 23:00 UTC"}</strong>
                   </span>
                   <span>
-                    {"Timezone"} <strong>{"Timezone Eat"}</strong>
+                    {"Timezone:"} <strong>{"East Africa Time (EAT / UTC+3)"}</strong>
                   </span>
                 </div>
               </div>
@@ -1385,15 +1385,15 @@ export function SettingsForm({
         <TabsContent value="receipts">
           <Card className="border-border">
             <CardHeader>
-              <CardTitle>{"Receipts Title"}</CardTitle>
+              <CardTitle>{"Receipt Footer Customization"}</CardTitle>
               <CardDescription>
-                {"Receipts Description"}
+                {"Customize the footer message printed on A4 PDF invoices and documents."}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="receiptFooter">{"Receipt Footer Label"}</Label>
+                  <Label htmlFor="receiptFooter">{"Receipt Footer Message"}</Label>
                   <span
                     className={`text-xs ${
                       receiptFooter.length > 300
@@ -1408,7 +1408,7 @@ export function SettingsForm({
                   id="receiptFooter"
                   disabled={!canEdit}
                   maxLength={300}
-                  placeholder={"Receipt Footer Placeholder"}
+                  placeholder={"e.g. Thank you for your business! Please verify goods upon delivery."}
                   {...register("receiptFooter")}
                 />
                 {errors.receiptFooter && (
@@ -1417,21 +1417,21 @@ export function SettingsForm({
                   </p>
                 )}
                 <p className="text-muted-foreground text-xs">
-                  {"Receipt Footer Help"}
+                  {"Appears at the bottom of A4 PDF printed invoices and receipts. Supports English and Amharic Unicode text."}
                 </p>
               </div>
 
               {/* Thermal Slip Footer Preview */}
               <div className="bg-muted/20 mt-4 rounded-lg border p-4">
                 <div className="mb-2 flex items-center justify-between text-xs font-semibold">
-                  <span>{"Slip Preview Title"}</span>
+                  <span>{"Document Footer Preview (A4 PDF)"}</span>
                   <span className="text-muted-foreground text-[10px]">
-                    {"Live Simulation"}
+                    {"Live simulation"}
                   </span>
                 </div>
                 <div className="mx-auto max-w-[70mm] space-y-1.5 rounded border bg-white p-3 text-center font-mono text-[10px] text-black shadow-xs">
                   <div className="border-t border-dashed border-gray-400 pt-2 text-gray-500">
-                    {"Receipt Sample Totals"}
+                    {"... [Receipt Items & Totals] ..."}
                   </div>
                   <div className="py-1 leading-tight font-semibold break-words text-slate-900">
                     {receiptFooter.trim() || (
@@ -1441,7 +1441,7 @@ export function SettingsForm({
                     )}
                   </div>
                   <div className="text-[8px] text-gray-400">
-                    {"Receipt Sample Tagline"}
+                    {"Reliable Wholesale Food Distribution"}
                   </div>
                 </div>
               </div>
@@ -1453,15 +1453,13 @@ export function SettingsForm({
         <TabsContent value="localization">
           <Card className="border-border">
             <CardHeader>
-              <CardTitle>{"Localization Title"}</CardTitle>
+              <CardTitle>{"System Localization Defaults"}</CardTitle>
               <CardDescription>
-                {"Localization Description"}
+                {"Default language and calendar system assigned to new user accounts and system templates."}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                
-
                 <div className="space-y-1.5">
                   <Label htmlFor="defaultCalendar">{"Default Calendar"}</Label>
                   <Select
@@ -1477,16 +1475,16 @@ export function SettingsForm({
                     <SelectTrigger id="defaultCalendar" className="w-full">
                       <SelectValue>
                         {defaultCalendar === CalendarPref.GREGORIAN
-                          ? "Gregorian Calendar"
-                          : "Ethiopian Calendar"}
+                          ? "Gregorian Calendar (GC)"
+                          : "Ethiopian Calendar (EC)"}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value={CalendarPref.ETHIOPIAN}>
-                        {"Ethiopian Calendar"}
+                        {"Ethiopian Calendar (EC)"}
                       </SelectItem>
                       <SelectItem value={CalendarPref.GREGORIAN}>
-                        {"Gregorian Calendar"}
+                        {"Gregorian Calendar (GC)"}
                       </SelectItem>
                     </SelectContent>
                   </Select>
@@ -1499,8 +1497,8 @@ export function SettingsForm({
           <TabsContent value="payroll">
             <Card className="border-border">
               <CardHeader>
-                <CardTitle>{"Payroll Settings Title"}</CardTitle>
-                <CardDescription>{"Payroll Settings Description"}</CardDescription>
+                <CardTitle>{"Payroll settings"}</CardTitle>
+                <CardDescription>{"Configure weekly rest days and whether absences reduce salary."}</CardDescription>
               </CardHeader>
               <CardContent>
                 <PayrollSettingsPanel
@@ -1534,7 +1532,7 @@ export function SettingsForm({
             }
           >
             {isSubmitting
-              ? "Saving Settings"
+              ? "Saving Settings..."
               : isDirty
                 ? "Save Settings"
                 : "Saved"}
@@ -1546,13 +1544,13 @@ export function SettingsForm({
       <Dialog open={showLogoPreview} onOpenChange={setShowLogoPreview}>
         <DialogContent className="max-w-md p-6">
           <DialogHeader>
-            <DialogTitle>{"Logo Label"}</DialogTitle>
+            <DialogTitle>{"Company logo"}</DialogTitle>
           </DialogHeader>
           {logoDataUrl && (
             <div className="relative mt-2 flex max-h-[70vh] items-center justify-center overflow-hidden rounded-xl border bg-muted/40 p-4">
               <Image
                 src={logoDataUrl}
-                alt={"Logo Preview Alt"}
+                alt={"Company logo preview"}
                 width={400}
                 height={400}
                 unoptimized

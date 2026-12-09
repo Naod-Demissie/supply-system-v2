@@ -115,8 +115,8 @@ export default async function SalesVanSalePage({
   return (
     <div className="space-y-6">
       <PageHeader
-        title={"Van Sale Title"}
-        description={"Van Sale Description"}
+        title={"Van Sale"}
+        description={"Record a sale from your assigned van inventory."}
       />
       <SalesVanSaleClient
         customers={customers.map((customer) => ({

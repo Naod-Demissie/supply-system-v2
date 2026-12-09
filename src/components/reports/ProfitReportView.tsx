@@ -63,14 +63,14 @@ export function ProfitReportView({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-muted-foreground text-xs font-semibold uppercase">
-              {"Revenue Ex Vat"}
+              {"Revenue (ex-VAT)"}
             </CardTitle>
             <DollarSign className="text-muted-foreground h-4 w-4" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatETB(data.revenueExVat)}</div>
             <p className="text-muted-foreground mt-1 text-xs">
-              {"Excludes Vat"}
+              {"Excludes 15% VAT"}
             </p>
           </CardContent>
         </Card>
@@ -79,14 +79,14 @@ export function ProfitReportView({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-muted-foreground text-xs font-semibold uppercase">
-              {"Cogs"}
+              {"Cost of Goods Sold (COGS)"}
             </CardTitle>
             <TrendingDown className="text-muted-foreground h-4 w-4" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatETB(data.cogs)}</div>
             <p className="text-muted-foreground mt-1 text-xs">
-              {"Cogs Desc"}
+              {"Acquisition cost snapshot per base unit"}
             </p>
           </CardContent>
         </Card>
@@ -122,7 +122,7 @@ export function ProfitReportView({
               {formatETB(data.operatingExpenses)}
             </div>
             <p className="text-muted-foreground mt-1 text-xs">
-              {"Operating Expenses Desc"}
+              {"Rent, salaries, utilities, supplies"}
             </p>
           </CardContent>
         </Card>
@@ -138,7 +138,7 @@ export function ProfitReportView({
           <CardContent>
             <div className="text-2xl font-bold">{formatETB(data.netProfit)}</div>
             <p className="text-muted-foreground mt-1 text-xs">
-              {"Net Profit Desc"}
+              {"Bottom-line profit after inventory acquisition costs and operating expenses"}
             </p>
           </CardContent>
         </Card>
@@ -150,7 +150,7 @@ export function ProfitReportView({
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm sm:text-base font-semibold">
-            {"Branch Breakdown"} ({formatNumber(data.branchBreakdown.length)})
+            {"Warehouse Performance Breakdown"} ({formatNumber(data.branchBreakdown.length)})
           </h2>
         </div>
 
@@ -176,7 +176,7 @@ export function ProfitReportView({
                       <div className="flex justify-end">
                         <TableSortHeader
                           field="revenue"
-                          title={"Revenue Ex Vat"}
+                          title={"Revenue (ex-VAT)"}
                           activeField={sortBy}
                           direction={sortDirection}
                           onSort={toggleSort}
@@ -188,7 +188,7 @@ export function ProfitReportView({
                       <div className="flex justify-end">
                         <TableSortHeader
                           field="cogs"
-                          title={"Cogs"}
+                          title={"Cost of Goods Sold (COGS)"}
                           activeField={sortBy}
                           direction={sortDirection}
                           onSort={toggleSort}
@@ -212,7 +212,7 @@ export function ProfitReportView({
                       <div className="flex justify-end">
                         <TableSortHeader
                           field="grossMarginPct"
-                          title={"Margin Pct"}
+                          title={"Margin %"}
                           activeField={sortBy}
                           direction={sortDirection}
                           onSort={toggleSort}
@@ -313,7 +313,7 @@ export function ProfitReportView({
                     <div className="grid grid-cols-2 gap-2 bg-muted/30 rounded p-2.5 text-xs">
                       <div>
                         <div className="text-muted-foreground text-[10px] uppercase font-semibold">
-                          {"Revenue Ex Vat"}
+                          {"Revenue (ex-VAT)"}
                         </div>
                         <div className="font-mono font-medium text-foreground mt-0.5">
                           {formatETB(b.revenue)}
@@ -321,7 +321,7 @@ export function ProfitReportView({
                       </div>
                       <div className="text-right">
                         <div className="text-muted-foreground text-[10px] uppercase font-semibold">
-                          {"Cogs"}
+                          {"Cost of Goods Sold (COGS)"}
                         </div>
                         <div className="font-mono text-muted-foreground mt-0.5">
                           {formatETB(b.cogs)}

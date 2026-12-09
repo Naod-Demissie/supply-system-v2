@@ -24,8 +24,8 @@ export default async function SalesCustomersPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={"Customers Title"}
-        description={"Customers Description"}
+        title={"Route Customers"}
+        description={"Start a customer visit or register a new route customer."}
       />
       <SalesRouteCustomersClient
         customers={customers.map((c) => ({

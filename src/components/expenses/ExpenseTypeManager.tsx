@@ -54,11 +54,11 @@ export function ExpenseTypeManager({ types }: { types: ExpenseType[] }) {
           })
         : await createExpenseTypeAction({ name: normalizedName });
       if (!result?.data?.success) {
-        toast.error(result?.serverError || "Type Save Failed");
+        toast.error(result?.serverError || "Could not save expense type.");
         return;
       }
 
-      toast.success("Type Saved");
+      toast.success("Expense type saved.");
       resetForm();
       router.refresh();
     });
@@ -68,11 +68,11 @@ export function ExpenseTypeManager({ types }: { types: ExpenseType[] }) {
     startTransition(async () => {
       const result = await deleteExpenseTypeAction({ id: type.id });
       if (!result?.data?.success) {
-        toast.error(result?.serverError || "Type Delete Failed");
+        toast.error(result?.serverError || "Could not delete expense type.");
         return;
       }
 
-      toast.success("Type Deleted");
+      toast.success("Expense type deleted.");
       setTypeToDelete(null);
       if (editingType?.id === type.id) resetForm();
       router.refresh();
@@ -93,7 +93,7 @@ export function ExpenseTypeManager({ types }: { types: ExpenseType[] }) {
           }}
         >
           <Plus className="h-4 w-4" />
-          {"New Expense Type"}
+          {"New expense type"}
         </Button>
       </div>
 
@@ -107,13 +107,13 @@ export function ExpenseTypeManager({ types }: { types: ExpenseType[] }) {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {editingType ? "Edit Type" : "New Expense Type"}
+              {editingType ? "Edit" : "New expense type"}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={submit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="expense-type-name" required>
-                {"Type Name"}
+                {"Name"}
               </Label>
               <Input
                 id="expense-type-name"
@@ -132,7 +132,7 @@ export function ExpenseTypeManager({ types }: { types: ExpenseType[] }) {
                 size="sm"
                 disabled={pending || !name.trim()}
               >
-                {pending ? "Saving Type" : "Save Type"}
+                {pending ? "Saving..." : "Save type"}
               </Button>
               <Button
                 type="button"
@@ -141,7 +141,7 @@ export function ExpenseTypeManager({ types }: { types: ExpenseType[] }) {
                 onClick={resetForm}
                 disabled={pending}
               >
-                {"Cancel Type Edit"}
+                {"Cancel"}
               </Button>
             </DialogFooter>
           </form>
@@ -162,7 +162,7 @@ export function ExpenseTypeManager({ types }: { types: ExpenseType[] }) {
                 type="button"
                 size="icon-sm"
                 variant="ghost"
-                aria-label={"Edit Type"}
+                aria-label={"Edit"}
                 disabled={pending}
                 onClick={() => {
                   setEditingType(type);
@@ -176,7 +176,7 @@ export function ExpenseTypeManager({ types }: { types: ExpenseType[] }) {
                 type="button"
                 size="icon-sm"
                 variant="ghost"
-                aria-label={"Delete Type"}
+                aria-label={"Delete type"}
                 disabled={pending || type._count.expenses > 0}
                 onClick={() => setTypeToDelete(type)}
               >
@@ -190,10 +190,10 @@ export function ExpenseTypeManager({ types }: { types: ExpenseType[] }) {
       <ConfirmDialog
         open={Boolean(typeToDelete)}
         onOpenChange={(open) => !open && setTypeToDelete(null)}
-        title={"Confirm Delete Type Title"}
-        description={"Confirm Delete Type Description"}
-        confirmText={pending ? "Deleting Type" : "Delete Type"}
-        cancelText={"Cancel Type Edit"}
+        title={"Delete expense type?"}
+        description={"This permanently deletes the expense type. Types with recorded expenses cannot be deleted."}
+        confirmText={pending ? "Deleting type..." : "Delete type"}
+        cancelText={"Cancel"}
         variant="destructive"
         isLoading={pending}
         onConfirm={() => {

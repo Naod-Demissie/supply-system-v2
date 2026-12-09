@@ -124,7 +124,7 @@ export function NewOfficeSaleClient({
     <form id="office-sale-form" onSubmit={handleSubmit} className="space-y-6">
       <RecordPageHeader
         backHref="/sales"
-        backLabel={"Back To Sales"}
+        backLabel={"Back to Sales"}
         actions={
           <>
             <Link
@@ -141,7 +141,7 @@ export function NewOfficeSaleClient({
               className="h-11"
               disabled={busy || lines.length === 0}
             >
-              {busy ? "Recording Sale" : "Complete Sale"}
+              {busy ? "Recording sale…" : "Complete sale"}
             </Button>
           </>
         }

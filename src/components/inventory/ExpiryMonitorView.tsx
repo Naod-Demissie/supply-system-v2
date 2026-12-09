@@ -224,7 +224,7 @@ export function ExpiryMonitorView({
                         }
                       >
                         <ShieldAlert className="h-4 w-4" />
-                        {"Write Off"}
+                        {"Write-Off"}
                       </DropdownMenuItem>
                     )}
                   </TableRowActions>
@@ -277,7 +277,7 @@ export function ExpiryMonitorView({
                     </div>
                   )}
                   <div className="text-xs text-muted-foreground mt-0.5">
-                    {"Batch Prefix"}{" "}
+                    {"Batch:"}{" "}
                     <span
                       className={`font-mono font-medium ${
                         isExpired ? "text-destructive font-bold" : "text-foreground"
@@ -307,7 +307,7 @@ export function ExpiryMonitorView({
                     }
                   >
                     <ShieldAlert className="h-4 w-4" />
-                    {"Write Off"}
+                    {"Write-Off"}
                   </DropdownMenuItem>
                 )}
               </TableRowActions>
@@ -377,14 +377,14 @@ export function ExpiryMonitorView({
           <TabsContent value="expired" className="mt-0 outline-none">
             <InventoryRecordsTable
               rows={expired}
-              searchPlaceholder={"Expired Search"}
+              searchPlaceholder={"Search expired products or batches..."}
               getSearchText={(batch) =>
                 `${batch.product.genericName} ${batch.product.brandName ?? ""} ${batch.batchNumber}`
               }
-              emptyMessage={"No Expired Stock"}
-              noMatchMessage={"No Matches"}
+              emptyMessage={"No expired batches currently in stock."}
+              noMatchMessage={"No records match your search or filters."}
               resetLabel={"Reset"}
-              notice={"Expired Notice"}
+              notice={"Excluded from POS sales • Pending disposal"}
               sortResolvers={expirySortResolvers}
               renderTable={(pageRows, sortState) =>
                 renderTable(pageRows, true, sortState)
@@ -395,14 +395,14 @@ export function ExpiryMonitorView({
           <TabsContent value="expiring" className="mt-0 outline-none">
             <InventoryRecordsTable
               rows={expiringSoon}
-              searchPlaceholder={"Expiring Search"}
+              searchPlaceholder={"Search expiring products or batches..."}
               getSearchText={(batch) =>
                 `${batch.product.genericName} ${batch.product.brandName ?? ""} ${batch.batchNumber}`
               }
-              emptyMessage={"No Expiring Stock"}
-              noMatchMessage={"No Matches"}
+              emptyMessage={"No batches expiring within the 90-day alert window."}
+              noMatchMessage={"No records match your search or filters."}
               resetLabel={"Reset"}
-              notice={"Expiring Notice"}
+              notice={"Dispatched first prior to expiration"}
               sortResolvers={expirySortResolvers}
               renderTable={(pageRows, sortState) =>
                 renderTable(pageRows, false, sortState)

@@ -95,7 +95,7 @@ export function SalesCollectionsTable({ rows }: { rows: CollectionRow[] }) {
     });
 
   if (rows.length === 0) {
-    return <TableEmptyState title={"No Collections"} />;
+    return <TableEmptyState title={"No collections recorded yet."} />;
   }
 
   return (
@@ -126,7 +126,7 @@ export function SalesCollectionsTable({ rows }: { rows: CollectionRow[] }) {
                 <dd className="font-medium">{row.receivedBy.name}</dd>
               </div>
               <div className="col-span-2 flex items-center justify-between">
-                <dt className="text-muted-foreground text-xs">{"Total"}</dt>
+                <dt className="text-muted-foreground text-xs">{"Total Amount"}</dt>
                 <dd className="font-semibold">
                   {formatETB(row.amount, locale)}
                 </dd>
@@ -142,7 +142,7 @@ export function SalesCollectionsTable({ rows }: { rows: CollectionRow[] }) {
               })}
             >
               <FileText className="mr-1 h-4 w-4" />
-              {"Payment Receipt"}
+              {"Receipt"}
             </a>
           </div>
         ))}
@@ -155,7 +155,7 @@ export function SalesCollectionsTable({ rows }: { rows: CollectionRow[] }) {
               <th className="px-4 py-3">
                 <TableSortHeader
                   field="number"
-                  title={"Receipt No"}
+                  title={"Receipt Number"}
                   activeField={sortBy}
                   direction={sortDirection}
                   onSort={changeSort}
@@ -200,7 +200,7 @@ export function SalesCollectionsTable({ rows }: { rows: CollectionRow[] }) {
               <th className="px-4 py-3 text-right">
                 <TableSortHeader
                   field="amount"
-                  title={"Total"}
+                  title={"Total Amount"}
                   activeField={sortBy}
                   direction={sortDirection}
                   onSort={changeSort}
@@ -238,7 +238,7 @@ export function SalesCollectionsTable({ rows }: { rows: CollectionRow[] }) {
                     })}
                   >
                     <FileText className="mr-1 h-4 w-4" />
-                    {"Payment Receipt"}
+                    {"Receipt"}
                   </a>
                 </td>
               </tr>

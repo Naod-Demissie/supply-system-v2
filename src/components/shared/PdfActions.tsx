@@ -29,7 +29,7 @@ export function PdfActions({
           className="w-full gap-1.5 sm:w-auto"
         >
           <Download className="h-4 w-4" />
-          <span>{downloadLabel ?? "Download Pdf"}</span>
+          <span>{downloadLabel ?? "Download PDF"}</span>
         </Button>
       </a>
       <a

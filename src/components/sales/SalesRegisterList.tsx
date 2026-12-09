@@ -141,39 +141,39 @@ export function SalesRegisterList({
   };
 
   const paymentOptions = [
-    { value: "CASH", label: `Cash (${"Cash"})` },
+    { value: "CASH", label: "Cash" },
     {
       value: "BANK_TRANSFER",
-      label: `All Banks (${"Bank transfer"})`,
+      label: "All Bank Transfers",
     },
-    { value: "CREDIT", label: `Credit (${"Credit"})` },
+    { value: "CREDIT", label: "Credit" },
   ];
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <SummaryCard
-          label={`Total Revenue (${"Total Revenue"})`}
+          label={"Total Sales Revenue"}
           value={`ETB ${summary.totalRevenue}`}
-          detail={`${summary.totalCount} ${`Items Count (${"Receipts"})`}`}
+          detail={`${summary.totalCount} ${"Items"}`}
           icon={<TrendingUp className="h-4 w-4" />}
         />
         <SummaryCard
-          label={`Cash Collected (${"Cash Collected"})`}
+          label={"Cash Collected"}
           value={`ETB ${summary.cashAmount}`}
-          detail={`Cash (${"Cash"})`}
+          detail={"Cash"}
           icon={<Banknote className="h-4 w-4" />}
         />
         <SummaryCard
-          label={`Digital Collected (${"Bank Transfers"})`}
+          label={"Digital Wallets & Bank"}
           value={`ETB ${summary.digitalAmount}`}
-          detail={`All Banks (${"Bank transfer"})`}
+          detail={"All Bank Transfers"}
           icon={<Receipt className="h-4 w-4" />}
         />
         <SummaryCard
-          label={`Credit Due (${"Credit Outstanding"})`}
+          label={"Credit Outstanding"}
           value={`ETB ${summary.creditDue}`}
-          detail={`${`Total Vat (${"Total VAT"})`}: ETB ${summary.totalVat}`}
+          detail={`${"Total VAT (15%)"}: ETB ${summary.totalVat}`}
           icon={<CreditCard className="h-4 w-4" />}
         />
       </div>
@@ -183,7 +183,7 @@ export function SalesRegisterList({
         onSearchChange={(value) =>
           updateFilters({ search: value.trim() || null })
         }
-        searchPlaceholder={"Search Placeholder"}
+        searchPlaceholder={"Search by invoice number or customer..."}
         isFiltered={Boolean(
           search ||
           filterWarehouse !== "ALL" ||
@@ -194,7 +194,7 @@ export function SalesRegisterList({
           filterDateFrom ||
           filterDateTo
         )}
-        resetLabel={"Clear Filters"}
+        resetLabel={"Clear filters"}
         onReset={resetFilters}
         isLoading={isPending}
         actionComponent={
@@ -202,7 +202,7 @@ export function SalesRegisterList({
             <Link href={newSaleHref} className="w-full sm:w-auto">
               <Button className="h-11 w-full gap-1.5 sm:w-auto">
                 <Plus className="h-4 w-4" />
-                {`New Sale (${"Record Sale"})`}
+                {"New Sale"}
               </Button>
             </Link>
           ) : undefined
@@ -210,12 +210,12 @@ export function SalesRegisterList({
       >
         {accessibleWarehouses.length > 1 && (
           <TableSelectFilter
-            label={`Warehouse (${"Warehouse"})`}
+            label={"Warehouse"}
             value={filterWarehouse}
             options={[
               {
                 value: "ALL",
-                label: `All Warehouses (${"All Warehouses"})`,
+                label: "All Warehouses",
               },
               ...accessibleWarehouses.map((warehouse) => ({
                 value: warehouse.id,
@@ -234,7 +234,7 @@ export function SalesRegisterList({
             options={[
               {
                 value: "ALL",
-                label: `All Cashiers (${"All Staff"})`,
+                label: "All Sales Reps",
               },
               ...salesReps.map((rep) => ({ value: rep.id, label: rep.name })),
             ]}
@@ -247,7 +247,7 @@ export function SalesRegisterList({
           label={"Payment Method"}
           value={filterMethod}
           options={[
-            { value: "ALL", label: "All Methods" },
+            { value: "ALL", label: "All Payment Methods" },
             ...paymentOptions,
           ]}
           onValueChange={(value) =>
@@ -276,7 +276,7 @@ export function SalesRegisterList({
       </TableFilterToolbar>
 
       <section
-        aria-label={"Title"}
+        aria-label={"Sales History"}
         className="bg-card overflow-hidden rounded-xl border"
       >
         {!sales.length ? (
@@ -292,7 +292,7 @@ export function SalesRegisterList({
                     <th className="px-4 py-3">
                       <TableSortHeader
                         field="receiptNo"
-                        title={"Receipt No"}
+                        title={"Receipt Number"}
                         activeField={sortBy}
                         direction={sortDirection === "asc" ? "asc" : "desc"}
                         onSort={changeSort}
@@ -301,7 +301,7 @@ export function SalesRegisterList({
                     <th className="px-4 py-3">
                       <TableSortHeader
                         field="soldAt"
-                        title={"Sold At"}
+                        title={"Date & Time"}
                         activeField={sortBy}
                         direction={sortDirection === "asc" ? "asc" : "desc"}
                         onSort={changeSort}
@@ -314,7 +314,7 @@ export function SalesRegisterList({
                     <th className="px-4 py-3 text-right">
                       <TableSortHeader
                         field="total"
-                        title={"Total"}
+                        title={"Total Amount"}
                         activeField={sortBy}
                         direction={sortDirection === "asc" ? "asc" : "desc"}
                         onSort={changeSort}
@@ -349,10 +349,10 @@ export function SalesRegisterList({
                           {sale.payments.map((payment) => (
                             <Badge key={payment.id} variant="outline">
                               {payment.method === "BANK_TRANSFER"
-                                ? `All Banks (${"Bank transfer"})`
+                                ? "All Bank Transfers"
                                 : payment.method === "CREDIT"
-                                  ? `Credit (${"Credit"})`
-                                  : `Cash (${"Cash"})`}
+                                  ? "Credit"
+                                  : "Cash"}
                             </Badge>
                           ))}
                         </div>
@@ -372,8 +372,8 @@ export function SalesRegisterList({
                           }
                         >
                           {sale.status === "COMPLETED"
-                            ? `Completed (${"Completed"})`
-                            : `Cancelled (${"Cancelled"})`}
+                            ? "Completed"
+                            : "Cancelled"}
                         </Badge>
                       </td>
                       <td className="px-4 py-3 text-right">
@@ -391,14 +391,14 @@ export function SalesRegisterList({
                             href={`/api/sales/${sale.id}/pdf`}
                             target="_blank"
                             rel="noreferrer"
-                            aria-label={"Download A4 Pdf"}
+                            aria-label={"Download A4 Invoice"}
                             className={buttonVariants({
                               variant: "outline",
                               size: "sm",
                             })}
                           >
                             <Download className="mr-1 h-4 w-4" />
-                            {"Download A4 Pdf"}
+                            {"Download A4 Invoice"}
                           </a>
                         </div>
                       </td>
@@ -438,8 +438,8 @@ export function SalesRegisterList({
                           }
                         >
                           {sale.status === "COMPLETED"
-                            ? `Completed (${"Completed"})`
-                            : `Cancelled (${"Cancelled"})`}
+                            ? "Completed"
+                            : "Cancelled"}
                         </Badge>
                       </div>
                       <div className="text-muted-foreground mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
@@ -462,10 +462,10 @@ export function SalesRegisterList({
                         {sale.payments.map((payment) => (
                           <Badge key={payment.id} variant="outline">
                             {payment.method === "BANK_TRANSFER"
-                              ? `All Banks (${"Bank transfer"})`
+                              ? "All Bank Transfers"
                               : payment.method === "CREDIT"
-                                ? `Credit (${"Credit"})`
-                                : `Cash (${"Cash"})`}
+                                ? "Credit"
+                                : "Cash"}
                           </Badge>
                         ))}
                         {hasCredit && (
@@ -473,7 +473,7 @@ export function SalesRegisterList({
                             variant="outline"
                             className="border-primary/20 bg-primary/5 text-primary"
                           >
-                            {`Credit Badge (${String(sale.amountDue)} ${`Credit: ETB ${sale.amountDue}`})`}
+                            {`Credit: ETB ${String(sale.amountDue)}`}
                           </Badge>
                         )}
                       </div>
@@ -499,14 +499,14 @@ export function SalesRegisterList({
                         href={`/api/sales/${sale.id}/pdf`}
                         target="_blank"
                         rel="noreferrer"
-                        aria-label={"Download A4 Pdf"}
+                        aria-label={"Download A4 Invoice"}
                         className={buttonVariants({
                           variant: "outline",
                           className: "h-11 flex-1 sm:flex-none",
                         })}
                       >
                         <Download className="h-4 w-4 sm:mr-2" />
-                        {"Download A4 Pdf"}
+                        {"Download A4 Invoice"}
                       </a>
                     </div>
                   </li>

@@ -113,7 +113,7 @@ export function AppTopbar({
               buttonVariants({ variant: "ghost", size: "icon" }),
               "h-10 w-10 sm:h-9 sm:w-9 min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] cursor-pointer md:hidden"
             )}
-            aria-label={"Toggle navigation"}
+            aria-label={"Toggle navigation menu"}
           >
             <Menu className="h-5 w-5" />
           </SheetTrigger>
@@ -160,7 +160,7 @@ export function AppTopbar({
         />
       </div>
 
-      {/* Right: Calendar Toggle, Notification Bell, User Menu */}
+      {/* Right: Calendar Toggle, Locale Switcher, Notification Bell, User Menu */}
       <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
         <div className="hidden min-[360px]:block">
           <CalendarToggle initialPref={calendarPref} />

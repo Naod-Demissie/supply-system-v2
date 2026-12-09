@@ -194,7 +194,7 @@ function SwipeableAlertItem({ alert, onDelete, onSelect }: SwipeableAlertItemPro
           )}
         >
           {isRightSwipe && <Trash2 className="h-4 w-4" />}
-          <span>{isPastThreshold ? "Release To Delete" : "Delete"}</span>
+          <span>{isPastThreshold ? "Release to delete" : "Delete"}</span>
           {isLeftSwipe && <Trash2 className="h-4 w-4" />}
         </div>
       </div>
@@ -252,8 +252,8 @@ function SwipeableAlertItem({ alert, onDelete, onSelect }: SwipeableAlertItemPro
               triggerDelete("left");
             }}
             className="opacity-0 group-hover:opacity-100 transition-opacity p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded shrink-0 self-center"
-            title={"Delete Notification"}
-            aria-label={"Delete Notification"}
+            title={"Delete notification"}
+            aria-label={"Delete notification"}
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -315,7 +315,7 @@ export function NotificationBell({ alerts }: NotificationBellProps) {
     next.add(id);
     setDismissedInStorage(next);
 
-    toast.info("Notification Removed", {
+    toast.info("Notification removed", {
       action: {
         label: "Undo",
         onClick: () => {
@@ -331,7 +331,7 @@ export function NotificationBell({ alerts }: NotificationBellProps) {
     const next = new Set(dismissedIds);
     activeAlerts.forEach((a) => next.add(a.id));
     setDismissedInStorage(next);
-    toast.info("All Cleared");
+    toast.info("All notifications cleared");
   };
 
   const handleSelectAlert = (href: string) => {
@@ -343,7 +343,7 @@ export function NotificationBell({ alerts }: NotificationBellProps) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         className="relative inline-flex h-10 w-10 sm:h-9 sm:w-9 min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-lg border border-transparent text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
-        aria-label={"View Notifications"}
+        aria-label={"View notifications"}
       >
         <Bell className="h-4 w-4" />
         {activeCount > 0 && (
@@ -356,7 +356,7 @@ export function NotificationBell({ alerts }: NotificationBellProps) {
         <PopoverHeader className="flex flex-col gap-2 border-b px-4 py-3">
           <div className="flex flex-row flex-wrap items-center justify-between gap-1">
             <PopoverTitle className="text-xs font-semibold uppercase text-muted-foreground">
-              {"Title"}
+              {"System Alerts"}
             </PopoverTitle>
             <div className="flex items-center gap-2">
               {activeCount > 0 && (
@@ -368,9 +368,9 @@ export function NotificationBell({ alerts }: NotificationBellProps) {
                     type="button"
                     onClick={handleClearAll}
                     className="text-[11px] text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
-                    title={"Clear All Alerts"}
+                    title={"Clear all alerts"}
                   >
-                    {"Clear All"}
+                    {"Clear all"}
                   </button>
                 </>
               )}
@@ -388,7 +388,7 @@ export function NotificationBell({ alerts }: NotificationBellProps) {
                     : "bg-muted text-muted-foreground hover:text-foreground"
                 )}
               >
-                <span>{"Filter All"}</span>
+                <span>{"All"}</span>
                 <span
                   className={cn(
                     "rounded-full px-1.5 py-0.2 text-[10px] font-semibold",
@@ -411,7 +411,7 @@ export function NotificationBell({ alerts }: NotificationBellProps) {
                       : "bg-muted text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  <span>{"Filter Expiry"}</span>
+                  <span>{"Expiry"}</span>
                   <span
                     className={cn(
                       "rounded-full px-1.5 py-0.2 text-[10px] font-semibold",
@@ -435,7 +435,7 @@ export function NotificationBell({ alerts }: NotificationBellProps) {
                       : "bg-muted text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  <span>{"Filter Stock"}</span>
+                  <span>{"Stock"}</span>
                   <span
                     className={cn(
                       "rounded-full px-1.5 py-0.2 text-[10px] font-semibold",
@@ -454,7 +454,7 @@ export function NotificationBell({ alerts }: NotificationBellProps) {
 
         {activeCount > 0 && (
           <div className="bg-muted/40 px-3 py-1 border-b text-[10px] text-muted-foreground flex items-center justify-between">
-            <span>{"Swipe Hint"}</span>
+            <span>{"Swipe item left or right to delete"}</span>
           </div>
         )}
 
@@ -462,7 +462,7 @@ export function NotificationBell({ alerts }: NotificationBellProps) {
           {filteredAlerts.length === 0 ? (
             <div className="p-6 text-center text-xs text-muted-foreground flex flex-col items-center gap-2">
               <CheckCircle2 className="h-8 w-8 text-emerald-600/70" />
-              <span>{"No Alerts"}</span>
+              <span>{"No alerts found."}</span>
             </div>
           ) : (
             filteredAlerts.map((alert) => (

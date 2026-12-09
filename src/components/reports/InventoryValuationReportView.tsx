@@ -65,7 +65,7 @@ export function InventoryValuationReportView({
           <CardContent>
             <div className="text-2xl font-bold">{formatETB(data.totalValuation)}</div>
             <p className="text-xs text-muted-foreground mt-1">
-              {"Asset Value At Cost"}
+              {"Current asset value at cost price"}
             </p>
           </CardContent>
         </Card>
@@ -73,14 +73,14 @@ export function InventoryValuationReportView({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase">
-              {"Total Quantity"}
+              {"Total Units in Stock"}
             </CardTitle>
             <Package className="h-4 w-4 text-blue-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatNumber(data.totalQuantity)}</div>
             <p className="text-xs text-muted-foreground mt-1">
-              {"Total Base Units On Hand"}
+              {"Total stock base units on hand"}
             </p>
           </CardContent>
         </Card>
@@ -94,7 +94,7 @@ export function InventoryValuationReportView({
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatNumber(data.items.length)}</div>
-            <p className="text-xs text-muted-foreground mt-1">{"Active Batches Subtitle"}</p>
+            <p className="text-xs text-muted-foreground mt-1">{"Batches with positive physical inventory"}</p>
           </CardContent>
         </Card>
       </div>
@@ -105,7 +105,7 @@ export function InventoryValuationReportView({
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm sm:text-base font-semibold">
-            {"Valuation Details"} ({formatNumber(data.items.length)})
+            {"Stock Valuation by Product"} ({formatNumber(data.items.length)})
           </h2>
         </div>
 
@@ -139,7 +139,7 @@ export function InventoryValuationReportView({
                     <th className="py-3 px-4 text-left whitespace-nowrap">
                       <TableSortHeader
                         field="batchNumber"
-                        title={"Batch No"}
+                        title={"Batch #"}
                         activeField={sortBy}
                         direction={sortDirection}
                         onSort={toggleSort}

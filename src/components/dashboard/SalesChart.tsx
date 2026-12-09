@@ -55,9 +55,9 @@ export function SalesChart({ data }: SalesChartProps) {
   if (!hasSales) {
     return (
       <TableEmptyState
-        title={"No Sales In Period"}
+        title={"No sales recorded in this period"}
         className="h-[240px] w-full rounded-md border border-dashed bg-muted/20 p-6"
-        description={"No Sales In Period Desc"}
+        description={"Completed transactions for the selected period will be visualized here."}
       />
     );
   }
@@ -97,10 +97,10 @@ export function SalesChart({ data }: SalesChartProps) {
               boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
               fontSize: "12px",
             }}
-            formatter={(value) => [`ETB ${Number(value ?? 0).toLocaleString()}`, "Sales Label"]}
+            formatter={(value) => [`ETB ${Number(value ?? 0).toLocaleString()}`, "Sales"]}
             labelFormatter={(_, payload) => {
               const item = payload?.[0]?.payload;
-              return `${"Date Label"}: ${item?.displayFullDate || item?.displayDate || ""}`;
+              return `${"Date"}: ${item?.displayFullDate || item?.displayDate || ""}`;
             }}
           />
           <Area

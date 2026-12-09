@@ -44,10 +44,10 @@ export function DayClosesClient({
         toast.error(res.serverError);
         return;
       }
-      toast.success("Approved");
+      toast.success("Day close approved");
       router.refresh();
     } catch {
-      toast.error("Approve Failed");
+      toast.error("Failed to approve day close");
     } finally {
       setBusyId(null);
     }
@@ -57,7 +57,7 @@ export function DayClosesClient({
     <Card>
       <CardContent className="p-0">
         {dayCloses.length === 0 ? (
-          <TableEmptyState title={"Empty"} />
+          <TableEmptyState title={"No day close submissions yet."} />
         ) : (
           <>
             <div className="hidden overflow-x-auto rounded-lg border md:block">

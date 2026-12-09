@@ -62,7 +62,7 @@ export function PayablesReportView({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase">
-              {"Total Balance Due"}
+              {"Total Payables Due"}
             </CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -71,7 +71,7 @@ export function PayablesReportView({
               {formatETB(data.totalBalanceDue)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              {"Payables Subtitle"}
+              {"Outstanding supplier invoices balance"}
             </p>
           </CardContent>
         </Card>
@@ -79,15 +79,15 @@ export function PayablesReportView({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase">
-              {"Overdue Count"}
+              {"Overdue Invoices"}
             </CardTitle>
             <AlertCircle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {formatNumber(data.overdueCount)} {"Invoices Unit"}
+              {formatNumber(data.overdueCount)} {"Invoices"}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">{"Overdue Subtitle"}</p>
+            <p className="text-xs text-muted-foreground mt-1">{"Past designated payment due date"}</p>
           </CardContent>
         </Card>
 
@@ -100,7 +100,7 @@ export function PayablesReportView({
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatNumber(data.totalInvoices)}</div>
-            <p className="text-xs text-muted-foreground mt-1">{"Unpaid Or Partially Paid"}</p>
+            <p className="text-xs text-muted-foreground mt-1">{"Unpaid or partially paid"}</p>
           </CardContent>
         </Card>
       </div>
@@ -111,7 +111,7 @@ export function PayablesReportView({
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm sm:text-base font-semibold">
-            {"Payables Details"} ({formatNumber(data.items.length)})
+            {"Invoices Breakdown"} ({formatNumber(data.items.length)})
           </h2>
         </div>
 
@@ -127,7 +127,7 @@ export function PayablesReportView({
                     <th className="py-3 px-4 text-left whitespace-nowrap">
                       <TableSortHeader
                         field="invoiceNo"
-                        title={"Invoice No"}
+                        title={"Invoice #"}
                         activeField={sortBy}
                         direction={sortDirection}
                         onSort={toggleSort}
@@ -164,7 +164,7 @@ export function PayablesReportView({
                       <div className="flex justify-end">
                         <TableSortHeader
                           field="amount"
-                          title={"Total Etb"}
+                          title={"Total (ETB)"}
                           activeField={sortBy}
                           direction={sortDirection}
                           onSort={toggleSort}
@@ -176,7 +176,7 @@ export function PayablesReportView({
                       <div className="flex justify-end">
                         <TableSortHeader
                           field="paidAmount"
-                          title={"Paid Etb"}
+                          title={"Paid (ETB)"}
                           activeField={sortBy}
                           direction={sortDirection}
                           onSort={toggleSort}
@@ -248,7 +248,7 @@ export function PayablesReportView({
                         <td className="py-3 px-4 text-xs whitespace-nowrap">
                           {item.isOverdue ? (
                             <Badge variant="destructive" className="text-[10px]">
-                              {"Overdue Badge"}
+                              {"OVERDUE"}
                             </Badge>
                           ) : (
                             <Badge variant="outline" className="text-[10px]">
@@ -288,7 +288,7 @@ export function PayablesReportView({
                       <div className="shrink-0">
                         {item.isOverdue ? (
                           <Badge variant="destructive" className="text-[10px]">
-                            {"Overdue Badge"}
+                            {"OVERDUE"}
                           </Badge>
                         ) : (
                           <Badge variant="outline" className="text-[10px]">
@@ -301,7 +301,7 @@ export function PayablesReportView({
                     <div className="grid grid-cols-3 gap-2 bg-muted/30 rounded p-2.5 text-xs text-center">
                       <div>
                         <div className="text-muted-foreground text-[10px] uppercase font-semibold">
-                          {"Total Etb"}
+                          {"Total (ETB)"}
                         </div>
                         <div className="font-mono font-medium text-muted-foreground mt-0.5">
                           {formatETB(item.amount)}
@@ -309,7 +309,7 @@ export function PayablesReportView({
                       </div>
                       <div>
                         <div className="text-muted-foreground text-[10px] uppercase font-semibold">
-                          {"Paid Etb"}
+                          {"Paid (ETB)"}
                         </div>
                         <div className="font-mono font-medium text-emerald-600 mt-0.5">
                           {formatETB(item.paidAmount)}

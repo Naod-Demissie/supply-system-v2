@@ -123,18 +123,18 @@ export function StockCountWorksheet({
 
         if (res?.data?.success) {
           setLineStatus((prev) => ({ ...prev, [batchId]: "saved" }));
-          toast.info("Count Cleared");
+          toast.info("Count cleared");
           router.refresh();
         } else {
           setLineStatus((prev) => ({ ...prev, [batchId]: "failed" }));
           setLineErrors((prev) => ({
             ...prev,
-            [batchId]: res?.serverError || "Clear Failed",
+            [batchId]: res?.serverError || "Failed to clear count",
           }));
         }
       } catch {
         setLineStatus((prev) => ({ ...prev, [batchId]: "failed" }));
-        setLineErrors((prev) => ({ ...prev, [batchId]: "Network Error" }));
+        setLineErrors((prev) => ({ ...prev, [batchId]: "Network error" }));
       }
       return;
     }
@@ -142,7 +142,7 @@ export function StockCountWorksheet({
     // 2. Fractional validation: base units are integers
     if (trimmed.includes(".") || trimmed.includes(",")) {
       setLineStatus((prev) => ({ ...prev, [batchId]: "failed" }));
-      const msg = "Fractions Not Allowed";
+      const msg = "Fractions not allowed. Base units must be whole numbers.";
       setLineErrors((prev) => ({ ...prev, [batchId]: msg }));
       toast.error(msg);
       return;
@@ -151,7 +151,7 @@ export function StockCountWorksheet({
     const num = Number(trimmed);
     if (!Number.isInteger(num) || num < 0) {
       setLineStatus((prev) => ({ ...prev, [batchId]: "failed" }));
-      const msg = "Valid Whole Number";
+      const msg = "Please enter a valid non-negative whole number.";
       setLineErrors((prev) => ({ ...prev, [batchId]: msg }));
       toast.error(msg);
       return;
@@ -179,14 +179,14 @@ export function StockCountWorksheet({
         setLineStatus((prev) => ({ ...prev, [batchId]: "failed" }));
         setLineErrors((prev) => ({
           ...prev,
-          [batchId]: res?.serverError || "Save Failed",
+          [batchId]: res?.serverError || "Failed to save count",
         }));
-        toast.error(res?.serverError || "Save Failed");
+        toast.error(res?.serverError || "Failed to save count");
       }
     } catch {
       setLineStatus((prev) => ({ ...prev, [batchId]: "failed" }));
-      setLineErrors((prev) => ({ ...prev, [batchId]: "Save Failed" }));
-      toast.error("Save Failed");
+      setLineErrors((prev) => ({ ...prev, [batchId]: "Failed to save count" }));
+      toast.error("Failed to save count");
     }
   };
 
@@ -199,7 +199,7 @@ export function StockCountWorksheet({
       try {
         const res = await cancelStockCountAction({ stockCountId: count.id });
         if (res?.data?.success) {
-          toast.success("Cancel Success");
+          toast.success("Stock count cancelled successfully");
           setShowCancelDialog(false);
           router.push("/inventory/counts");
           router.refresh();
@@ -208,7 +208,7 @@ export function StockCountWorksheet({
         }
       } catch (err) {
         toast.error(
-          err instanceof Error ? err.message : "Cancel Failed"
+          err instanceof Error ? err.message : "Failed to cancel stock count"
         );
       }
     });
@@ -219,7 +219,7 @@ export function StockCountWorksheet({
       try {
         const res = await completeStockCountAction({ stockCountId: count.id });
         if (res?.data?.success) {
-          toast.success("Complete Success");
+          toast.success("Stock count completed and variances reconciled");
           setShowCompleteDialog(false);
           router.refresh();
         } else if (res?.serverError) {
@@ -227,7 +227,7 @@ export function StockCountWorksheet({
         }
       } catch (err) {
         toast.error(
-          err instanceof Error ? err.message : "Complete Failed"
+          err instanceof Error ? err.message : "Failed to complete count"
         );
       }
     });
@@ -266,7 +266,7 @@ export function StockCountWorksheet({
     <div className="space-y-6">
       <RecordPageHeader
         backHref="/inventory/counts"
-        backLabel={"Back To Counts"}
+        backLabel={"Counts"}
         actions={
           !isCompleted && canManageStock ? (
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
@@ -287,7 +287,7 @@ export function StockCountWorksheet({
                 className="w-full gap-2 sm:w-auto"
               >
                 <ClipboardCheck className="h-4 w-4" />
-                {"Complete And Reconcile"}
+                {"Complete & Reconcile"}
               </Button>
             </div>
           ) : undefined
@@ -316,13 +316,13 @@ export function StockCountWorksheet({
                 ? "Completed"
                 : count.status === "CANCELLED"
                   ? "Cancelled"
-                  : "In Progress"}
+                  : "In progress"}
             </Badge>
           </div>
           <p className="text-muted-foreground mt-0.5 text-xs">
-            {`Started By Line (${count.startedBy.name} ${formatDateOnly(count.createdAt, {
+            {`Started by ${count.startedBy.name} • ${formatDateOnly(count.createdAt, {
                 calendar: calendarPreference,
-              })})`}
+              })}`}
           </p>
         </div>
       </RecordPageHeader>
@@ -331,7 +331,7 @@ export function StockCountWorksheet({
       <div className="bg-card space-y-4 rounded-lg border p-4 shadow-xs">
         <div className="flex flex-col justify-between gap-2 text-sm sm:flex-row sm:items-center">
           <div className="font-medium">
-            {`Counting Progress (${countedLines} ${totalLines} ${progressPercent})`}
+            {`Counting Progress: ${countedLines} / ${totalLines} batches counted (${progressPercent}%)`}
           </div>
           <div className="bg-muted h-2.5 w-full overflow-hidden rounded-full sm:w-48">
             <div
@@ -350,7 +350,7 @@ export function StockCountWorksheet({
               <Search className="text-muted-foreground absolute top-2.5 left-2.5 h-4 w-4" />
               <Input
                 type="search"
-                placeholder={"Search Placeholder"}
+                placeholder={"Search by product name or batch #..."}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="h-9 w-full pl-8 text-xs border border-input bg-card shadow-2xs"
@@ -367,7 +367,7 @@ export function StockCountWorksheet({
             onClick={() => setFilterMode("all")}
             className="h-7 text-xs gap-1.5"
           >
-            <span>{"Filter All"}</span>
+            <span>{"All Batches"}</span>
             <Badge variant="secondary" className="px-1.5 py-0 text-[10px] font-mono">
               {totalLines}
             </Badge>
@@ -379,7 +379,7 @@ export function StockCountWorksheet({
             onClick={() => setFilterMode("uncounted")}
             className="h-7 text-xs gap-1.5"
           >
-            <span>{"Filter Uncounted"}</span>
+            <span>{"Uncounted Only"}</span>
             <Badge variant="secondary" className="px-1.5 py-0 text-[10px] font-mono">
               {uncountedCount}
             </Badge>
@@ -391,7 +391,7 @@ export function StockCountWorksheet({
             onClick={() => setFilterMode("discrepancies")}
             className="h-7 text-xs gap-1.5"
           >
-            <span>{"Filter Discrepancies"}</span>
+            <span>{"Discrepancies Only"}</span>
             <Badge variant="secondary" className="px-1.5 py-0 text-[10px] font-mono">
               {discrepancyCount}
             </Badge>
@@ -418,7 +418,7 @@ export function StockCountWorksheet({
         <table className="hidden sm:table w-full min-w-[700px] text-sm">
           <thead className="bg-muted/50 text-muted-foreground border-b text-xs font-semibold uppercase">
             <tr>
-              <th className="px-4 py-3 text-left">{"Medicine"}</th>
+              <th className="px-4 py-3 text-left">{"Product"}</th>
               <th className="px-4 py-3 text-left">{"Batch Number"}</th>
               <th className="px-4 py-3 text-left">{"Expiry Date"}</th>
               <th className="px-4 py-3 text-right">{"System Qty"}</th>
@@ -611,7 +611,7 @@ export function StockCountWorksheet({
 
                 <div className="flex items-center justify-between text-xs text-muted-foreground border-y py-1.5 border-dashed">
                   <div>
-                    <span>{"Exp Prefix"}{" "}</span>
+                    <span>{"Exp:"}{" "}</span>
                     <span className="font-medium text-foreground">
                       {formatDateOnly(line.batch.expiryDate, {
                         calendar: calendarPreference,
@@ -619,7 +619,7 @@ export function StockCountWorksheet({
                     </span>
                   </div>
                   <div>
-                    <span>{"System Prefix"}{" "}</span>
+                    <span>{"System:"}{" "}</span>
                     <span className="font-mono font-bold text-foreground">
                       {line.systemQty} {line.batch.product.baseUnitName}
                     </span>
@@ -628,7 +628,7 @@ export function StockCountWorksheet({
 
                 <div className="flex items-center justify-between gap-3 pt-1">
                   <div className="text-xs">
-                    <span className="text-muted-foreground">{"Variance Prefix"}{" "}</span>
+                    <span className="text-muted-foreground">{"Variance:"}{" "}</span>
                     {variance === null ? (
                       <span className="text-muted-foreground">—</span>
                     ) : variance === 0 ? (
@@ -671,7 +671,7 @@ export function StockCountWorksheet({
                         className={`h-9 w-28 text-right font-mono text-sm ${
                           errorMsg ? "border-destructive ring-destructive ring-1" : ""
                         }`}
-                        placeholder={"Count Placeholder"}
+                        placeholder={"Count"}
                       />
                       <div className="flex w-5 justify-center">
                         {state === "saving" && (
@@ -702,28 +702,28 @@ export function StockCountWorksheet({
           <DialogHeader>
             <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
               <ClipboardCheck className="h-5 w-5" />
-              <DialogTitle>{"Title"}</DialogTitle>
+              <DialogTitle>{"Complete Stock Count & Reconcile"}</DialogTitle>
             </div>
             <DialogDescription>
-              {`Description (${count.number})`}
+              {`Review count summary for worksheet ${count.number} before finalizing reconciliation.`}
             </DialogDescription>
           </DialogHeader>
 
           <div className="bg-muted/30 space-y-2 rounded-lg border p-3.5 text-xs">
             <div className="flex justify-between">
               <span className="text-muted-foreground">
-                {"Total Batches"}
+                {"Total Batches in Count:"}
               </span>
               <span className="font-semibold">{count.lines.length}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">{"Counted Batches"}</span>
+              <span className="text-muted-foreground">{"Counted Batches:"}</span>
               <span className="font-semibold text-emerald-600">
                 {count.lines.filter((l) => l.countedQty !== null).length}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">{"Uncounted Batches"}</span>
+              <span className="text-muted-foreground">{"Uncounted Batches:"}</span>
               <span className="font-semibold text-amber-600">
                 {count.lines.filter((l) => l.countedQty === null).length}
               </span>
@@ -732,31 +732,31 @@ export function StockCountWorksheet({
             <div className="space-y-1 border-t pt-2">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">
-                  {"Shortages"}
+                  {"Shortages (Deficits):"}
                 </span>
                 <span className="text-destructive font-semibold">
-                  {`Batches Count (${count.lines.filter(
+                  {`${count.lines.filter(
                       (l) => l.countedQty !== null && l.countedQty < l.systemQty
-                    ).length})`}
+                    ).length} batches`}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">
-                  {"Surpluses"}
+                  {"Surpluses (Excess):"}
                 </span>
                 <span className="font-semibold text-emerald-600">
-                  {`Batches Count (${count.lines.filter(
+                  {`${count.lines.filter(
                       (l) => l.countedQty !== null && l.countedQty > l.systemQty
-                    ).length})`}
+                    ).length} batches`}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">{"Exact Matches"}</span>
+                <span className="text-muted-foreground">{"Exact Matches:"}</span>
                 <span className="text-muted-foreground font-semibold">
-                  {`Batches Count (${count.lines.filter(
+                  {`${count.lines.filter(
                       (l) =>
                         l.countedQty !== null && l.countedQty === l.systemQty
-                    ).length})`}
+                    ).length} batches`}
                 </span>
               </div>
             </div>
@@ -765,7 +765,7 @@ export function StockCountWorksheet({
               <div className="mt-2 flex items-start gap-1.5 rounded border border-amber-200 bg-amber-50 p-2 text-[11px] text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                 <span>
-                  {`Uncounted Warning (${count.lines.filter((l) => l.countedQty === null).length})`}
+                  {`Notice: ${count.lines.filter((l) => l.countedQty === null).length} uncounted batches will be skipped. Stock will only be reconciled for counted batches.`}
                 </span>
               </div>
             )}
@@ -779,7 +779,7 @@ export function StockCountWorksheet({
               onClick={confirmCompleteCount}
               disabled={isPending}
             >
-              {isPending ? "Reconciling" : "Confirm Button"}
+              {isPending ? "Reconciling..." : "Confirm & Reconcile"}
             </Button>
             <Button
               type="button"
@@ -788,7 +788,7 @@ export function StockCountWorksheet({
               onClick={() => setShowCompleteDialog(false)}
               disabled={isPending}
             >
-              {"Back Button"}
+              {"Back to Worksheet"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -800,10 +800,10 @@ export function StockCountWorksheet({
           <DialogHeader>
             <div className="flex items-center gap-2 text-destructive">
               <XCircle className="h-5 w-5" />
-              <DialogTitle>{"Cancel Dialog Title"}</DialogTitle>
+              <DialogTitle>{"Cancel Physical Count?"}</DialogTitle>
             </div>
             <DialogDescription>
-              {`Cancel Dialog Desc (${count.number})`}
+              {`Are you sure you want to cancel physical count ${count.number}? Any entered counts will be discarded and no stock movements will be created.`}
             </DialogDescription>
           </DialogHeader>
 
@@ -815,7 +815,7 @@ export function StockCountWorksheet({
               onClick={confirmCancelCount}
               disabled={isPending}
             >
-              {isPending ? "Cancelling" : "Cancel Confirm Btn"}
+              {isPending ? "Cancelling..." : "Yes, Cancel Count"}
             </Button>
             <Button
               type="button"
@@ -824,7 +824,7 @@ export function StockCountWorksheet({
               onClick={() => setShowCancelDialog(false)}
               disabled={isPending}
             >
-              {"Back Button"}
+              {"Back to Worksheet"}
             </Button>
           </DialogFooter>
         </DialogContent>

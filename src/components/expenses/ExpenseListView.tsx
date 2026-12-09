@@ -137,18 +137,18 @@ export function ExpenseListView({
     startDeleteTransition(async () => {
       const res = await deleteExpenseAction({ id });
       if (res?.data?.success) {
-        toast.success("Success Deleted");
+        toast.success("Expense deleted successfully");
         setExpenseToDelete(null);
         router.refresh();
       } else {
-        toast.error(res?.serverError || "Delete Failed");
+        toast.error(res?.serverError || "Could not delete the expense.");
       }
     });
   };
 
   return (
     <div className="w-full space-y-6">
-      <PageHeader title={"Title"} description={"Subtitle"} />
+      <PageHeader title={"Operating Expenses"} description={"Track operating costs, overhead, utilities, and logistics expenses"} />
       <Tabs defaultValue="expenses" className="w-full space-y-6">
         {canManageTypes && (
           <div className="max-w-full overflow-x-auto overflow-y-hidden">
@@ -158,7 +158,7 @@ export function ExpenseListView({
                 className="flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all text-muted-foreground hover:text-foreground data-active:bg-white dark:data-active:bg-zinc-700/90 data-active:text-stone-900 dark:data-active:text-zinc-100 data-active:shadow-xs dark:data-active:shadow-none"
               >
                 <Receipt className="size-4" />
-                <span>{"Expenses Tab"}</span>
+                <span>{"Expenses"}</span>
                 <span className="rounded-full bg-stone-200/70 dark:bg-zinc-800 px-2 py-0.5 text-xs font-semibold text-stone-700 dark:text-zinc-300">
                   {totalCount}
                 </span>
@@ -168,7 +168,7 @@ export function ExpenseListView({
                 className="flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all text-muted-foreground hover:text-foreground data-active:bg-white dark:data-active:bg-zinc-700/90 data-active:text-stone-900 dark:data-active:text-zinc-100 data-active:shadow-xs dark:data-active:shadow-none"
               >
                 <Tags className="size-4" />
-                <span>{"Expense Types Tab"}</span>
+                <span>{"Expense Types"}</span>
                 <span className="rounded-full bg-stone-200/70 dark:bg-zinc-800 px-2 py-0.5 text-xs font-semibold text-stone-700 dark:text-zinc-300">
                   {managedTypes.length}
                 </span>
@@ -192,10 +192,10 @@ export function ExpenseListView({
                   </div>
                   <p className="text-muted-foreground mt-1 text-xs">
                     {totalCount}{" "}
-                    {isFiltered ? "Filtered Records" : "Total Records"}
+                    {isFiltered ? "filtered records" : "Total Records"}
                     {isFiltered && (
                       <span className="text-muted-foreground/80 ml-1 font-normal">
-                        ({"Total All"}: {formatETB(totalAmount)})
+                        ({"Total all"}: {formatETB(totalAmount)})
                       </span>
                     )}
                   </p>
@@ -204,7 +204,7 @@ export function ExpenseListView({
               <Card>
                 <CardHeader className="pb-2">
                   <CardTitle className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-                    {"This Month"}
+                    {"This month"}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -216,12 +216,12 @@ export function ExpenseListView({
               <Card>
                 <CardHeader className="pb-2">
                   <CardTitle className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-                    {"Top Type"}
+                    {"Top type"}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="font-semibold">
-                    {monthTopType?.name ?? "No Expenses"}
+                    {monthTopType?.name ?? "No expense records found"}
                   </div>
                   {monthTopType && (
                     <p className="text-muted-foreground mt-1 text-xs">
@@ -237,9 +237,9 @@ export function ExpenseListView({
               onSearchChange={(value) =>
                 updateFilters({ search: value.trim() ? value : null })
               }
-              searchPlaceholder={"Search Placeholder"}
+              searchPlaceholder={"Search descriptions, staff, or dates..."}
               isFiltered={isFiltered}
-              resetLabel={"Clear Filters"}
+              resetLabel={"Clear filters"}
               onReset={resetFilters}
               isLoading={isPending}
               actionComponent={
@@ -255,10 +255,10 @@ export function ExpenseListView({
               }
             >
               <TableSelectFilter
-                label={"Expense Type"}
+                label={"Expense type"}
                 value={selectedType}
                 options={[
-                  { value: "ALL", label: "All Expense Types" },
+                  { value: "ALL", label: "All expense types" },
                   ...expenseTypes.map((expenseType) => ({
                     value: expenseType.id,
                     label: expenseType.name,
@@ -282,7 +282,7 @@ export function ExpenseListView({
             <Dialog open={createFormOpen} onOpenChange={setCreateFormOpen}>
               <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                  <DialogTitle>{"New Expense Title"}</DialogTitle>
+                  <DialogTitle>{"Record New Operating Expense"}</DialogTitle>
                 </DialogHeader>
                 <CreateExpenseForm
                   warehouseId={warehouseId}
@@ -302,7 +302,7 @@ export function ExpenseListView({
             >
               <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                  <DialogTitle>{"Edit Expense Title"}</DialogTitle>
+                  <DialogTitle>{"Edit Operating Expense"}</DialogTitle>
                 </DialogHeader>
                 {expenseToEdit && (
                   <CreateExpenseForm
@@ -344,7 +344,7 @@ export function ExpenseListView({
                     <TableHead className="text-xs font-semibold whitespace-nowrap">
                       <TableSortHeader
                         field="date"
-                        title={"Date"}
+                        title={"Expense Date"}
                         activeField={sortBy}
                         direction={sortDirection}
                         onSort={changeSort}
@@ -353,7 +353,7 @@ export function ExpenseListView({
                     <TableHead className="text-xs font-semibold whitespace-nowrap">
                       <TableSortHeader
                         field="expenseType"
-                        title={"Expense Type"}
+                        title={"Expense type"}
                         activeField={sortBy}
                         direction={sortDirection}
                         onSort={changeSort}
@@ -397,7 +397,7 @@ export function ExpenseListView({
                       <TableCell colSpan={6} className="p-0">
                         <TableEmptyState
                           description={
-                            isFiltered ? "No Matches" : "No Expenses"
+                            isFiltered ? "No expenses match your search or filter." : "No expense records found"
                           }
                           action={
                             isFiltered ? (
@@ -406,7 +406,7 @@ export function ExpenseListView({
                                 size="xs"
                                 onClick={resetFilters}
                               >
-                                {"Clear Filters"}
+                                {"Clear filters"}
                               </Button>
                             ) : undefined
                           }
@@ -498,7 +498,7 @@ export function ExpenseListView({
               {expenses.length === 0 ? (
                 <TableEmptyState
                   description={
-                    isFiltered ? "No Matches" : "No Expenses"
+                    isFiltered ? "No expenses match your search or filter." : "No expense records found"
                   }
                   action={
                     isFiltered ? (
@@ -507,7 +507,7 @@ export function ExpenseListView({
                         size="xs"
                         onClick={resetFilters}
                       >
-                        {"Clear Filters"}
+                        {"Clear filters"}
                       </Button>
                     ) : undefined
                   }
@@ -597,10 +597,10 @@ export function ExpenseListView({
             <ConfirmDialog
               open={Boolean(expenseToDelete)}
               onOpenChange={(open) => !open && setExpenseToDelete(null)}
-              title={"Delete Title"}
-              description={"Delete Description"}
-              confirmText={isDeleting ? "Deleting" : "Delete Expense"}
-              cancelText={"Cancel Type Edit"}
+              title={"Confirm expense deletion"}
+              description={"Are you sure you want to delete this recorded warehouse expense?"}
+              confirmText={isDeleting ? "Deleting..." : "Delete expense"}
+              cancelText={"Cancel"}
               variant="destructive"
               isLoading={isDeleting}
               onConfirm={() => {
@@ -611,7 +611,7 @@ export function ExpenseListView({
                 <div className="bg-muted/30 space-y-1.5 rounded-lg border p-3 text-xs">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">
-                      {"Expense Type"}:
+                      {"Expense type"}:
                     </span>
                     <span className="font-semibold">
                       {expenseToDelete.expenseType.name}
@@ -627,7 +627,7 @@ export function ExpenseListView({
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">
-                      {"Date"}:
+                      {"Expense Date"}:
                     </span>
                     <span>
                       {formatDateOnly(expenseToDelete.expenseDate, {
@@ -657,7 +657,7 @@ export function ExpenseListView({
                     </div>
                   )}
                   <div className="text-destructive border-t pt-2 text-[11px]">
-                    {"Delete Effect"}
+                    {"This removes the expense from operating costs and profit reports."}
                   </div>
                 </div>
               )}
@@ -668,10 +668,10 @@ export function ExpenseListView({
           <TabsContent value="types" className="mt-0 space-y-6">
             <div className="space-y-1">
               <h2 className="text-xl font-semibold">
-                {"Expense Types Title"}
+                {"Expense Types"}
               </h2>
               <p className="text-muted-foreground text-sm">
-                {"Expense Types Description"}
+                {"Manage names used to categorize expenses."}
               </p>
             </div>
             <ExpenseTypeManager types={managedTypes} />

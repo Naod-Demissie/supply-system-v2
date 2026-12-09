@@ -135,7 +135,8 @@ export function LeavePageClient({
   canManageTypes: boolean;
   managedTypes: LeaveTypeOption[];
 }) {
-const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+const tMessages: Record<string, string> = {"title":"Staff","subtitle":"Manage employee records, attendance, leave, and payroll.","areaNavigation":"Staff sections","staffTab":"Staff","newStaffTitle":"Create staff member","newStaffDescription":"Create the login account and staff profile together.","employmentDetails":"Employment details","staffBranch":"Primary staff warehouse","editStaff":"Edit staff member","editStaffDescription":"Update account access and warehouse assignments.","inviteStaff":"Create staff and send invitation","updateStaff":"Update staff","attendanceTab":"Attendance","leaveTab":"Leave","payrollTab":"Payroll","overviewTab":"Overview","salaryHistoryTab":"Payroll history","backToStaff":"Back to Staff list","previewProfilePhoto":"Profile Photo Preview","copiedEmail":"Email copied to clipboard","copiedPhone":"Phone number copied to clipboard","attendanceTitle":"Staff Attendance","attendanceDescription":"Mark daily attendance and review the monthly grid.","leaveTitle":"Staff Leave","leaveDescription":"Apply for leave, review requests, and manage leave types.","payrollTitle":"Payroll","payrollDescription":"Prepare salary drafts, review deductions, submit slips, and record payment.","warehouse":"Warehouse","selectBranch":"Select warehouse","name":"Name","employeeNumber":"Employee number","jobTitle":"Job title","status":"Status","notes":"Notes","active":"Active","inactive":"Inactive","salary":"Basic salary","noStaff":"No staff records found for this warehouse.","newStaff":"New staff member","phone":"Phone","email":"Email","licenseNo":"Business / Trade License No.","hireDate":"Hire date","terminationDate":"Termination date","basicSalary":"Basic salary (ETB)","allowances":"Allowances (ETB)","created":"Staff member created.","createdInviteFailed":"Staff member created, but the invitation email failed. Use Resend Invite from the staff list.","saving":"Saving...","profilePhoto":"Profile photo","previewPhoto":"Preview profile photo","changePhoto":"Change photo","uploadingPhoto":"Uploading photo...","photoUploaded":"Profile photo updated.","photoUploadFailed":"Could not update profile photo.","photoProcessingFailed":"Could not process this image.","photoInvalidType":"Choose a valid JPEG, PNG, or WebP image.","photoSourceTooLarge":"Choose an image smaller than 10 MB.","photoTooLarge":"The compressed photo must be under 1 MB.","attendanceDate":"Attendance date","markAllPresent":"Mark all present","attendanceLockedByLeave":"Locked: on approved leave","attendanceLockedByPayroll":"Locked by submitted payroll","attendanceSaveFailed":"Could not save attendance.","attendanceSaved":"Attendance saved.","monthGrid":"Monthly attendance grid","calendarPreference":"Calendar preference","onLeave":"On leave","attendanceStatus.PRESENT":"Present","attendanceStatus.ABSENT":"Absent","attendanceStatus.DAY_OFF":"Day off","attendanceStatus.NO_RECORD":"No record","weekdayShort.SUN":"Su","weekdayShort.MON":"Mo","weekdayShort.TUE":"Tu","weekdayShort.WED":"We","weekdayShort.THU":"Th","weekdayShort.FRI":"Fr","weekdayShort.SAT":"Sa","pendingRequests":"Pending requests","onLeaveToday":"On leave today","approvedThisMonth":"Approved this month","staffLeaveTab":"Staff Leave","leaveTypesTab":"Leave Types","applyForLeave":"Apply for leave","leaveType":"Leave type","startDate":"Start date","endDate":"End date","startHalfDay":"Start with a half day","endHalfDay":"End with a half day","reason":"Reason","applyLeave":"Apply","leaveSaveFailed":"Could not apply for leave.","leaveApplied":"Leave application submitted.","leaveReviewFailed":"Could not review the leave request.","leaveApproved":"Leave approved.","leaveRejected":"Leave rejected.","leaveBalances":"Leave balances","leaveBalancesSubtitle":"Current allowances and leave balances","leaveTrackSubtitle":"Track staff leave allowances and apply for time off","leaveTypesSubtitle":"Configure leave categories and entitlement rules","entitlement":"Annual entitlement","used":"Used","remaining":"Remaining","unlimited":"No limit","leaveHistory":"Leave history","leaveSearchPlaceholder":"Search by staff, leave type, or reason...","clearFilters":"Clear filters","allStaff":"All staff","allLeaveTypes":"All leave types","allStatuses":"All statuses","dateFrom":"Date from","dateTo":"Date to","leaveStatus.PENDING":"Pending","leaveStatus.APPROVED":"Approved","leaveStatus.REJECTED":"Rejected","leaveTypeNames.Annual":"Annual","leaveTypeNames.Sick":"Sick","leaveTypeNames.Unpaid":"Unpaid","leaveTypeNames.Maternity":"Maternity","leaveTypeNames.Paternity":"Paternity","leaveTypeNames.Compassionate":"Compassionate","leaveTypeNames.ANNUAL":"Annual","leaveTypeNames.SICK":"Sick","leaveTypeNames.UNPAID":"Unpaid","leaveTypeNames.MATERNITY":"Maternity","leaveTypeNames.PATERNITY":"Paternity","leaveTypeNames.COMPASSIONATE":"Compassionate","leaveTypeNames.A":"Annual","leaveTypeNames.S":"Sick","leaveTypeNames.U":"Unpaid","days":"days","balanceExceededWarning":"This request exceeds the remaining annual balance. Review before approval.","approve":"Approve","reject":"Reject","noLeaveRequests":"No leave requests match these filters.","paidLeave":"Paid","unpaidLeave":"Unpaid","editLeaveType":"Edit leave type","newLeaveType":"New leave type","typeName":"Name","shortCode":"Short code","typeColor":"Color","annualEntitlement":"Annual entitlement days","requiresApproval":"Requires approval","deactivateLeaveType":"Deactivate","deactivateLeaveTypeDescription":"Are you sure you want to deactivate \"{name}\"? Staff will not be able to select it for new leave applications.","activateLeaveType":"Activate","leaveTypeActivated":"Leave type activated.","leaveTypeDeactivated":"Leave type deactivated.","saveLeaveType":"Save leave type","leaveTypeSaveFailed":"Could not save leave type.","leaveTypeSaved":"Leave type saved.","cancel":"Cancel","calendarYear":"Calendar year","attendancePercent":"Attendance","monthCalendar":"Month calendar","changeSalary":"Record salary change","effectiveDate":"Effective date","salarySaveFailed":"Could not save salary change.","salarySaved":"Salary history updated.","saveSalary":"Save salary change","salarySlips":"Salary slips","salaryChangeHistory":"Salary change history","grossPay":"Gross pay","unpaidLeaveDays":"Unpaid leave days","absentDays":"Absent days","unpaidDeduction":"Unpaid-day deduction","otherDeductions":"Other deductions","netPay":"Net pay","periodStart":"Period start","periodEnd":"Period end","generatingPayroll":"Generating drafts...","generatePayroll":"Generate payroll drafts","payrollGenerateFailed":"Could not generate payroll drafts.","payrollGenerated":"Generated {count} salary slips.","payrollSubmitFailed":"Could not submit salary slip.","draftRefreshed":"Attendance or payroll inputs changed. Review the refreshed draft before submitting.","payrollSubmitted":"Salary slip submitted.","payrollPaymentFailed":"Could not mark salary slip paid.","payrollPaid":"Salary slip marked paid.","reviewAndSubmit":"Review and submit","markPaid":"Mark paid","payslipPdf":"Payslip PDF","noSalarySlips":"No salary slips found.","payrollPeriod":"Payroll period","payrollSearchPlaceholder":"Search by staff, employee #, or warehouse...","paid":"Paid","weeklyOffDays":"Weekly off days","absentDaysAffectPay":"Absent days reduce pay","enabled":"On","disabled":"Off","payrollPolicyWarning":"Confirm the absence deduction policy before using production payroll.","salarySlipStatus.DRAFT":"Draft","salarySlipStatus.SUBMITTED":"Submitted","salarySlipStatus.PAID":"Paid","pdf.title":"Salary slip","pdf.employee":"Employee","pdf.employeeNumber":"Employee number","pdf.warehouse":"Warehouse","pdf.period":"Pay period","pdf.basicSalary":"Basic salary","pdf.allowances":"Allowances","pdf.grossPay":"Gross pay","pdf.unpaidLeave":"Unpaid leave days","pdf.absentDays":"Absent days","pdf.unpaidDeduction":"Unpaid-day deduction","pdf.otherDeductions":"Other deductions","pdf.netPay":"Net pay","pdf.status":"Status","noneAssigned":"None assigned","periodCol":"Period","statusCol":"Status","payslipCol":"Payslip","effectiveDateCol":"Effective Date","recordedByCol":"Recorded By","manageCompSubtitle":"Manage compensation, salary slips, and rate adjustments","copyEmailTooltip":"Click to copy email","copyPhoneTooltip":"Click to copy phone","noPhotoAvailable":"No photo available","periodEndAfterStart":"Period end must be on or after Period start.","leaveBalancesDescription":"Track staff leave allowances and apply for time off","leaveTypesDescription":"Configure leave categories and entitlement rules","calendarColumnNoteEC":"Day columns match Ethiopian Calendar (EC)","calendarColumnNoteGC":"Day columns match Gregorian Calendar (GC)","noEmployeesAttendance":"No employees found for attendance tracking.","attendanceLegend":"Legend","calendarEthiopian":"Ethiopian Calendar","calendarGregorian":"Gregorian Calendar","presentDaysInYear":"{count} present days in {year}","unmarkedOnly":"Unmarked only","attendanceBeforeHireDate":"Before hire date","attendanceAfterTerminationDate":"After termination date","attendanceNote":"Attendance note","attendanceNotePlaceholder":"Add a note (e.g. half-day, late)...","saveNote":"Save note","selectEmployee":"Select staff member","noStaffFound":"No staff members found","noLeaveApplicationsRecorded":"No leave applications recorded.","leaveProfileUnavailable":"No staff profile is linked to your account.","copyEmailFailed":"Failed to copy email","copyPhoneFailed":"Failed to copy phone","allWarehouses":"All Warehouses"};
+const t = (key: string) => tMessages[key] ?? key;
   const calendar = useCalendarPreference(calendarPreference);
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -252,10 +253,10 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
         reason,
       });
       if (!result?.data?.success) {
-        toast.error(result?.serverError || "Leave Save Failed");
+        toast.error(result?.serverError || "Could not apply for leave.");
         return;
       }
-      toast.success("Leave Applied");
+      toast.success("Leave application submitted.");
       setIsApplyOpen(false);
       router.refresh();
     });
@@ -265,10 +266,10 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
     startTransition(async () => {
       const result = await reviewLeaveAction({ id, decision });
       if (!result?.data?.success) {
-        toast.error(result?.serverError || "Leave Review Failed");
+        toast.error(result?.serverError || "Could not review the leave request.");
         return;
       }
-      toast.success((decision === "APPROVED" ? "Leave request approved" : "Leave request rejected"));
+      toast.success((decision === "APPROVED" ? "Leave approved." : "Leave rejected."));
       router.refresh();
     });
   }
@@ -313,10 +314,10 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
         ? await updateLeaveTypeAction({ id: typeId, ...input })
         : await createLeaveTypeAction(input);
       if (!result?.data) {
-        toast.error(result?.serverError || "Leave Type Save Failed");
+        toast.error(result?.serverError || "Could not save leave type.");
         return;
       }
-      toast.success("Leave Type Saved");
+      toast.success("Leave type saved.");
       setIsTypeDialogOpen(false);
       router.refresh();
     });
@@ -339,10 +340,10 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
           })
         : await deactivateLeaveTypeAction({ id: type.id });
       if (!result?.data) {
-        toast.error(result?.serverError || "Leave Type Save Failed");
+        toast.error(result?.serverError || "Could not save leave type.");
         return;
       }
-      toast.success((active ? "Leave type activated" : "Leave type deactivated"));
+      toast.success((active ? "Leave type activated." : "Leave type deactivated."));
       router.refresh();
     });
   }
@@ -358,9 +359,9 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
   return (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-3">
-        <SummaryCard label={"Pending Requests"} value={summary.pending} />
-        <SummaryCard label={"On Leave Today"} value={summary.onLeaveToday} />
-        <SummaryCard label={"Approved This Month"} value={summary.approvedThisMonth} />
+        <SummaryCard label={"Pending requests"} value={summary.pending} />
+        <SummaryCard label={"On leave today"} value={summary.onLeaveToday} />
+        <SummaryCard label={"Approved this month"} value={summary.approvedThisMonth} />
       </div>
       <Tabs defaultValue="staffLeave" className="space-y-5">
         <div className="overflow-x-auto overflow-y-hidden">
@@ -370,7 +371,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
               className="flex shrink-0 items-center gap-2"
             >
               <CalendarRange className="size-4" />
-              <span>{"Staff Leave Tab"}</span>
+              <span>{"Staff Leave"}</span>
             </TabsTrigger>
             {canManageTypes && (
               <TabsTrigger
@@ -378,7 +379,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                 className="flex shrink-0 items-center gap-2"
               >
                 <Tags className="size-4" />
-                <span>{"Leave Types Tab"}</span>
+                <span>{"Leave Types"}</span>
               </TabsTrigger>
             )}
           </TabsList>
@@ -386,9 +387,9 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
         <TabsContent value="staffLeave" className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold">{"Leave Balances"}</h2>
+              <h2 className="text-lg font-semibold">{"Leave balances"}</h2>
               <p className="text-xs text-muted-foreground">
-                {"Leave Track Subtitle"}
+                {"Track staff leave allowances and apply for time off"}
               </p>
             </div>
             <Button
@@ -396,7 +397,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
               className="w-full sm:w-auto flex items-center gap-1.5"
             >
               <Plus className="size-4" />
-              {"Apply For Leave"}
+              {"Apply for leave"}
             </Button>
           </div>
 
@@ -404,14 +405,14 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
           <Dialog open={isApplyOpen} onOpenChange={setIsApplyOpen}>
             <DialogContent className="max-w-lg">
               <DialogHeader>
-                <DialogTitle>{"Apply For Leave"}</DialogTitle>
+                <DialogTitle>{"Apply for leave"}</DialogTitle>
               </DialogHeader>
               <form onSubmit={apply} className="space-y-4 pt-2">
                 <div className="space-y-1">
                   <Label htmlFor="leave-apply-employee" required>{"Name"}</Label>
                   <Select value={employeeId} onValueChange={(val) => setEmployeeId(val ?? "")}>
                     <SelectTrigger id="leave-apply-employee" className="h-10 w-full">
-                      <SelectValue placeholder="Select Employee">
+                      <SelectValue placeholder="Select staff member">
                         {selectedEmployee ? `${selectedEmployee.firstName} ${selectedEmployee.lastName}` : undefined}
                       </SelectValue>
                     </SelectTrigger>
@@ -427,10 +428,10 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="leave-apply-type" required>{"Leave Type"}</Label>
+                  <Label htmlFor="leave-apply-type" required>{"Leave type"}</Label>
                   <Select value={leaveTypeId} onValueChange={(val) => setLeaveTypeId(val ?? "")}>
                     <SelectTrigger id="leave-apply-type" className="h-10 w-full">
-                      <SelectValue placeholder={"Leave Type"}>
+                      <SelectValue placeholder={"Leave type"}>
                         {selectedLeaveType ? (
                           <div className="flex items-center gap-2">
                             <span
@@ -461,20 +462,20 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <Label htmlFor="leave-apply-start-date" required>{"Start Date"}</Label>
+                    <Label htmlFor="leave-apply-start-date" required>{"Start date"}</Label>
                     <DatePicker
                       id="leave-apply-start-date"
-                      ariaLabel={"Start Date"}
+                      ariaLabel={"Start date"}
                       value={startDate}
                       onChange={setStartDate}
                       required
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="leave-apply-end-date" required>{"End Date"}</Label>
+                    <Label htmlFor="leave-apply-end-date" required>{"End date"}</Label>
                     <DatePicker
                       id="leave-apply-end-date"
-                      ariaLabel={"End Date"}
+                      ariaLabel={"End date"}
                       value={endDate}
                       onChange={setEndDate}
                       required
@@ -492,7 +493,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                       htmlFor="leave-apply-start-half"
                       className="text-sm font-medium leading-none cursor-pointer"
                     >
-                      {"Start Half Day"}
+                      {"Start with a half day"}
                     </label>
                   </div>
                   <div className="flex items-center gap-2">
@@ -505,7 +506,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                       htmlFor="leave-apply-end-half"
                       className="text-sm font-medium leading-none cursor-pointer"
                     >
-                      {"End Half Day"}
+                      {"End with a half day"}
                     </label>
                   </div>
                 </div>
@@ -523,7 +524,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                     type="submit"
                     disabled={pending || !employeeId || !leaveTypeId}
                   >
-                    {pending ? "Saving" : "Apply Leave"}
+                    {pending ? "Saving..." : "Apply"}
                   </Button>
                   <Button
                     type="button"
@@ -564,7 +565,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                         colSpan={leaveTypes.length + 1}
                         className="p-6 text-center text-muted-foreground text-sm"
                       >
-                        {"No Staff Found"}
+                        {"No staff members found"}
                       </td>
                     </tr>
                   ) : (
@@ -605,9 +606,9 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                           return (
                             <td key={type.id} className="p-3 text-center">
                               <div className="text-sm font-semibold">
-                                {balance?.remaining ?? "Unlimited"}{" "}
+                                {balance?.remaining ?? "No limit"}{" "}
                                 <span className="text-xs font-normal text-muted-foreground">
-                                  / {balance?.entitlement ?? "Unlimited"}
+                                  / {balance?.entitlement ?? "No limit"}
                                 </span>
                               </div>
                               <div className="text-xs text-muted-foreground">
@@ -627,7 +628,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
             <div className="md:hidden space-y-3">
               {employees.length === 0 ? (
                 <div className="p-6 text-center text-muted-foreground text-sm rounded-lg border bg-card">
-                  {"No Staff Found"}
+                  {"No staff members found"}
                 </div>
               ) : (
                 employees.map((employee) => (
@@ -674,9 +675,9 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                               <span className="truncate">{getLocalizedLeaveTypeName(type, t)}</span>
                             </div>
                             <div className="font-mono text-xs font-bold mt-0.5">
-                              {balance?.remaining ?? "Unlimited"}{" "}
+                              {balance?.remaining ?? "No limit"}{" "}
                               <span className="text-[10px] font-normal text-muted-foreground">
-                                / {balance?.entitlement ?? "Unlimited"}
+                                / {balance?.entitlement ?? "No limit"}
                               </span>
                             </div>
                             <div className="text-[10px] text-muted-foreground">
@@ -693,24 +694,24 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
           </section>
 
           <section className="space-y-4">
-            <h2 className="text-lg font-semibold">{"Leave History"}</h2>
+            <h2 className="text-lg font-semibold">{"Leave history"}</h2>
             <TableFilterToolbar
               search={search}
               onSearchChange={(value) => {
                 setSearch(value);
                 setPage(1);
               }}
-              searchPlaceholder={"Leave Search Placeholder"}
+              searchPlaceholder={"Search by staff, leave type, or reason..."}
               isFiltered={isHistoryFiltered}
-              resetLabel={"Clear Filters"}
+              resetLabel={"Clear filters"}
               onReset={resetHistoryFilters}
               isLoading={pending}
             >
               <TableSelectFilter
-                label={"Title"}
+                label={"Staff"}
                 value={staffFilter}
                 options={[
-                  { value: "ALL", label: "All Staff" },
+                  { value: "ALL", label: "All staff" },
                   ...employees.map((item) => ({
                     value: item.id,
                     label: `${item.firstName} ${item.lastName}`,
@@ -723,10 +724,10 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
               />
 
               <TableSelectFilter
-                label={"Leave Type"}
+                label={"Leave type"}
                 value={typeFilter}
                 options={[
-                  { value: "ALL", label: "All Leave Types" },
+                  { value: "ALL", label: "All leave types" },
                   ...leaveTypes.map((item) => ({
                     value: item.id,
                     label: getLocalizedLeaveTypeName(item, t),
@@ -748,7 +749,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                 label={"Status"}
                 value={statusFilter}
                 options={[
-                  { value: "ALL", label: "All Statuses" },
+                  { value: "ALL", label: "All statuses" },
                   ...["PENDING", "APPROVED", "REJECTED"].map((item) => ({
                     value: item,
                     label: t(`leaveStatus.${item}`),
@@ -835,7 +836,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                             {formatDateOnly(application.startDate, { calendar })} –{" "}
                             {formatDateOnly(application.endDate, { calendar })} ·{" "}
                             <span className="font-medium text-foreground">
-                              {application.requestedDays} {"Days"}
+                              {application.requestedDays} {"days"}
                             </span>
                           </span>
                         </div>
@@ -851,7 +852,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                     {balanceExceeded && (
                       <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-300">
                         <AlertTriangle className="size-3.5 shrink-0" />
-                        <span>{"Balance Exceeded Warning"}</span>
+                        <span>{"This request exceeds the remaining annual balance. Review before approval."}</span>
                       </div>
                     )}
 
@@ -885,7 +886,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
               })}
               {filtered.length === 0 && (
                 <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground">
-                  {"No Leave Requests"}
+                  {"No leave requests match these filters."}
                 </p>
               )}
             </div>
@@ -908,14 +909,14 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
           <TabsContent value="leaveTypes" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold">{"Leave Types Tab"}</h2>
+                <h2 className="text-lg font-semibold">{"Leave Types"}</h2>
                 <p className="text-xs text-muted-foreground">
-                  {"Leave Types Subtitle"}
+                  {"Configure leave categories and entitlement rules"}
                 </p>
               </div>
               <Button onClick={openCreateType} className="w-full sm:w-auto flex items-center gap-1.5">
                 <Plus className="size-4" />
-                {"New Leave Type"}
+                {"New leave type"}
               </Button>
             </div>
 
@@ -935,10 +936,10 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                     <div>
                       <p className="font-medium">{getLocalizedLeaveTypeName(type, t)}</p>
                       <p className="text-xs text-muted-foreground">
-                        {type.isPaid ? "Paid Leave" : "Unpaid Leave"} ·{" "}
+                        {type.isPaid ? "Paid" : "Unpaid"} ·{" "}
                         {type.annualEntitlementDays
-                          ? `${type.annualEntitlementDays} ${"Days"}`
-                          : "Unlimited"}
+                          ? `${type.annualEntitlementDays} ${"days"}`
+                          : "No limit"}
                       </p>
                     </div>
                     <span
@@ -959,7 +960,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                       disabled={Boolean(type._count?.applications)}
                       onClick={() => editType(type)}
                     >
-                      {"Edit Leave Type"}
+                      {"Edit leave type"}
                     </Button>
                     <Button
                       type="button"
@@ -974,7 +975,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                         }
                       }}
                     >
-                      {type.isActive ? "Deactivate Leave Type" : "Activate Leave Type"}
+                      {type.isActive ? "Deactivate" : "Activate"}
                     </Button>
                   </div>
                 </article>
@@ -986,12 +987,12 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
               <DialogContent className="max-w-md">
                 <DialogHeader>
                   <DialogTitle>
-                    {typeId ? "Edit Leave Type" : "New Leave Type"}
+                    {typeId ? "Edit leave type" : "New leave type"}
                   </DialogTitle>
                 </DialogHeader>
                 <form onSubmit={saveType} className="space-y-4 pt-2">
                   <div className="space-y-1">
-                    <Label htmlFor="leave-type-name" required>{"Type Name"}</Label>
+                    <Label htmlFor="leave-type-name" required>{"Name"}</Label>
                     <Input
                       id="leave-type-name"
                       value={typeName}
@@ -1001,7 +1002,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="leave-type-shortcode" required>{"Short Code"}</Label>
+                    <Label htmlFor="leave-type-shortcode" required>{"Short code"}</Label>
                     <Input
                       id="leave-type-shortcode"
                       value={shortCode}
@@ -1012,7 +1013,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="leave-type-entitlement">{"Annual Entitlement"}</Label>
+                    <Label htmlFor="leave-type-entitlement">{"Annual entitlement days"}</Label>
                     <Input
                       id="leave-type-entitlement"
                       type="number"
@@ -1024,11 +1025,11 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                     />
                   </div>
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="leave-type-paid">{"Paid Leave"}</Label>
+                    <Label htmlFor="leave-type-paid">{"Paid"}</Label>
                     <Switch id="leave-type-paid" checked={isPaid} onCheckedChange={setIsPaid} />
                   </div>
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="leave-type-approval">{"Requires Approval"}</Label>
+                    <Label htmlFor="leave-type-approval">{"Requires approval"}</Label>
                     <Switch
                       id="leave-type-approval"
                       checked={requiresApproval}
@@ -1041,7 +1042,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                   </div>
                   <DialogFooter className="pt-2">
                     <Button type="submit" disabled={pending}>
-                      {pending ? "Saving" : "Save Leave Type"}
+                      {pending ? "Saving..." : "Save leave type"}
                     </Button>
                     <Button
                       type="button"
@@ -1058,9 +1059,9 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
             <ConfirmDialog
               open={Boolean(leaveTypeToDeactivate)}
               onOpenChange={(open) => !open && setLeaveTypeToDeactivate(null)}
-              title={"Deactivate Leave Type"}
-              description={`Deactivate Leave Type Description (${leaveTypeToDeactivate?.name ?? ""})`}
-              confirmText={"Deactivate Leave Type"}
+              title={"Deactivate"}
+              description={`Are you sure you want to deactivate "${leaveTypeToDeactivate?.name ?? ""}"? Staff will not be able to select it for new leave applications.`}
+              confirmText={"Deactivate"}
               cancelText={"Cancel"}
               variant="default"
               isLoading={pending}

@@ -47,14 +47,14 @@ export function AdminDashboard({ locale, selectedWarehouseId, data }: AdminDashb
         <Card className="shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase">
-              {"Today Sales"}
+              {"Today's Gross Sales"}
             </CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">ETB {data.todayGrossSales}</div>
             <p className="text-xs text-muted-foreground mt-1">
-              {data.todaySalesCount} {"Transactions Today"}
+              {data.todaySalesCount} {"transactions today"}
             </p>
           </CardContent>
         </Card>
@@ -63,7 +63,7 @@ export function AdminDashboard({ locale, selectedWarehouseId, data }: AdminDashb
         <Card className="shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase">
-              {"Month Profit"}
+              {"Profit This Month"}
             </CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -75,7 +75,7 @@ export function AdminDashboard({ locale, selectedWarehouseId, data }: AdminDashb
               <Badge variant="secondary" className="text-[10px]">
                 {data.monthGrossMarginPct}% {"Margin"}
               </Badge>
-              <span className="text-[10px] text-muted-foreground">{"Branch Pl"}</span>
+              <span className="text-[10px] text-muted-foreground">{"Warehouse P&L"}</span>
             </div>
           </CardContent>
         </Card>
@@ -96,7 +96,7 @@ export function AdminDashboard({ locale, selectedWarehouseId, data }: AdminDashb
               href={`/${locale}/reports/low-stock${branchQuery}`}
               className="text-xs text-primary hover:underline flex items-center gap-1 mt-1"
             >
-              <span>{"View Shortage"}</span>
+              <span>{"View shortage report"}</span>
               <ArrowRight className="h-3 w-3" />
             </Link>
           </CardContent>
@@ -118,7 +118,7 @@ export function AdminDashboard({ locale, selectedWarehouseId, data }: AdminDashb
               href={`/${locale}/reports/expiry${branchQuery}`}
               className="text-xs text-primary hover:underline flex items-center gap-1 mt-1"
             >
-              <span>{"View Expiry Risk"}</span>
+              <span>{"View value at risk"}</span>
               <ArrowRight className="h-3 w-3" />
             </Link>
           </CardContent>
@@ -164,7 +164,7 @@ export function AdminDashboard({ locale, selectedWarehouseId, data }: AdminDashb
               </div>
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground uppercase font-medium truncate">
-                  {"Credit Receivables"}
+                  {"Customer Credit"}
                 </p>
                 <div className="truncate text-xl font-bold">
                   ETB {data.totalReceivable}

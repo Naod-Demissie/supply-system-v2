@@ -79,17 +79,17 @@ export function SalesStockRequestClient({
       try {
         const result = await createStockRequestAction(data);
         if (result?.data?.success) {
-          toast.success("Request Submitted");
-          router.push("/inventory/issues?tab=issues");
+          toast.success("Stock request submitted");
+          router.push("/inventory/issues");
           router.refresh();
         } else if (result?.serverError) {
           toast.error(result.serverError);
         } else {
-          toast.error("Request Validation Error");
+          toast.error("Please check the requested products and quantities.");
         }
       } catch (error) {
         toast.error(
-          error instanceof Error ? error.message : "Request Submit Failed"
+          error instanceof Error ? error.message : "Could not submit the stock request."
         );
       }
     });
@@ -104,7 +104,7 @@ export function SalesStockRequestClient({
               <div>
                 <h2 className="text-sm font-semibold">{"Products"}</h2>
                 <p className="text-muted-foreground text-xs">
-                  {"Request Products Hint"}
+                  {"Add each product you need and enter its unit and quantity."}
                 </p>
               </div>
               <Button
@@ -249,8 +249,8 @@ export function SalesStockRequestClient({
                             type="button"
                             variant="ghost"
                             size="icon"
-                            aria-label={"Remove Product"}
-                            title={"Remove Product"}
+                            aria-label={"Remove product row"}
+                            title={"Remove product row"}
                             onClick={() => remove(index)}
                             disabled={fields.length <= 1}
                           >
@@ -387,8 +387,8 @@ export function SalesStockRequestClient({
                         type="button"
                         variant="ghost"
                         size="icon"
-                        aria-label={"Remove Product"}
-                        title={"Remove Product"}
+                        aria-label={"Remove product row"}
+                        title={"Remove product row"}
                         onClick={() => remove(index)}
                         disabled={fields.length <= 1}
                       >
@@ -407,25 +407,25 @@ export function SalesStockRequestClient({
           </div>
 
           {products.length === 0 && (
-            <p className="text-destructive text-sm">{"No Products"}</p>
+            <p className="text-destructive text-sm">{"No active products are available."}</p>
           )}
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             {form.formState.isSubmitted &&
               Object.keys(form.formState.errors).length > 0 && (
                 <p className="text-destructive self-center text-sm sm:mr-auto">
-                  {"Request Validation Error"}
+                  {"Please check the requested products and quantities."}
                 </p>
               )}
             <Link
-              href="/inventory/issues?tab=issues"
+              href="/inventory/issues"
               className={buttonVariants({ variant: "outline" })}
             >
               {"Cancel"}
             </Link>
             <Button type="submit" disabled={isPending || products.length === 0}>
               <PackagePlus className="mr-2 h-4 w-4" />
-              {isPending ? "Submitting Request" : "Submit Request"}
+              {isPending ? "Submitting Request..." : "Submit Request"}
             </Button>
           </div>
         </form>

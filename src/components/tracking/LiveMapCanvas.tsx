@@ -164,11 +164,11 @@ export function LiveMapCanvas({
           const statusLabel =
             r.status === "ACTIVE"
               ? stale
-                ? "Status Stale"
-                : "Status Active"
+                ? "Stale GPS"
+                : "Active"
               : r.status === "COMPLETED"
-              ? "Status Completed"
-              : "Status Off Duty";
+              ? "Completed"
+              : "Off Duty";
 
           return (
             <CircleMarker
@@ -207,7 +207,7 @@ export function LiveMapCanvas({
                     </div>
                     {r.lastPingAt ? (
                       <div className="text-muted-foreground">
-                        Last Ping: {formatRelativePing(r.lastPingAt)}
+                        {"Last ping"}: {formatRelativePing(r.lastPingAt)}
                       </div>
                     ) : null}
                   </div>
@@ -219,7 +219,7 @@ export function LiveMapCanvas({
                         className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
                       >
                         <Phone className="size-3" />
-                        {"Call Rep"}
+                        {"Call"}
                       </a>
                     ) : null}
                     <Link
@@ -240,19 +240,19 @@ export function LiveMapCanvas({
       <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <span className="size-2.5 rounded-full bg-emerald-500" />
-          {"Status Active"}
+          {"Active"}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="size-2.5 rounded-full bg-amber-500" />
-          {"Status Stale"}
+          {"Stale GPS"}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="size-2.5 rounded-full bg-blue-500" />
-          {"Status Completed"}
+          {"Completed"}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="size-2.5 rounded-full bg-slate-500" />
-          {"Status Off Duty"}
+          {"Off Duty"}
         </span>
       </div>
     </div>

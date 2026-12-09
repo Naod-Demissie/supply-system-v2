@@ -106,7 +106,7 @@ export default async function StorefrontProductDetailPage({ params }: {
       {related.length > 0 && (
         <section className="space-y-4 border-t pt-8">
           <h2 className="text-lg font-bold">
-            Related Products
+            {"Related Products"}
           </h2>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             {related.map((p) => (

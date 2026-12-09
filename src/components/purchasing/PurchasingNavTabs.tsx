@@ -19,14 +19,14 @@ export function PurchasingNavTabs() {
   const tabs = [
     {
       key: "orders",
-      label: "Orders",
+      label: "Purchase Orders",
       href: "/purchasing/orders",
       icon: FileText,
       permission: "purchase:read" as const,
     },
     {
       key: "receipts",
-      label: "Receipts",
+      label: "Goods Receipts",
       href: "/purchasing/receipts",
       icon: PackageCheck,
       permission: "purchase:read" as const,
@@ -57,7 +57,7 @@ export function PurchasingNavTabs() {
   return (
     <div className="overflow-x-auto overflow-y-hidden">
       <nav
-        aria-label={"Title"}
+        aria-label={"Purchasing & Suppliers"}
         className="flex min-w-max gap-3 border-b border-stone-200 px-1 dark:border-zinc-800 sm:gap-8"
       >
         {tabs.map((tab) => {

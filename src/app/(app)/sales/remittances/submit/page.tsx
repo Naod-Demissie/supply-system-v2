@@ -31,8 +31,8 @@ export default async function SalesRemittanceSubmitPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={"Remittance Title"}
-        description={"Remittance Description"}
+        title={"Submit Remittance"}
+        description={"Submit a bank deposit and review your recent remittances."}
       />
       <SalesNavTabs />
       <SalesRemittanceSubmitClient

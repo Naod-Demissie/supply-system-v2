@@ -1,4 +1,4 @@
-
+import { Role } from "@prisma/client";
 import { RecordPageHeader } from "@/components/shared/RecordPageHeader";
 import { StockIssueFormClient } from "@/components/field-workflow/StockIssueFormClient";
 import { requireActiveUser } from "@/lib/auth/session";
@@ -22,17 +22,19 @@ export default async function NewStockIssuePage({
     getStockIssueFormOptions(),
     params.requestId ? getStockRequestForIssue(params.requestId) : null,
   ]);
+  const isAdmin =
+    user.role === Role.ADMIN || user.role === Role.SYSTEM_ADMIN;
 
   return (
     <div className="space-y-6">
       <RecordPageHeader
-        backHref="/inventory/issues?tab=issues"
-        backLabel="Back to List"
+        backHref="/inventory/issues"
+        backLabel="Back to Issues"
       >
         <div>
-          <h1 className="text-2xl font-bold">Issue Stock to Van</h1>
+          <h1 className="text-2xl font-bold">Issue Stock to Sales Rep</h1>
           <p className="text-muted-foreground text-sm">
-            Allocate warehouse batches to a sales rep van
+            Select a sales rep and enter quantities for products to issue.
           </p>
         </div>
       </RecordPageHeader>
@@ -42,6 +44,7 @@ export default async function NewStockIssuePage({
         products={options.products}
         stockAvailability={options.stockAvailability}
         initialRequest={request}
+        isAdmin={isAdmin}
       />
     </div>
   );

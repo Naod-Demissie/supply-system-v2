@@ -33,8 +33,10 @@ export default async function StorefrontHomePage() {
     // build-time fallback
   }
 
-  const companyName = settings?.companyName || BRAND.name;
-  const tagline = settings?.storefrontTagline || BRAND.tagline;
+  const companyName =
+    settings?.companyName || BRAND.name;
+  const tagline =
+    settings?.storefrontTagline || BRAND.tagline;
 
   return (
     <div className="space-y-14 pb-12">
@@ -55,13 +57,13 @@ export default async function StorefrontHomePage() {
               <div className="flex flex-wrap gap-3 pt-2">
                 <Link href="/shop">
                   <Button size="lg" className="gap-2">
-                    Shop now
+                    {"Shop now"}
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
                 <Link href="/register">
                   <Button size="lg" variant="outline">
-                    Open Business Account
+                    {"Open Business Account"}
                   </Button>
                 </Link>
               </div>
@@ -84,15 +86,17 @@ export default async function StorefrontHomePage() {
       <section className="mx-auto max-w-7xl px-4 sm:px-6 space-y-5">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold">
-            Popular Products
+            {"Popular Products"}
           </h2>
           <Link href="/shop" className="text-sm font-medium text-primary hover:underline">
-            Shop all
+            {"Shop all"}
           </Link>
         </div>
         {popular.items.length === 0 ? (
           <TableEmptyState
-            title="Products will be available soon."
+            title={
+              "Products will be available soon."
+            }
             className="rounded-xl border bg-card p-8"
           />
         ) : (
@@ -118,7 +122,7 @@ export default async function StorefrontHomePage() {
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="rounded-2xl border bg-card p-6 sm:p-10 space-y-6">
           <h2 className="text-xl font-bold text-center">
-            How Ordering Works
+            {"How Ordering Works"}
           </h2>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
             <div className="flex flex-col items-center text-center space-y-2">
@@ -126,7 +130,7 @@ export default async function StorefrontHomePage() {
                 <ClipboardList className="h-5 w-5" />
               </div>
               <h3 className="font-semibold text-sm">
-                1. Order Online
+                {"1. Order Online"}
               </h3>
               <p className="text-xs text-muted-foreground">
                 Browse wholesale food items and place your order in minutes.
@@ -137,7 +141,7 @@ export default async function StorefrontHomePage() {
                 <CheckCircle2 className="h-5 w-5" />
               </div>
               <h3 className="font-semibold text-sm">
-                2. We Confirm
+                {"2. We Confirm"}
               </h3>
               <p className="text-xs text-muted-foreground">
                 Our team verifies availability and schedules dispatch from the nearest warehouse.
@@ -148,7 +152,7 @@ export default async function StorefrontHomePage() {
                 <Truck className="h-5 w-5" />
               </div>
               <h3 className="font-semibold text-sm">
-                3. Pay on Delivery
+                {"3. Pay on Delivery"}
               </h3>
               <p className="text-xs text-muted-foreground">
                 Pay by Cash on Delivery or Bank Transfer with receipt upload.

@@ -8,15 +8,21 @@ import {
   ClipboardList,
   Clock,
   PackageCheck,
+  RotateCcw,
   Truck,
 } from "lucide-react";
+import { Role } from "@prisma/client";
 import { Can } from "@/components/shared/Can";
+import { useCurrentUser } from "@/components/shared/CurrentUserContext";
 import { cn } from "@/lib/utils";
 import type { Permission } from "@/lib/rbac/permissions";
 
 export function InventoryNavTabs() {
-const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+const tMessages: Record<string, string> = {"navigationLabel":"Inventory sections","branchInventory":"Warehouse Inventory","adjustments":"Adjustments","transfers":"Transfers","vanStock":"Van Stock","issues":"Issues","returns":"Returns","expiryMonitor":"Expiry Monitor","lowStockMonitor":"Low Stock Monitor","physicalStockCount":"Physical Stock Count"};
+const t = (key: string) => tMessages[key] ?? key;
   const pathname = usePathname();
+  const currentUser = useCurrentUser();
+  const isSalesRep = currentUser?.role === Role.SALES;
 
   const tabs = [
     {
@@ -36,21 +42,30 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
             "/inventory/returns",
           ].some((path) => pathname.includes(path))),
     },
+    ...(isSalesRep
+      ? [
+          {
+            key: "vanStock",
+            href: "/inventory/van-stock",
+            icon: Truck,
+            permission: "field:access" as const,
+            active: pathname.includes("/inventory/van-stock"),
+          },
+        ]
+      : []),
     {
-      key: "vanStock",
-      href: "/inventory/van-stock",
-      icon: Truck,
-      permission: ["stock:read", "field:access"] satisfies Permission[],
-      active: pathname.includes("/inventory/van-stock"),
-    },
-    {
-      key: "issuesReturns",
+      key: "issues",
       href: "/inventory/issues",
       icon: PackageCheck,
       permission: "issue:read" as const,
-      active:
-        pathname.includes("/inventory/issues") ||
-        pathname.includes("/inventory/returns"),
+      active: pathname.includes("/inventory/issues"),
+    },
+    {
+      key: "returns",
+      href: "/inventory/returns",
+      icon: RotateCcw,
+      permission: ["return:create", "return:count", "return:acknowledge"] satisfies Permission[],
+      active: pathname.includes("/inventory/returns"),
     },
     {
       key: "expiryMonitor",
@@ -78,7 +93,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
   return (
     <div className="overflow-x-auto overflow-y-hidden">
       <nav
-        aria-label={"Navigation Label"}
+        aria-label={"Inventory sections"}
         className="flex w-full min-w-max gap-3 border-b border-stone-200 px-1 sm:gap-8 dark:border-zinc-800"
       >
         {tabs.map((tab) => {

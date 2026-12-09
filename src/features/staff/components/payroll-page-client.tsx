@@ -97,7 +97,8 @@ export function PayrollPageClient({
   locale: "en" | "am";
   calendar: "ETHIOPIAN" | "GREGORIAN";
 }) {
-const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+const tMessages: Record<string, string> = {"title":"Staff","subtitle":"Manage employee records, attendance, leave, and payroll.","areaNavigation":"Staff sections","staffTab":"Staff","newStaffTitle":"Create staff member","newStaffDescription":"Create the login account and staff profile together.","employmentDetails":"Employment details","staffBranch":"Primary staff warehouse","editStaff":"Edit staff member","editStaffDescription":"Update account access and warehouse assignments.","inviteStaff":"Create staff and send invitation","updateStaff":"Update staff","attendanceTab":"Attendance","leaveTab":"Leave","payrollTab":"Payroll","overviewTab":"Overview","salaryHistoryTab":"Payroll history","backToStaff":"Back to Staff list","previewProfilePhoto":"Profile Photo Preview","copiedEmail":"Email copied to clipboard","copiedPhone":"Phone number copied to clipboard","attendanceTitle":"Staff Attendance","attendanceDescription":"Mark daily attendance and review the monthly grid.","leaveTitle":"Staff Leave","leaveDescription":"Apply for leave, review requests, and manage leave types.","payrollTitle":"Payroll","payrollDescription":"Prepare salary drafts, review deductions, submit slips, and record payment.","warehouse":"Warehouse","selectBranch":"Select warehouse","name":"Name","employeeNumber":"Employee number","jobTitle":"Job title","status":"Status","notes":"Notes","active":"Active","inactive":"Inactive","salary":"Basic salary","noStaff":"No staff records found for this warehouse.","newStaff":"New staff member","phone":"Phone","email":"Email","licenseNo":"Business / Trade License No.","hireDate":"Hire date","terminationDate":"Termination date","basicSalary":"Basic salary (ETB)","allowances":"Allowances (ETB)","created":"Staff member created.","createdInviteFailed":"Staff member created, but the invitation email failed. Use Resend Invite from the staff list.","saving":"Saving...","profilePhoto":"Profile photo","previewPhoto":"Preview profile photo","changePhoto":"Change photo","uploadingPhoto":"Uploading photo...","photoUploaded":"Profile photo updated.","photoUploadFailed":"Could not update profile photo.","photoProcessingFailed":"Could not process this image.","photoInvalidType":"Choose a valid JPEG, PNG, or WebP image.","photoSourceTooLarge":"Choose an image smaller than 10 MB.","photoTooLarge":"The compressed photo must be under 1 MB.","attendanceDate":"Attendance date","markAllPresent":"Mark all present","attendanceLockedByLeave":"Locked: on approved leave","attendanceLockedByPayroll":"Locked by submitted payroll","attendanceSaveFailed":"Could not save attendance.","attendanceSaved":"Attendance saved.","monthGrid":"Monthly attendance grid","calendarPreference":"Calendar preference","onLeave":"On leave","attendanceStatus.PRESENT":"Present","attendanceStatus.ABSENT":"Absent","attendanceStatus.DAY_OFF":"Day off","attendanceStatus.NO_RECORD":"No record","weekdayShort.SUN":"Su","weekdayShort.MON":"Mo","weekdayShort.TUE":"Tu","weekdayShort.WED":"We","weekdayShort.THU":"Th","weekdayShort.FRI":"Fr","weekdayShort.SAT":"Sa","pendingRequests":"Pending requests","onLeaveToday":"On leave today","approvedThisMonth":"Approved this month","staffLeaveTab":"Staff Leave","leaveTypesTab":"Leave Types","applyForLeave":"Apply for leave","leaveType":"Leave type","startDate":"Start date","endDate":"End date","startHalfDay":"Start with a half day","endHalfDay":"End with a half day","reason":"Reason","applyLeave":"Apply","leaveSaveFailed":"Could not apply for leave.","leaveApplied":"Leave application submitted.","leaveReviewFailed":"Could not review the leave request.","leaveApproved":"Leave approved.","leaveRejected":"Leave rejected.","leaveBalances":"Leave balances","leaveBalancesSubtitle":"Current allowances and leave balances","leaveTrackSubtitle":"Track staff leave allowances and apply for time off","leaveTypesSubtitle":"Configure leave categories and entitlement rules","entitlement":"Annual entitlement","used":"Used","remaining":"Remaining","unlimited":"No limit","leaveHistory":"Leave history","leaveSearchPlaceholder":"Search by staff, leave type, or reason...","clearFilters":"Clear filters","allStaff":"All staff","allLeaveTypes":"All leave types","allStatuses":"All statuses","dateFrom":"Date from","dateTo":"Date to","leaveStatus.PENDING":"Pending","leaveStatus.APPROVED":"Approved","leaveStatus.REJECTED":"Rejected","leaveTypeNames.Annual":"Annual","leaveTypeNames.Sick":"Sick","leaveTypeNames.Unpaid":"Unpaid","leaveTypeNames.Maternity":"Maternity","leaveTypeNames.Paternity":"Paternity","leaveTypeNames.Compassionate":"Compassionate","leaveTypeNames.ANNUAL":"Annual","leaveTypeNames.SICK":"Sick","leaveTypeNames.UNPAID":"Unpaid","leaveTypeNames.MATERNITY":"Maternity","leaveTypeNames.PATERNITY":"Paternity","leaveTypeNames.COMPASSIONATE":"Compassionate","leaveTypeNames.A":"Annual","leaveTypeNames.S":"Sick","leaveTypeNames.U":"Unpaid","days":"days","balanceExceededWarning":"This request exceeds the remaining annual balance. Review before approval.","approve":"Approve","reject":"Reject","noLeaveRequests":"No leave requests match these filters.","paidLeave":"Paid","unpaidLeave":"Unpaid","editLeaveType":"Edit leave type","newLeaveType":"New leave type","typeName":"Name","shortCode":"Short code","typeColor":"Color","annualEntitlement":"Annual entitlement days","requiresApproval":"Requires approval","deactivateLeaveType":"Deactivate","deactivateLeaveTypeDescription":"Are you sure you want to deactivate \"{name}\"? Staff will not be able to select it for new leave applications.","activateLeaveType":"Activate","leaveTypeActivated":"Leave type activated.","leaveTypeDeactivated":"Leave type deactivated.","saveLeaveType":"Save leave type","leaveTypeSaveFailed":"Could not save leave type.","leaveTypeSaved":"Leave type saved.","cancel":"Cancel","calendarYear":"Calendar year","attendancePercent":"Attendance","monthCalendar":"Month calendar","changeSalary":"Record salary change","effectiveDate":"Effective date","salarySaveFailed":"Could not save salary change.","salarySaved":"Salary history updated.","saveSalary":"Save salary change","salarySlips":"Salary slips","salaryChangeHistory":"Salary change history","grossPay":"Gross pay","unpaidLeaveDays":"Unpaid leave days","absentDays":"Absent days","unpaidDeduction":"Unpaid-day deduction","otherDeductions":"Other deductions","netPay":"Net pay","periodStart":"Period start","periodEnd":"Period end","generatingPayroll":"Generating drafts...","generatePayroll":"Generate payroll drafts","payrollGenerateFailed":"Could not generate payroll drafts.","payrollGenerated":"Generated {count} salary slips.","payrollSubmitFailed":"Could not submit salary slip.","draftRefreshed":"Attendance or payroll inputs changed. Review the refreshed draft before submitting.","payrollSubmitted":"Salary slip submitted.","payrollPaymentFailed":"Could not mark salary slip paid.","payrollPaid":"Salary slip marked paid.","reviewAndSubmit":"Review and submit","markPaid":"Mark paid","payslipPdf":"Payslip PDF","noSalarySlips":"No salary slips found.","payrollPeriod":"Payroll period","payrollSearchPlaceholder":"Search by staff, employee #, or warehouse...","paid":"Paid","weeklyOffDays":"Weekly off days","absentDaysAffectPay":"Absent days reduce pay","enabled":"On","disabled":"Off","payrollPolicyWarning":"Confirm the absence deduction policy before using production payroll.","salarySlipStatus.DRAFT":"Draft","salarySlipStatus.SUBMITTED":"Submitted","salarySlipStatus.PAID":"Paid","pdf.title":"Salary slip","pdf.employee":"Employee","pdf.employeeNumber":"Employee number","pdf.warehouse":"Warehouse","pdf.period":"Pay period","pdf.basicSalary":"Basic salary","pdf.allowances":"Allowances","pdf.grossPay":"Gross pay","pdf.unpaidLeave":"Unpaid leave days","pdf.absentDays":"Absent days","pdf.unpaidDeduction":"Unpaid-day deduction","pdf.otherDeductions":"Other deductions","pdf.netPay":"Net pay","pdf.status":"Status","noneAssigned":"None assigned","periodCol":"Period","statusCol":"Status","payslipCol":"Payslip","effectiveDateCol":"Effective Date","recordedByCol":"Recorded By","manageCompSubtitle":"Manage compensation, salary slips, and rate adjustments","copyEmailTooltip":"Click to copy email","copyPhoneTooltip":"Click to copy phone","noPhotoAvailable":"No photo available","periodEndAfterStart":"Period end must be on or after Period start.","leaveBalancesDescription":"Track staff leave allowances and apply for time off","leaveTypesDescription":"Configure leave categories and entitlement rules","calendarColumnNoteEC":"Day columns match Ethiopian Calendar (EC)","calendarColumnNoteGC":"Day columns match Gregorian Calendar (GC)","noEmployeesAttendance":"No employees found for attendance tracking.","attendanceLegend":"Legend","calendarEthiopian":"Ethiopian Calendar","calendarGregorian":"Gregorian Calendar","presentDaysInYear":"{count} present days in {year}","unmarkedOnly":"Unmarked only","attendanceBeforeHireDate":"Before hire date","attendanceAfterTerminationDate":"After termination date","attendanceNote":"Attendance note","attendanceNotePlaceholder":"Add a note (e.g. half-day, late)...","saveNote":"Save note","selectEmployee":"Select staff member","noStaffFound":"No staff members found","noLeaveApplicationsRecorded":"No leave applications recorded.","leaveProfileUnavailable":"No staff profile is linked to your account.","copyEmailFailed":"Failed to copy email","copyPhoneFailed":"Failed to copy phone","allWarehouses":"All Warehouses"};
+const t = (key: string) => tMessages[key] ?? key;
   const router = useRouter();
   const calendar = useCalendarPreference(calendarPreference);
   const [pending, startTransition] = useTransition();
@@ -184,13 +185,13 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
   function generate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!periodStart || !periodEnd) {
-      setDateError("Period End After Start");
-      toast.error("Period End After Start");
+      setDateError("Period end must be on or after Period start.");
+      toast.error("Period end must be on or after Period start.");
       return;
     }
     if (periodEnd < periodStart) {
-      setDateError("Period End After Start");
-      toast.error("Period End After Start");
+      setDateError("Period end must be on or after Period start.");
+      toast.error("Period end must be on or after Period start.");
       return;
     }
     setDateError(null);
@@ -202,14 +203,14 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
           | undefined;
         const validationMsg = validationErrors?.periodEnd?._errors?.[0];
         const errorMsg =
-          validationMsg || result?.serverError || "Payroll Generate Failed";
+          validationMsg || result?.serverError || "Could not generate payroll drafts.";
         if (validationMsg) {
           setDateError(validationMsg);
         }
         toast.error(errorMsg);
         return;
       }
-      toast.success(`Payroll Generated (${result.data.count})`);
+      toast.success(`Generated ${result.data.count} salary slips.`);
       router.refresh();
     });
   }
@@ -218,13 +219,13 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
     startTransition(async () => {
       const result = await submitSalarySlipAction({ id });
       if (!result?.data?.success) {
-        toast.error(result?.serverError || "Payroll Submit Failed");
+        toast.error(result?.serverError || "Could not submit salary slip.");
         return;
       }
       if (result.data.refreshed) {
-        toast.info("Draft Refreshed");
+        toast.info("Attendance or payroll inputs changed. Review the refreshed draft before submitting.");
       } else {
-        toast.success("Payroll Submitted");
+        toast.success("Salary slip submitted.");
       }
       router.refresh();
     });
@@ -234,10 +235,10 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
     startTransition(async () => {
       const result = await markSalarySlipPaidAction({ id });
       if (!result?.data?.success) {
-        toast.error(result?.serverError || "Payroll Payment Failed");
+        toast.error(result?.serverError || "Could not mark salary slip paid.");
         return;
       }
-      toast.success("Payroll Paid");
+      toast.success("Salary slip marked paid.");
       router.refresh();
     });
   }
@@ -251,11 +252,11 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
         >
           <div className="space-y-1.5">
             <Label htmlFor="payroll-period" required>
-              {"Payroll Period"}
+              {"Payroll period"}
             </Label>
             <DateRangePicker
               id="payroll-period"
-              ariaLabel={"Payroll Period"}
+              ariaLabel={"Payroll period"}
               value={{ from: periodStart, to: periodEnd }}
               onChange={(range) => {
                 setPeriodStart(range?.from ?? "");
@@ -277,16 +278,16 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
             className="w-full sm:w-auto h-10 gap-1.5"
           >
             <Sparkles className="size-4" />
-            {pending ? "Generating Payroll" : "Generate Payroll"}
+            {pending ? "Generating drafts..." : "Generate payroll drafts"}
           </Button>
         </form>
         <p className="text-muted-foreground mt-3 text-xs">
-          {"Weekly Off Days"}: {settings.weeklyOffDays.join(", ")} ·{" "}
-          {"Absent Days Affect Pay"}:{" "}
-          {settings.absentDaysAffectPay ? "Enabled" : "Disabled"}
+          {"Weekly off days"}: {settings.weeklyOffDays.join(", ")} ·{" "}
+          {"Absent days reduce pay"}:{" "}
+          {settings.absentDaysAffectPay ? "On" : "Off"}
         </p>
         <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400">
-          {"Payroll Policy Warning"}
+          {"Confirm the absence deduction policy before using production payroll."}
         </p>
       </section>
 
@@ -296,9 +297,9 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
           setSearch(value);
           setPage(1);
         }}
-        searchPlaceholder={"Payroll Search Placeholder"}
+        searchPlaceholder={"Search by staff, employee #, or warehouse..."}
         isFiltered={isFiltered}
-        resetLabel={"Clear Filters"}
+        resetLabel={"Clear filters"}
         onReset={resetFilters}
         isLoading={pending}
       >
@@ -307,7 +308,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
             label={"Warehouse"}
             value={warehouseFilter}
             options={[
-              { value: "ALL", label: "Select Branch" },
+              { value: "ALL", label: "Select warehouse" },
               ...warehouses.map((warehouse) => ({
                 value: warehouse.id,
                 label: `${warehouse.name} (${warehouse.code})`,
@@ -324,7 +325,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
           label={"Status"}
           value={statusFilter}
           options={[
-            { value: "ALL", label: "All Statuses" },
+            { value: "ALL", label: "All statuses" },
             ...(["DRAFT", "SUBMITTED", "PAID"] as const).map((status) => ({
               value: status,
               label: t(`salarySlipStatus.${status}`),
@@ -427,7 +428,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                       onClick={() => submitSlip(slip.id)}
                     >
                       <CheckCircle2 className="size-3.5" />
-                      {"Review And Submit"}
+                      {"Review and submit"}
                     </Button>
                   )}
                   {slip.status === "SUBMITTED" && (
@@ -439,7 +440,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                       onClick={() => markPaid(slip.id)}
                     >
                       <Banknote className="size-3.5" />
-                      {"Mark Paid"}
+                      {"Mark paid"}
                     </Button>
                   )}
                   <a
@@ -452,35 +453,35 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                     )}
                   >
                     <FileText className="size-3.5 text-primary" />
-                    {"Payslip Pdf"}
+                    {"Payslip PDF"}
                   </a>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3 rounded-lg bg-muted/30 p-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
-                <Money label={"Gross Pay"} value={formatETB(slip.grossPay, locale)} />
+                <Money label={"Gross pay"} value={formatETB(slip.grossPay, locale)} />
                 <Money
-                  label={"Unpaid Leave Days"}
+                  label={"Unpaid leave days"}
                   value={slip.unpaidLeaveDays}
-                  suffix={` ${"Days"}`}
+                  suffix={` ${"days"}`}
                 />
                 <Money
-                  label={"Absent Days"}
+                  label={"Absent days"}
                   value={slip.absentDays}
-                  suffix={` ${"Days"}`}
+                  suffix={` ${"days"}`}
                 />
                 <Money
-                  label={"Unpaid Deduction"}
+                  label={"Unpaid-day deduction"}
                   value={formatETB(slip.unpaidDayDeduction, locale)}
                   valueClassName={hasUnpaidDeduction ? "text-rose-600 dark:text-rose-400" : undefined}
                 />
                 <Money
-                  label={"Other Deductions"}
+                  label={"Other deductions"}
                   value={formatETB(slip.otherDeductions, locale)}
                   valueClassName={hasOtherDeductions ? "text-rose-600 dark:text-rose-400" : undefined}
                 />
                 <Money
-                  label={"Net Pay"}
+                  label={"Net pay"}
                   value={formatETB(slip.netPay, locale)}
                   valueClassName="text-emerald-700 dark:text-emerald-400 font-bold"
                 />
@@ -497,7 +498,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                   )}
                 >
                   <FileText className="size-3.5 text-primary" />
-                  {"Payslip Pdf"}
+                  {"Payslip PDF"}
                 </a>
                 {slip.status === "DRAFT" && (
                   <Button
@@ -508,7 +509,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                     onClick={() => submitSlip(slip.id)}
                   >
                     <CheckCircle2 className="size-4" />
-                    {"Review And Submit"}
+                    {"Review and submit"}
                   </Button>
                 )}
                 {slip.status === "SUBMITTED" && (
@@ -520,7 +521,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
                     onClick={() => markPaid(slip.id)}
                   >
                     <Banknote className="size-4" />
-                    {"Mark Paid"}
+                    {"Mark paid"}
                   </Button>
                 )}
               </div>
@@ -529,7 +530,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
         })}
         {filteredSlips.length === 0 && (
           <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground">
-            {"No Salary Slips"}
+            {"No salary slips found."}
           </p>
         )}
       </div>

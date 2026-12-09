@@ -114,7 +114,8 @@ export function StaffTableClient({
   page: number;
   pageSize: number;
 }) {
-const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+const tMessages: Record<string, string> = {"searchPlaceholder":"Search staff by name, email, or phone...","clearFilters":"Clear filters","allRoles":"All roles","allStatuses":"All statuses","editUser":"Edit Staff Member","name":"Full Name","email":"Email Address","phone":"Phone Number","role":"System Role","assignedBranches":"Assigned Branches","assignVan":"Assign Van","assignVanHelper":"Select an existing van or auto-create a new van for this sales rep.","autoCreateVan":"Auto-create a new Van","noVanAssigned":"No van assigned","status":"Status","notes":"Notes","active":"Active","inactive":"Inactive","resendInvite":"Resend Invite","inviteSent":"Invitation email sent successfully.","saveUser":"Save Staff Member","createUser":"Create Staff Member","roles.SYSTEM_ADMIN":"System Admin","roles.ADMIN":"Admin","roles.STORE_KEEPER":"Store Keeper","roles.SALES":"Sales Rep","roles.ACCOUNTANT":"Accountant","roles.CUSTOMER":"Customer","successCreated":"Staff member created successfully.","successUpdated":"Staff member updated successfully.","errorSaving":"Failed to save staff member.","deactivate":"Deactivate","activate":"Activate","deactivateConfirmTitle":"Deactivate Staff Member","deactivateConfirmDescription":"Are you sure you want to deactivate {name}? They will no longer be able to log in or access the system.","userDeactivated":"Staff member deactivated successfully.","userActivated":"Staff member activated successfully.","errorDeactivating":"Failed to update staff member status.","staffProfile":"የሰራተኛ መገለጫ"};
+const t = (key: string) => tMessages[key] ?? key;
   const router = useRouter();
   const [isPendingToggle, setIsPendingToggle] = useState(false);
   const [userToDeactivate, setUserToDeactivate] = useState<UserItem | null>(null);
@@ -128,15 +129,15 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
       });
 
       if (!result?.data?.success) {
-        toast.error(result?.serverError || "Error Deactivating");
+        toast.error(result?.serverError || "Failed to update staff member status.");
         return;
       }
 
-      toast.success((newActive ? "User activated" : "User deactivated"));
+      toast.success((newActive ? "Staff member activated successfully." : "Staff member deactivated successfully."));
       setUserToDeactivate(null);
       router.refresh();
     } catch {
-      toast.error("Error Deactivating");
+      toast.error("Failed to update staff member status.");
     } finally {
       setIsPendingToggle(false);
     }
@@ -158,7 +159,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
   const columns: Column<UserItem>[] = [
     {
       key: "name",
-      header: "Name",
+      header: "Full Name",
       sortValue: (user) => user.name,
       cell: (u) => (
         <div className="flex items-center gap-3">
@@ -187,7 +188,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
     },
     {
       key: "role",
-      header: "Role",
+      header: "System Role",
       className: "min-w-[140px] whitespace-nowrap",
       sortValue: (user) => user.role,
       cell: (u) => <RoleBadge role={u.role} label={t(`roles.${u.role}`)} />,
@@ -200,13 +201,13 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
         if (u.role === Role.SYSTEM_ADMIN) {
           return (
             <span className="text-muted-foreground text-xs italic">
-              {`All Warehouses (${t("roles.SYSTEM_ADMIN")})`}
+              {"All Warehouses"}
             </span>
           );
         }
         if (u.userWarehouses.length === 0) {
           return (
-            <span className="text-destructive text-xs">{"None Assigned"}</span>
+            <span className="text-destructive text-xs">{"None assigned"}</span>
           );
         }
         return (
@@ -226,7 +227,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
     },
     {
       key: "phone",
-      header: "Phone",
+      header: "Phone Number",
       sortValue: (user) => user.phone ?? "",
       cell: (u) => (
         <span className="text-muted-foreground font-mono text-xs">
@@ -311,11 +312,11 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
         onSearchChange={(value) =>
           updateFilters({ search: value.trim() ? value : null })
         }
-        searchPlaceholder={"Search Placeholder"}
+        searchPlaceholder={"Search staff by name, email, or phone..."}
         isFiltered={Boolean(
           search || roleFilter !== "ALL" || statusFilter !== "ALL"
         )}
-        resetLabel={"Clear Filters"}
+        resetLabel={"Clear filters"}
         onReset={resetFilters}
         isLoading={isPending}
         actionComponent={
@@ -323,17 +324,17 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
             <Link href="/staff/new" className="w-full sm:w-auto">
               <Button size="sm" className="w-full sm:w-auto">
                 <UserPlus className="mr-1.5 h-4 w-4" />
-                {"New Staff"}
+                {"New staff member"}
               </Button>
             </Link>
           </Can>
         }
       >
         <TableSelectFilter
-          label={"Role"}
+          label={"System Role"}
           value={roleFilter}
           options={[
-            { value: "ALL", label: "All Roles" },
+            { value: "ALL", label: "All roles" },
             ...Object.values(Role)
               .filter((role) => role !== Role.SYSTEM_ADMIN)
               .map((role) => ({
@@ -349,7 +350,7 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
           label={"Status"}
           value={statusFilter}
           options={[
-            { value: "ALL", label: "All Statuses" },
+            { value: "ALL", label: "All statuses" },
             { value: "ACTIVE", label: "Active" },
             { value: "INACTIVE", label: "Inactive" },
           ]}
@@ -412,9 +413,9 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
               <div>
                 <Building className="mr-1 inline h-3.5 w-3.5" />
                 {u.role === Role.SYSTEM_ADMIN
-                  ? `All Warehouses (${t("roles.SYSTEM_ADMIN")})`
+                  ? "All Warehouses"
                   : u.userWarehouses.map((ub) => ub.warehouse.name).join(", ") ||
-                    "None Assigned"}
+                    "None assigned"}
               </div>
             </div>
 
@@ -475,10 +476,10 @@ const t = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^
       <ConfirmDialog
         open={Boolean(userToDeactivate)}
         onOpenChange={(open) => !open && setUserToDeactivate(null)}
-        title={"Deactivate Confirm Title"}
+        title={"Deactivate Staff Member"}
         description={
           userToDeactivate
-            ? `Deactivate Confirm Description (${userToDeactivate.name})`
+            ? `Are you sure you want to deactivate ${userToDeactivate.name}? They will no longer be able to log in or access the system.`
             : undefined
         }
         confirmText={"Deactivate"}

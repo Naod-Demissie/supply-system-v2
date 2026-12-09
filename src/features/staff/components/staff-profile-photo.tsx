@@ -124,11 +124,11 @@ export function StaffProfilePhoto({
     if (!file) return;
 
     if (!PROFILE_PHOTO_MIME_TYPE_SET.has(file.type)) {
-      toast.error("Photo Invalid Type");
+      toast.error("Choose a valid JPEG, PNG, or WebP image.");
       return;
     }
     if (file.size > MAX_SOURCE_PHOTO_BYTES) {
-      toast.error("Photo Source Too Large");
+      toast.error("Choose an image smaller than 10 MB.");
       return;
     }
 
@@ -137,7 +137,7 @@ export function StaffProfilePhoto({
     try {
       const normalizedFile = await normalizeProfilePhoto(file);
       if (normalizedFile.size > PROFILE_PHOTO_MAX_BYTES) {
-        toast.error("Photo Too Large");
+        toast.error("The compressed photo must be under 1 MB.");
         return;
       }
 
@@ -159,10 +159,10 @@ export function StaffProfilePhoto({
           setPreviewUrl(null);
           toast.error(
             result.reason === "invalid"
-              ? "Photo Invalid Type"
+              ? "Choose a valid JPEG, PNG, or WebP image."
               : result.reason === "tooLarge"
-                ? "Photo Too Large"
-                : "Failed to upload photo"
+                ? "The compressed photo must be under 1 MB."
+                : "Could not update profile photo."
           );
           return;
         }
@@ -178,12 +178,12 @@ export function StaffProfilePhoto({
           );
         }
         router.refresh();
-        toast.success("Photo Uploaded");
+        toast.success("Profile photo updated.");
       }
     } catch {
       setPreviewUrl(null);
       toast.error(
-        (stage === "processing" ? "Failed to process photo" : "Failed to upload photo")
+        (stage === "processing" ? "Could not process this image." : "Could not update profile photo.")
       );
     } finally {
       setIsUploading(false);
@@ -234,13 +234,13 @@ export function StaffProfilePhoto({
             onChange={handleFileChange}
             disabled={isUploading}
             className="sr-only"
-            aria-label={"Profile Photo"}
+            aria-label={"Profile photo"}
           />
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={isUploading}
-            aria-label={"Change Photo"}
+            aria-label={"Change photo"}
             className={cn(
               "absolute flex items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               cameraBtnSize
@@ -258,7 +258,7 @@ export function StaffProfilePhoto({
       <Dialog open={showPreviewModal} onOpenChange={setShowPreviewModal}>
         <DialogContent className="max-w-md p-4">
           <DialogHeader>
-            <DialogTitle className="text-base font-medium">{name || "Profile Photo"}</DialogTitle>
+            <DialogTitle className="text-base font-medium">{name || "Profile photo"}</DialogTitle>
           </DialogHeader>
           <div className="flex items-center justify-center pt-2">
             {activePhotoSrc && (

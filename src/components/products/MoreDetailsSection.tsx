@@ -49,8 +49,8 @@ export function MoreDetailsSection() {
     <div className="bg-card rounded-lg border">
       <div className="border-b p-6">
         <div>
-          <h2 className="text-base font-semibold">{"More Details"}</h2>
-          <p className="text-xs text-muted-foreground">{"More Details Desc"}</p>
+          <h2 className="text-base font-semibold">{"Additional Details"}</h2>
+          <p className="text-xs text-muted-foreground">{"Manufacturer, country of origin, and product description."}</p>
         </div>
       </div>
 
@@ -68,7 +68,7 @@ export function MoreDetailsSection() {
 
           {/* Country of Origin (Searchable Combobox) */}
           <div className="space-y-1.5">
-            <Label htmlFor="countryOfOrigin">{"Country Of Origin"}</Label>
+            <Label htmlFor="countryOfOrigin">{"Country of Origin"}</Label>
             <Controller
               control={control}
               name="countryOfOrigin"
@@ -78,32 +78,44 @@ export function MoreDetailsSection() {
                   options={countryOptions}
                   value={field.value || ""}
                   onChange={(val) => field.onChange(val)}
-                  placeholder={"Select Country"}
-                  searchPlaceholder={"Search Countries"}
-                  emptyText={"No Results"}
+                  placeholder={"Select country..."}
+                  searchPlaceholder={"Search countries..."}
+                  emptyText={"No results match your search"}
                   clearable
                   onCreate={(query) => {
                     if (query.trim()) {
                       setValue("countryOfOrigin", query.trim(), { shouldDirty: true });
                     }
                   }}
-                  createLabel={"Use Custom Country"}
+                  createLabel={"Use custom country"}
                 />
               )}
             />
           </div>
         </div>
 
-        {/* Description */}
-        <div className="space-y-1.5">
-          <Label htmlFor="description">{"Description Notes"}</Label>
-          <textarea
-            id="description"
-            rows={6}
-            className="border-input bg-background w-full min-h-[140px] rounded-md border px-3 py-2 text-sm"
-            placeholder={"Description Placeholder"}
-            {...register("description")}
-          />
+        {/* Descriptions (EN & AM) */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="description">{"Description / Notes"}</Label>
+            <textarea
+              id="description"
+              rows={3}
+              className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
+              placeholder={"Add notes or usage instructions"}
+              {...register("description")}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="descriptionAm">Description (Amharic)</Label>
+            <textarea
+              id="descriptionAm"
+              rows={3}
+              className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
+              placeholder="የምርት መግለጫ በአማርኛ..."
+              {...register("descriptionAm")}
+            />
+          </div>
         </div>
       </div>
     </div>

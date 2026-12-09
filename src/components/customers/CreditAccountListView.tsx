@@ -96,7 +96,7 @@ export function CreditAccountListView({
 
   const handleCreate = () => {
     if (!name.trim()) {
-      toast.error("Name Required");
+      toast.error("Customer name is required");
       return;
     }
 
@@ -108,11 +108,11 @@ export function CreditAccountListView({
       });
 
       if (!res?.data?.account) {
-        toast.error(res?.serverError || "Create Error");
+        toast.error(res?.serverError || "Failed to create customer credit account.");
         return;
       }
 
-      toast.success("Create Success");
+      toast.success("Credit account created successfully.");
       setCreateModalOpen(false);
       setName("");
       setPhone("");
@@ -123,8 +123,8 @@ export function CreditAccountListView({
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title={"Title"}
-        description={"Subtitle"}
+        title={"Customer Credit Accounts"}
+        description={"Manage customer credit accounts, track debt, and collect payments."}
       />
 
       {/* Summary Cards */}
@@ -132,7 +132,7 @@ export function CreditAccountListView({
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-              {"Total Outstanding"}
+              {"Total Credit Outstanding"}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -140,7 +140,7 @@ export function CreditAccountListView({
               ETB {Number(totalOutstanding).toFixed(2)}
             </div>
             <p className="text-muted-foreground mt-1 text-xs">
-              {accountsWithDebt} {"Accounts With Debt"}
+              {accountsWithDebt} {"Accounts with Balance"}
             </p>
           </CardContent>
         </Card>
@@ -154,7 +154,7 @@ export function CreditAccountListView({
           <CardContent>
             <div className="font-mono text-2xl font-bold">{accountCount}</div>
             <p className="text-muted-foreground mt-1 text-xs">
-              {"Active Credit Accounts"}
+              {"Active Accounts"}
             </p>
           </CardContent>
         </Card>
@@ -165,9 +165,9 @@ export function CreditAccountListView({
         onSearchChange={(value) =>
           updateFilters({ search: value.trim() ? value : null })
         }
-        searchPlaceholder={"Search Customers"}
+        searchPlaceholder={"Search customers by name or phone..."}
         isFiltered={Boolean(search || balanceStatus !== "ALL")}
-        resetLabel={"Clear Filters"}
+        resetLabel={"Clear filters"}
         onReset={resetFilters}
         isLoading={isFiltering}
         actionComponent={
@@ -178,16 +178,16 @@ export function CreditAccountListView({
             className="w-full font-medium sm:w-auto"
           >
             <Plus className="mr-1.5 h-4 w-4" />
-            {"New Customer"}
+            {"New Credit Customer"}
           </Button>
         }
       >
         <TableSelectFilter
-          label={"Balance Filter"}
+          label={"Balance"}
           value={balanceStatus}
           options={[
-            { value: "ALL", label: "All Balances" },
-            { value: "OWING", label: "With Balance" },
+            { value: "ALL", label: "All balances" },
+            { value: "OWING", label: "With balance due" },
             { value: "SETTLED", label: "Settled" },
           ]}
           onValueChange={(value) =>
@@ -207,10 +207,10 @@ export function CreditAccountListView({
                 <TableSortHeader field="name" title={"Customer Name"} activeField={sortBy} direction={sortDirection} onSort={changeSort} />
               </TableHead>
               <TableHead className="text-xs font-semibold whitespace-nowrap">
-                <TableSortHeader field="phone" title={"Phone"} activeField={sortBy} direction={sortDirection} onSort={changeSort} />
+                <TableSortHeader field="phone" title={"Phone Number"} activeField={sortBy} direction={sortDirection} onSort={changeSort} />
               </TableHead>
               <TableHead className="text-right text-xs font-semibold whitespace-nowrap">
-                <TableSortHeader field="balance" title={"Outstanding Balance"} activeField={sortBy} direction={sortDirection} onSort={changeSort} />
+                <TableSortHeader field="balance" title={"Balance Due"} activeField={sortBy} direction={sortDirection} onSort={changeSort} />
               </TableHead>
               <TableHead className="text-right text-xs font-semibold whitespace-nowrap">
                 {"Actions"}
@@ -224,7 +224,7 @@ export function CreditAccountListView({
                   colSpan={4}
                   className="p-0"
                 >
-                  <TableEmptyState description={"No Accounts Found"} />
+                  <TableEmptyState description={"No credit accounts found."} />
                 </TableCell>
               </TableRow>
             ) : (
@@ -273,7 +273,7 @@ export function CreditAccountListView({
                             onClick={() => setCollectAccount(account)}
                           >
                             <DollarSign />
-                            {"Collect Action"}
+                            {"Collect Payment"}
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuItem
@@ -301,7 +301,7 @@ export function CreditAccountListView({
       {/* Mobile Card View (down to 360px) */}
       <div className="md:hidden space-y-3">
         {accounts.length === 0 ? (
-          <TableEmptyState description={"No Accounts Found"} />
+          <TableEmptyState description={"No credit accounts found."} />
         ) : (
           accounts.map((account) => {
             const bal = parseFloat(account.balance.toString());
@@ -332,7 +332,7 @@ export function CreditAccountListView({
                     {bal > 0 && (
                       <DropdownMenuItem onClick={() => setCollectAccount(account)}>
                         <DollarSign />
-                        {"Collect Action"}
+                        {"Collect Payment"}
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem onClick={() => setEditAccount(account)}>
@@ -348,7 +348,7 @@ export function CreditAccountListView({
 
                 <div className="bg-muted/30 flex items-center justify-between rounded p-2.5 text-xs">
                   <div className="text-muted-foreground text-[10px] uppercase font-semibold">
-                    {"Outstanding Balance"}
+                    {"Balance Due"}
                   </div>
                   <div
                     className={`font-mono text-sm font-bold ${
@@ -374,7 +374,7 @@ export function CreditAccountListView({
                       onClick={() => setCollectAccount(account)}
                     >
                       <DollarSign className="h-3.5 w-3.5 text-emerald-600" />
-                      {"Collect Action"}
+                      {"Collect Payment"}
                     </Button>
                   )}
                 </div>
@@ -416,7 +416,7 @@ export function CreditAccountListView({
       <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{"New Customer Title"}</DialogTitle>
+            <DialogTitle>{"Add New Credit Customer"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2 text-xs">
             <div>
@@ -431,11 +431,11 @@ export function CreditAccountListView({
             </div>
             <div>
               <Label htmlFor="credit-account-phone" className="text-xs">
-                {"Phone"}
+                {"Phone Number"}
               </Label>
               <PhoneInput
                 id="credit-account-phone"
-                ariaLabel={"Phone"}
+                ariaLabel={"Phone Number"}
                 value={phone}
                 onChange={setPhone}
                 className="mt-1 h-9 text-xs"

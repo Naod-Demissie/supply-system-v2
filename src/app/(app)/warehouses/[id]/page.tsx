@@ -1,13 +1,10 @@
 import { redirect } from "next/navigation";
 
 interface BranchPageProps {
-  params: Promise<{
-    locale: string;
-    id: string;
-  }>;
+  params: Promise<{id: string }>;
 }
 
 export default async function BranchDetailPage({ params }: BranchPageProps) {
-  const { id, locale } = await params;
+  const { id } = await params;
   redirect(`/warehouses/${id}/edit`);
 }

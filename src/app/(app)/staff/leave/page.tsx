@@ -46,7 +46,7 @@ export default async function LeavePage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title={"Leave Title"} description={"Leave Description"} />
+      <PageHeader title={"Staff Leave"} description={"Apply for leave, review requests, and manage leave types."} />
       <StaffNavigation
         showPayroll={user.role === Role.SYSTEM_ADMIN || user.role === Role.ADMIN}
       />

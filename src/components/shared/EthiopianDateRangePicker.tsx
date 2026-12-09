@@ -279,7 +279,7 @@ export function EthiopianDateRangePicker({
   }
 
   // Display text in button
-  let displayText = placeholder || "Select Date";
+  let displayText = placeholder || "Select date";
   if (value?.from) {
     const fromStr = formatEthiopian(value.from, currentLocale, "short");
     if (value.to && value.to.getTime() !== value.from.getTime()) {
