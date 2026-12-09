@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { PaymentMethod, Role } from "@prisma/client";
-import { Download, ExternalLink, FileText, Plus } from "lucide-react";
+import { FileText } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireActiveUser } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/rbac/guards";
@@ -11,7 +11,6 @@ import { getActiveWarehouseId } from "@/features/inventory/warehouse-helper";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SalesNavTabs } from "@/components/sales/SalesNavTabs";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
 import { formatETB } from "@/lib/money";
 
@@ -41,7 +40,6 @@ export default async function CreditInvoicesPage() {
   }
 
   const canReadAll = can(user.role, "sale:read");
-  const canCreate = can(user.role, "sale:create");
 
   const invoices = await db.sale.findMany({
     where: {
@@ -79,17 +77,6 @@ export default async function CreditInvoicesPage() {
       <PageHeader
         title="Credit Invoices"
         description="Track credit sales invoices, due dates, and outstanding customer balances"
-        actions={
-          canCreate ? (
-            <Link
-              href="/sales/new"
-              className={buttonVariants({ size: "sm" })}
-            >
-              <Plus className="mr-1.5 h-4 w-4" />
-              New Credit Sale
-            </Link>
-          ) : undefined
-        }
       />
 
       <SalesNavTabs />
@@ -146,7 +133,6 @@ export default async function CreditInvoicesPage() {
                   <th className="px-4 py-3 text-right">Paid</th>
                   <th className="px-4 py-3 text-right">Balance Due</th>
                   <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -217,32 +203,6 @@ export default async function CreditInvoicesPage() {
                       </td>
                       <td className="px-4 py-3">
                         <Badge variant={statusVariant}>{statusLabel}</Badge>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex justify-end gap-2">
-                          <Link
-                            href={`/sales/${inv.id}`}
-                            className={buttonVariants({
-                              variant: "outline",
-                              size: "sm",
-                            })}
-                          >
-                            <ExternalLink className="mr-1 h-3.5 w-3.5" />
-                            View
-                          </Link>
-                          <a
-                            href={`/api/sales/${inv.id}/pdf`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className={buttonVariants({
-                              variant: "outline",
-                              size: "sm",
-                            })}
-                          >
-                            <Download className="mr-1 h-3.5 w-3.5" />
-                            PDF
-                          </a>
-                        </div>
                       </td>
                     </tr>
                   );
