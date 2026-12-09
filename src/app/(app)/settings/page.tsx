@@ -9,6 +9,8 @@ import { AccessRestricted } from "@/components/shared/AccessRestricted";
 import { getWarehouses, getSalesRepsForVanAssignment } from "@/features/warehouses/queries";
 import { can } from "@/lib/rbac/permissions";
 import { serializeForClient } from "@/lib/serialize";
+import { db } from "@/lib/db";
+import { SUPPLIER_BANK_OPTIONS } from "@/lib/constants/supplier-accounts";
 
 export const dynamic = "force-dynamic";
 
@@ -38,13 +40,35 @@ export default async function SettingsPage({ searchParams,
   }
 
   const canViewWarehouses = can(user.role, "warehouse:read");
-  const [{ tab }, setting, warehouses, salesReps] = await Promise.all([
+  const [{ tab }, setting, warehouses, salesReps, dbBankAccounts] = await Promise.all([
     searchParams,
     getSettings(),
     canViewWarehouses ? getWarehouses() : Promise.resolve([]),
     canViewWarehouses ? getSalesRepsForVanAssignment() : Promise.resolve([]),
+    db.bankAccount.findMany({
+      where: { isActive: true },
+      orderBy: [{ createdAt: "asc" }],
+    }),
   ]);
   const canEdit = user.role === Role.SYSTEM_ADMIN || user.role === Role.ADMIN;
+
+  const bankAccounts = dbBankAccounts.map((acc, idx) => {
+    const matched = SUPPLIER_BANK_OPTIONS.find(
+      (opt) =>
+        opt.name.toLowerCase() === (acc.bankName ?? "").toLowerCase() ||
+        opt.shortName.toLowerCase() === (acc.bankName ?? "").toLowerCase() ||
+        opt.id.toLowerCase() === (acc.bankName ?? "").toLowerCase()
+    );
+    return {
+      id: acc.id,
+      bankId: matched?.id ?? "CBE",
+      bankName: matched?.name ?? acc.bankName ?? acc.name,
+      accountNumber: acc.accountNumber ?? "",
+      accountHolder: acc.name,
+      accountHolderName: acc.name,
+      isPrimary: idx === 0,
+    };
+  });
 
   const defaultData = {
     companyName: setting?.companyName || "Your Company",
@@ -70,7 +94,7 @@ export default async function SettingsPage({ searchParams,
     defaultCalendar: setting?.defaultCalendar || "ETHIOPIAN",
     weeklyOffDays: setting?.weeklyOffDays ?? ["SUNDAY"],
     absentDaysAffectPay: setting?.absentDaysAffectPay ?? true,
-    bankAccounts: [],
+    bankAccounts,
   };
 
   return (

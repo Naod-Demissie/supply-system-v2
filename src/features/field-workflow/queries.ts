@@ -479,23 +479,47 @@ export async function getInventoryReturnFormOptions() {
 
 export async function getStockReturnById(id: string) {
   const user = await requireActiveUser();
-  requirePermission(user, "return:count");
+  if (user.role !== Role.SALES) {
+    requirePermission(user, "return:count");
+  }
   const stockReturn = await db.stockReturn.findUnique({
     where: { id },
     include: {
       vanWarehouse: { select: { id: true, name: true, code: true } },
       warehouse: { select: { id: true, name: true, code: true } },
       salesUser: { select: { id: true, name: true } },
+      countedBy: { select: { id: true, name: true } },
       items: {
         include: {
-          product: { select: { id: true, name: true, baseUnitName: true } },
+          product: {
+            select: {
+              id: true,
+              name: true,
+              baseUnitName: true,
+              imageUrl: true,
+              units: {
+                select: {
+                  id: true,
+                  name: true,
+                  factor: true,
+                  defaultPrice: true,
+                },
+                orderBy: { factor: "asc" },
+                take: 1,
+              },
+            },
+          },
           batch: { select: { id: true, batchNumber: true, expiryDate: true } },
         },
       },
     },
   });
   if (!stockReturn) return null;
-  await assertWarehouseAccess(user, stockReturn.warehouseId);
+  if (user.role === Role.SALES) {
+    if (stockReturn.salesUserId !== user.id) return null;
+  } else {
+    await assertWarehouseAccess(user, stockReturn.warehouseId);
+  }
   return stockReturn;
 }
 

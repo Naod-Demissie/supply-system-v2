@@ -125,6 +125,18 @@ export async function GET(
           { label: "Remark", width: "12%" },
         ],
         rows: voucherRows,
+        signatures: [
+          {
+            role: "Issued By (Store Keeper)",
+            name: issue.createdBy.name,
+            date: issue.createdAt,
+          },
+          {
+            role: "Received By (Sales Rep)",
+            name: issue.receivedBy?.name ?? issue.salesUser.name,
+            date: issue.receivedAt,
+          },
+        ],
       },
       `${issue.number}.pdf`
     );

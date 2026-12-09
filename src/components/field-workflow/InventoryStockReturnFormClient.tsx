@@ -210,7 +210,7 @@ export function InventoryStockReturnFormClient({
           items: selectedItems,
         });
         if (result?.data?.success) {
-          toast.success("Van stock returned to the warehouse");
+          toast.success("Return submitted for store keeper approval");
           router.push("/inventory/returns");
           router.refresh();
         } else if (result?.serverError) {

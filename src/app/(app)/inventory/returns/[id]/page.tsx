@@ -1,23 +1,30 @@
 import { notFound } from "next/navigation";
+import { Role } from "@prisma/client";
 import { RecordPageHeader } from "@/components/shared/RecordPageHeader";
 import { PdfActions } from "@/components/shared/PdfActions";
 import { StockReturnCountClient } from "@/components/field-workflow/StockReturnCountClient";
 import { Badge } from "@/components/ui/badge";
 import { requireActiveUser } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/rbac/guards";
+import { can } from "@/lib/rbac/permissions";
 import { getStockReturnById } from "@/features/field-workflow/queries";
 
-export default async function StockReturnDetailPage({ params }: {
+export default async function StockReturnDetailPage({
+  params,
+}: {
   params: Promise<{ id: string }>;
 }) {
   const user = await requireActiveUser();
-  requirePermission(user, "return:count");
+  if (user.role !== Role.SALES) {
+    requirePermission(user, "return:count");
+  }
   const { id } = await params;
   const stockReturn = await getStockReturnById(id);
   if (!stockReturn) return notFound();
+
   const statusLabel =
     stockReturn.status === "SUBMITTED"
-      ? "Submitted"
+      ? "Pending Approval"
       : stockReturn.status === "COUNTED"
         ? "Counted"
         : stockReturn.status === "DISCREPANCY"
@@ -27,6 +34,9 @@ export default async function StockReturnDetailPage({ params }: {
             : stockReturn.status === "CANCELLED"
               ? "Cancelled"
               : stockReturn.status;
+
+  const canApprove =
+    user.role !== Role.SALES && can(user.role, "return:count");
 
   return (
     <div className="space-y-6">
@@ -45,27 +55,36 @@ export default async function StockReturnDetailPage({ params }: {
         <div>
           <h1 className="text-2xl font-bold">{stockReturn.number}</h1>
           <p className="text-muted-foreground text-sm">
-            {stockReturn.salesUser.name} ({stockReturn.vanWarehouse.code}) →{" "}
-            {stockReturn.warehouse.name}
+            {stockReturn.salesUser.name} · Van Plate:{" "}
+            <span className="font-mono font-medium">
+              {stockReturn.vanWarehouse.code}
+            </span>{" "}
+            → {stockReturn.warehouse.name}
           </p>
         </div>
       </RecordPageHeader>
       <StockReturnCountClient
+        canApprove={canApprove}
         stockReturn={{
           id: stockReturn.id,
           number: stockReturn.number,
           status: stockReturn.status,
-          items: stockReturn.items.map((item) => ({
-            id: item.id,
-            productId: item.product.id,
-            productName: item.product.name,
-            baseUnitName: item.product.baseUnitName,
-            batchNumber: item.batch.batchNumber,
-            declaredQty: item.declaredQty,
-            goodQty: item.goodQty,
-            damagedQty: item.damagedQty,
-            expiredQty: item.expiredQty,
-          })),
+          approvedByName: stockReturn.countedBy?.name ?? null,
+          items: stockReturn.items.map((item) => {
+            const firstUnit = item.product.units[0];
+            const baseUnitPrice = firstUnit
+              ? Number(firstUnit.defaultPrice) / (firstUnit.factor || 1)
+              : Number(item.unitCost);
+            return {
+              id: item.id,
+              productId: item.product.id,
+              productName: item.product.name,
+              productImageUrl: item.product.imageUrl,
+              baseUnitName: item.product.baseUnitName,
+              declaredQty: item.declaredQty,
+              unitPrice: baseUnitPrice,
+            };
+          }),
         }}
       />
     </div>

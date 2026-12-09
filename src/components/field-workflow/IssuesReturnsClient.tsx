@@ -558,7 +558,7 @@ export function IssuesReturnsClient({
                                   <ArrowUpRight className="mr-1.5 h-4 w-4" />
                                 )}
                                 {stockReturn.status === "SUBMITTED"
-                                  ? "Count Return"
+                                  ? "Approve Return"
                                   : "View"}
                               </Link>
                             ) : canAcknowledgeReturns &&

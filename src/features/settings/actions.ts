@@ -50,17 +50,73 @@ export const updateSettingsAction = authedAction
       defaultCalendar: parsedInput.defaultCalendar,
     };
 
-    await db.setting.upsert({
-      where: { id: "singleton" },
-      create: {
-        id: "singleton",
-        ...allFields,
-      },
-      update: isFullAdmin ? allFields : taxBankFields,
+    await db.$transaction(async (tx) => {
+      await tx.setting.upsert({
+        where: { id: "singleton" },
+        create: {
+          id: "singleton",
+          ...allFields,
+        },
+        update: isFullAdmin ? allFields : taxBankFields,
+      });
+
+      if (isFullAdmin && Array.isArray(parsedInput.bankAccounts)) {
+        const existing = await tx.bankAccount.findMany({
+          where: { isActive: true },
+          select: { id: true },
+        });
+        const existingIds = new Set(existing.map((e) => e.id));
+        const keptIds = new Set(
+          parsedInput.bankAccounts
+            .map((a) => a.id)
+            .filter((id) => existingIds.has(id))
+        );
+
+        const toDeactivate = [...existingIds].filter((id) => !keptIds.has(id));
+        if (toDeactivate.length > 0) {
+          await tx.bankAccount.updateMany({
+            where: { id: { in: toDeactivate } },
+            data: { isActive: false },
+          });
+        }
+
+        for (const acc of parsedInput.bankAccounts) {
+          const holderName =
+            acc.accountHolder?.trim() ||
+            acc.accountHolderName?.trim() ||
+            acc.bankName;
+          if (existingIds.has(acc.id)) {
+            await tx.bankAccount.update({
+              where: { id: acc.id },
+              data: {
+                name: holderName,
+                bankName: acc.bankName,
+                accountNumber: acc.accountNumber,
+                isActive: true,
+                showOnStorefront: true,
+              },
+            });
+          } else {
+            await tx.bankAccount.create({
+              data: {
+                name: holderName,
+                bankName: acc.bankName,
+                accountNumber: acc.accountNumber,
+                type: "BANK",
+                showOnStorefront: true,
+                isActive: true,
+              },
+            });
+          }
+        }
+      }
     });
 
     revalidateTag(CACHE_TAGS.SETTINGS, "max");
     revalidatePath("/settings");
+    revalidatePath("/checkout");
+    revalidatePath("/sales/new");
+    revalidatePath("/sales/van-sale");
     revalidatePath("/dashboard");
     revalidatePath("/", "layout");
     return { success: true };

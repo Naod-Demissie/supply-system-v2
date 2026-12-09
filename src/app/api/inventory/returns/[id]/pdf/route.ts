@@ -22,10 +22,21 @@ export async function GET(
         warehouse: { select: { name: true, code: true } },
         vanWarehouse: { select: { name: true, code: true } },
         salesUser: { select: { name: true } },
+        countedBy: { select: { name: true } },
         items: {
           include: {
-            product: { select: { name: true, baseUnitName: true } },
-            batch: { select: { batchNumber: true } },
+            product: {
+              select: {
+                id: true,
+                name: true,
+                baseUnitName: true,
+                units: {
+                  select: { factor: true, defaultPrice: true },
+                  orderBy: { factor: "asc" },
+                  take: 1,
+                },
+              },
+            },
           },
         },
       },
@@ -39,9 +50,50 @@ export async function GET(
       await assertWarehouseAccess(ctx.user, ret.warehouseId);
     }
 
+    const grouped = new Map<
+      string,
+      {
+        name: string;
+        unit: string;
+        returnedQty: number;
+        unitPrice: number;
+        totalAmount: number;
+      }
+    >();
+
+    for (const item of ret.items) {
+      const firstUnit = item.product.units[0];
+      const baseUnitPrice = firstUnit
+        ? Number(firstUnit.defaultPrice) / (firstUnit.factor || 1)
+        : Number(item.unitCost);
+      const lineAmount = item.declaredQty * baseUnitPrice;
+      const existing = grouped.get(item.productId);
+      if (existing) {
+        existing.returnedQty += item.declaredQty;
+        existing.totalAmount += lineAmount;
+      } else {
+        grouped.set(item.productId, {
+          name: item.product.name,
+          unit: item.product.baseUnitName,
+          returnedQty: item.declaredQty,
+          unitPrice: baseUnitPrice,
+          totalAmount: lineAmount,
+        });
+      }
+    }
+
+    const rows = Array.from(grouped.values()).map((row, idx) => [
+      String(idx + 1),
+      row.name,
+      row.unit,
+      String(row.returnedQty),
+      `ETB ${row.unitPrice.toFixed(2)}`,
+      `ETB ${row.totalAmount.toFixed(2)}`,
+    ]);
+
     return await renderStandardPdfResponse(
       {
-        title: "STOCK RETURN NOTE",
+        title: "STOCK RETURN VOUCHER",
         docNumber: ret.number,
         date: ret.createdAt,
         companyName: ctx.companyName,
@@ -51,27 +103,43 @@ export async function GET(
         footerText: ctx.footerText,
         notes: ret.notes,
         meta: [
-          { label: "Destination Warehouse", value: `${ret.warehouse.name} (${ret.warehouse.code})` },
-          { label: "Source Van", value: `${ret.vanWarehouse.name} (${ret.vanWarehouse.code})` },
-          { label: "Sales Rep", value: ret.salesUser.name },
-          { label: "Status", value: ret.status },
+          { label: "Sales Person", value: ret.salesUser.name },
+          { label: "Van Plate", value: ret.vanWarehouse.code },
+          {
+            label: "Destination Warehouse",
+            value: `${ret.warehouse.name} (${ret.warehouse.code})`,
+          },
+          {
+            label: "Approved By",
+            value: ret.countedBy?.name ?? "Pending Approval",
+          },
+          {
+            label: "Status",
+            value:
+              ret.status === "SUBMITTED" ? "PENDING APPROVAL" : ret.status,
+          },
         ],
         columns: [
-          { label: "Product", width: "32%" },
-          { label: "Batch #", width: "16%" },
-          { label: "Declared", width: "13%", align: "right" },
-          { label: "Good", width: "13%", align: "right" },
-          { label: "Damaged", width: "13%", align: "right" },
-          { label: "Expired", width: "13%", align: "right" },
+          { label: "S.N.", width: "8%" },
+          { label: "Item Description", width: "36%" },
+          { label: "Unit", width: "12%" },
+          { label: "Returned Qty", width: "14%", align: "right" },
+          { label: "Unit Price", width: "15%", align: "right" },
+          { label: "Total Amount", width: "15%", align: "right" },
         ],
-        rows: ret.items.map((item) => [
-          `${item.product.name} (${item.product.baseUnitName})`,
-          item.batch.batchNumber,
-          String(item.declaredQty),
-          String(item.goodQty),
-          String(item.damagedQty),
-          String(item.expiredQty),
-        ]),
+        rows,
+        signatures: [
+          {
+            role: "Returned By (Sales Rep)",
+            name: ret.salesUser.name,
+            date: ret.submittedAt,
+          },
+          {
+            role: "Approved & Received By (Store Keeper)",
+            name: ret.countedBy?.name ?? null,
+            date: ret.completedAt,
+          },
+        ],
       },
       `${ret.number}.pdf`
     );

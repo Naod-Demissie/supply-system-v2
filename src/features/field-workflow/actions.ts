@@ -1127,17 +1127,13 @@ export const createInventoryStockReturnAction = permissionAction(
         branchCode: van.code,
         docType: "RET",
       });
-      const now = new Date();
       const created = await tx.stockReturn.create({
         data: {
           number,
           vanWarehouseId: van.id,
           warehouseId: warehouse.id,
           salesUserId: salesRep.id,
-          status: "COMPLETED",
-          countedById: ctx.user.role === Role.SALES ? null : ctx.user.id,
-          countedAt: ctx.user.role === Role.SALES ? null : now,
-          completedAt: now,
+          status: "SUBMITTED",
           notes: parsedInput.notes || null,
         },
         select: { id: true, number: true },
@@ -1152,57 +1148,13 @@ export const createInventoryStockReturnAction = permissionAction(
         });
 
         for (const allocation of allocations) {
-          const sourceBatch = await tx.stockBatch.findUnique({
-            where: { id: allocation.batchId },
-            select: {
-              productId: true,
-              batchNumber: true,
-              manufactureDate: true,
-              expiryDate: true,
-              unitCost: true,
-              supplierId: true,
-            },
-          });
-          if (!sourceBatch) {
-            throw new ValidationError("Van stock batch no longer exists");
-          }
-
-          await applyStockMovement(tx, {
-            warehouseId: van.id,
-            productId: item.productId,
-            batchId: allocation.batchId,
-            type: "RETURN_OUT",
-            quantityDelta: -allocation.quantity,
-            unitCost: allocation.unitCost,
-            refType: "STOCK_RETURN",
-            refId: created.id,
-            createdById: ctx.user.id,
-          });
-
-          const destinationBatch = await findOrCreateDestBatch(
-            tx,
-            warehouse.id,
-            sourceBatch
-          );
-          await applyStockMovement(tx, {
-            warehouseId: warehouse.id,
-            productId: item.productId,
-            batchId: destinationBatch.id,
-            type: "RETURN_IN",
-            quantityDelta: allocation.quantity,
-            unitCost: allocation.unitCost,
-            refType: "STOCK_RETURN",
-            refId: created.id,
-            createdById: ctx.user.id,
-          });
-
           await tx.stockReturnItem.create({
             data: {
               returnId: created.id,
               productId: item.productId,
               batchId: allocation.batchId,
               declaredQty: allocation.quantity,
-              goodQty: allocation.quantity,
+              goodQty: 0,
               damagedQty: 0,
               expiredQty: 0,
               unitCost: allocation.unitCost,

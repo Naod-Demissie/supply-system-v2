@@ -109,12 +109,48 @@ const styles = StyleSheet.create({
     fontSize: 8,
     color: "#64748b",
   },
+  signaturesSection: {
+    marginTop: 24,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 16,
+  },
+  signatureBox: {
+    flex: 1,
+    borderTopWidth: 0.5,
+    borderTopColor: "#94a3b8",
+    paddingTop: 6,
+  },
+  signatureRole: {
+    fontSize: 8,
+    fontWeight: "bold",
+    color: "#0f172a",
+    marginBottom: 4,
+  },
+  signatureMeta: {
+    fontSize: 7.5,
+    color: "#475569",
+    marginBottom: 14,
+  },
+  signatureLine: {
+    fontSize: 7.5,
+    color: "#64748b",
+    borderTopWidth: 0.5,
+    borderTopColor: "#cbd5e1",
+    paddingTop: 3,
+  },
 });
 
 export interface PdfColumn {
   label: string;
   width: string;
   align?: "left" | "right";
+}
+
+export interface PdfSignatureBlock {
+  role: string;
+  name?: string | null;
+  date?: Date | string | null;
 }
 
 export interface StandardDocumentPdfProps {
@@ -131,6 +167,7 @@ export interface StandardDocumentPdfProps {
   summary?: Array<{ label: string; value: string }>;
   notes?: string | null;
   footerText?: string | null;
+  signatures?: PdfSignatureBlock[];
 }
 
 export function StandardDocumentPdf({
@@ -147,6 +184,7 @@ export function StandardDocumentPdf({
   summary,
   notes,
   footerText,
+  signatures,
 }: StandardDocumentPdfProps) {
   const primaryDate = formatDateOnly(date, { calendar: calendarPref, style: "short" });
   const secondaryCal = calendarPref === "ETHIOPIAN" ? "GREGORIAN" : "ETHIOPIAN";
@@ -224,9 +262,33 @@ export function StandardDocumentPdf({
           </View>
         ) : null}
 
+        {signatures && signatures.length > 0 ? (
+          <View style={styles.signaturesSection}>
+            {signatures.map((sig, idx) => (
+              <View key={idx} style={styles.signatureBox}>
+                <Text style={styles.signatureRole}>{sig.role}</Text>
+                <Text style={styles.signatureMeta}>
+                  Name: {sig.name || "____________________"}
+                </Text>
+                <Text style={styles.signatureLine}>
+                  Signature: __________________   Date:{" "}
+                  {sig.date
+                    ? formatDateOnly(sig.date, {
+                        calendar: calendarPref,
+                        style: "short",
+                      })
+                    : "____________"}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
         <View style={styles.footer}>
           <Text>{footerText || `${companyName} — Official Document`}</Text>
-          <Text>Authorized Signature: ______________________</Text>
+          {(!signatures || signatures.length === 0) && (
+            <Text>Authorized Signature: ______________________</Text>
+          )}
         </View>
       </Page>
     </Document>
