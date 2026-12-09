@@ -22,6 +22,7 @@ export interface WarehouseItem {
     id: string;
     name: string;
     email: string;
+    photoUrl?: string | null;
   } | null;
   phone: string | null;
   email: string | null;

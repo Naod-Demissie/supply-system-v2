@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { createStockIssueAction } from "@/features/field-workflow/actions";
+import { StaffAvatar } from "@/components/shared/StaffAvatar";
 import { formatETB, formatNumber } from "@/lib/money";
 
 interface IssueProductOption {
@@ -46,7 +47,7 @@ interface StockIssueFormClientProps {
     }>;
   } | null;
   warehouses: Array<{ id: string; name: string; code: string }>;
-  salesReps: Array<{ id: string; name: string }>;
+  salesReps: Array<{ id: string; name: string; photoUrl?: string | null }>;
   products: IssueProductOption[];
   stockAvailability: Array<{
     warehouseId: string;
@@ -228,13 +229,36 @@ export function StockIssueFormClient({
               >
                 <SelectTrigger>
                   <SelectValue>
-                    {salesReps.find((rep) => rep.id === salesUserId)?.name ?? ""}
+                    {(() => {
+                      const selectedRep = salesReps.find(
+                        (rep) => rep.id === salesUserId
+                      );
+                      return selectedRep ? (
+                        <span className="flex items-center gap-2">
+                          <StaffAvatar
+                            name={selectedRep.name}
+                            photoUrl={selectedRep.photoUrl}
+                            size="xs"
+                          />
+                          <span>{selectedRep.name}</span>
+                        </span>
+                      ) : (
+                        ""
+                      );
+                    })()}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {salesReps.map((rep) => (
                     <SelectItem key={rep.id} value={rep.id}>
-                      {rep.name}
+                      <span className="flex items-center gap-2">
+                        <StaffAvatar
+                          name={rep.name}
+                          photoUrl={rep.photoUrl}
+                          size="xs"
+                        />
+                        <span>{rep.name}</span>
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectContent>

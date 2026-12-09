@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
+import { StaffAvatar } from "@/components/shared/StaffAvatar";
 import { toast } from "sonner";
 import { useCalendarPreference } from "@/components/shared/useCalendarPreference";
 import { formatDateOnly } from "@/lib/calendar/date-utils";
@@ -19,7 +20,7 @@ interface RemittanceRow {
   reference: string | null;
   depositedAt: string;
   status: string;
-  submittedBy: { name: string };
+  submittedBy: { name: string; photoUrl?: string | null };
   bankAccount: { name: string; bankName: string | null };
 }
 
@@ -92,7 +93,16 @@ export function RemittancesClient({
                           style: "short",
                         })}
                       </td>
-                      <td className="px-4 py-3">{r.submittedBy.name}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <StaffAvatar
+                            name={r.submittedBy.name}
+                            photoUrl={r.submittedBy.photoUrl}
+                            size="sm"
+                          />
+                          <span>{r.submittedBy.name}</span>
+                        </div>
+                      </td>
                       <td className="px-4 py-3">
                         {r.bankAccount.bankName ?? "Bank"} —{" "}
                         {r.bankAccount.name}
@@ -168,8 +178,13 @@ export function RemittancesClient({
                       <dt className="text-muted-foreground text-xs">
                         {"Submitted By"}
                       </dt>
-                      <dd className="break-words font-medium">
-                        {r.submittedBy.name}
+                      <dd className="flex items-center gap-2 break-words font-medium">
+                        <StaffAvatar
+                          name={r.submittedBy.name}
+                          photoUrl={r.submittedBy.photoUrl}
+                          size="xs"
+                        />
+                        <span>{r.submittedBy.name}</span>
                       </dd>
                     </div>
                     <div className="min-w-0">

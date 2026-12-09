@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
+import { StaffAvatar } from "@/components/shared/StaffAvatar";
 import { toast } from "sonner";
 import { useCalendarPreference } from "@/components/shared/useCalendarPreference";
 import { formatDateOnly } from "@/lib/calendar/date-utils";
@@ -21,7 +22,7 @@ interface DayCloseRow {
   remittedCash: string;
   cashVariance: string;
   status: string;
-  user: { name: string };
+  user: { name: string; photoUrl?: string | null };
 }
 
 export function DayClosesClient({
@@ -87,7 +88,16 @@ export function DayClosesClient({
                           style: "short",
                         })}
                       </td>
-                      <td className="px-4 py-3 font-medium">{dc.user.name}</td>
+                      <td className="px-4 py-3 font-medium">
+                        <div className="flex items-center gap-2">
+                          <StaffAvatar
+                            name={dc.user.name}
+                            photoUrl={dc.user.photoUrl}
+                            size="sm"
+                          />
+                          <span>{dc.user.name}</span>
+                        </div>
+                      </td>
                       <td className="px-4 py-3 text-right">
                         {formatETB(dc.expectedCash, locale)}
                       </td>
@@ -126,7 +136,14 @@ export function DayClosesClient({
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="font-medium">{dc.user.name}</p>
+                      <div className="flex items-center gap-2">
+                        <StaffAvatar
+                          name={dc.user.name}
+                          photoUrl={dc.user.photoUrl}
+                          size="sm"
+                        />
+                        <p className="font-medium">{dc.user.name}</p>
+                      </div>
                       <p className="text-muted-foreground mt-1 text-xs">
                         {formatDateOnly(new Date(dc.date), {
                           calendar: calendarPreference,

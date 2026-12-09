@@ -17,6 +17,7 @@ import {
 } from "@/components/inventory/InventorySummaryCards";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { StaffAvatar } from "@/components/shared/StaffAvatar";
 import { useCalendarPreference } from "@/components/shared/useCalendarPreference";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -37,7 +38,7 @@ interface IssueRow {
   createdAt: string;
   warehouse: { id: string; name: string; code: string };
   vanWarehouse: { id: string; name: string; code: string };
-  salesUser: { id: string; name: string };
+  salesUser: { id: string; name: string; photoUrl?: string | null };
   items: Array<{
     id: string;
     quantity: number;
@@ -50,7 +51,7 @@ interface RequestRow {
   number: string;
   status: string;
   createdAt: string;
-  salesUser: { id: string; name: string };
+  salesUser: { id: string; name: string; photoUrl?: string | null };
   items: Array<{
     quantity: number;
     product: { id: string; name: string };
@@ -65,7 +66,7 @@ interface ReturnRow {
   submittedAt: string;
   vanWarehouse: { id: string; name: string; code: string };
   warehouse: { id: string; name: string; code: string };
-  salesUser: { id: string; name: string };
+  salesUser: { id: string; name: string; photoUrl?: string | null };
   items: Array<{
     id: string;
     declaredQty: number;
@@ -323,7 +324,14 @@ export function IssuesReturnsClient({
                               {"Warehouse selected when issued"}
                             </td>
                             <td className="px-4 py-3">
-                              {row.request.salesUser.name}
+                              <div className="flex items-center gap-2">
+                                <StaffAvatar
+                                  name={row.request.salesUser.name}
+                                  photoUrl={row.request.salesUser.photoUrl}
+                                  size="sm"
+                                />
+                                <span>{row.request.salesUser.name}</span>
+                              </div>
                             </td>
                             <td className="px-4 py-3">
                               <div className="space-y-1">
@@ -390,8 +398,17 @@ export function IssuesReturnsClient({
                               {row.issue.warehouse.name}
                             </td>
                             <td className="px-4 py-3">
-                              {row.issue.salesUser.name} (
-                              {row.issue.vanWarehouse.code})
+                              <div className="flex items-center gap-2">
+                                <StaffAvatar
+                                  name={row.issue.salesUser.name}
+                                  photoUrl={row.issue.salesUser.photoUrl}
+                                  size="sm"
+                                />
+                                <span>
+                                  {row.issue.salesUser.name} (
+                                  {row.issue.vanWarehouse.code})
+                                </span>
+                              </div>
                             </td>
                             <td className="px-4 py-3">
                               <div className="space-y-1">
@@ -483,8 +500,17 @@ export function IssuesReturnsClient({
                             {stockReturn.number}
                           </td>
                           <td className="px-4 py-3">
-                            {stockReturn.salesUser.name} (
-                            {stockReturn.vanWarehouse.code})
+                            <div className="flex items-center gap-2">
+                              <StaffAvatar
+                                name={stockReturn.salesUser.name}
+                                photoUrl={stockReturn.salesUser.photoUrl}
+                                size="sm"
+                              />
+                              <span>
+                                {stockReturn.salesUser.name} (
+                                {stockReturn.vanWarehouse.code})
+                              </span>
+                            </div>
                           </td>
                           <td className="px-4 py-3">
                             {stockReturn.warehouse.name}

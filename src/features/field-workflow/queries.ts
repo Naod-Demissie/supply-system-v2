@@ -9,6 +9,7 @@ import {
   getWarehouseScope,
 } from "@/lib/rbac/guards";
 import { canAny } from "@/lib/rbac/permissions";
+import { getProfilePhotoRouteUrl } from "@/lib/staff/profile-photo";
 
 export interface WorkflowDateFilter {
   from?: Date;
@@ -39,7 +40,7 @@ export async function listStockRequests(
         }
       : {}),
   };
-  return db.stockRequest.findMany({
+  const requests = await db.stockRequest.findMany({
     where,
     orderBy: { createdAt: "desc" },
     select: {
@@ -50,7 +51,7 @@ export async function listStockRequests(
       notes: true,
       issueId: true,
       createdAt: true,
-      salesUser: { select: { id: true, name: true } },
+      salesUser: { select: { id: true, name: true, image: true } },
       issue: { select: { id: true, number: true, status: true } },
       items: {
         select: {
@@ -61,6 +62,14 @@ export async function listStockRequests(
       },
     },
   });
+  return requests.map((req) => ({
+    ...req,
+    salesUser: {
+      id: req.salesUser.id,
+      name: req.salesUser.name,
+      photoUrl: getProfilePhotoRouteUrl(req.salesUser.id, req.salesUser.image),
+    },
+  }));
 }
 
 export async function getStockRequestForIssue(id: string) {
@@ -112,7 +121,7 @@ export async function listStockIssues(dateFilter: WorkflowDateFilter = {}) {
       : {}),
   };
 
-  return db.stockIssue.findMany({
+  const issues = await db.stockIssue.findMany({
     where,
     orderBy: { createdAt: "desc" },
     select: {
@@ -122,7 +131,7 @@ export async function listStockIssues(dateFilter: WorkflowDateFilter = {}) {
       createdAt: true,
       warehouse: { select: { id: true, name: true, code: true } },
       vanWarehouse: { select: { id: true, name: true, code: true } },
-      salesUser: { select: { id: true, name: true } },
+      salesUser: { select: { id: true, name: true, image: true } },
       items: {
         select: {
           id: true,
@@ -132,6 +141,17 @@ export async function listStockIssues(dateFilter: WorkflowDateFilter = {}) {
       },
     },
   });
+  return issues.map((issue) => ({
+    ...issue,
+    salesUser: {
+      id: issue.salesUser.id,
+      name: issue.salesUser.name,
+      photoUrl: getProfilePhotoRouteUrl(
+        issue.salesUser.id,
+        issue.salesUser.image
+      ),
+    },
+  }));
 }
 
 export async function getStockIssueFormOptions() {
@@ -153,7 +173,7 @@ export async function getStockIssueFormOptions() {
     db.user.findMany({
       where: { role: Role.SALES, isActive: true },
       orderBy: { name: "asc" },
-      select: { id: true, name: true },
+      select: { id: true, name: true, image: true },
     }),
     db.product.findMany({
       where: { isActive: true },
@@ -185,7 +205,11 @@ export async function getStockIssueFormOptions() {
 
   return {
     warehouses,
-    salesReps,
+    salesReps: salesReps.map((rep) => ({
+      id: rep.id,
+      name: rep.name,
+      photoUrl: getProfilePhotoRouteUrl(rep.id, rep.image),
+    })),
     products: products.map((product) => ({
       ...product,
       units: product.units.map((unit) => ({
@@ -263,7 +287,7 @@ export async function listStockReturns(dateFilter: WorkflowDateFilter = {}) {
       : {}),
   };
 
-  return db.stockReturn.findMany({
+  const returns = await db.stockReturn.findMany({
     where,
     orderBy: { createdAt: "desc" },
     select: {
@@ -273,7 +297,7 @@ export async function listStockReturns(dateFilter: WorkflowDateFilter = {}) {
       submittedAt: true,
       vanWarehouse: { select: { id: true, name: true, code: true } },
       warehouse: { select: { id: true, name: true, code: true } },
-      salesUser: { select: { id: true, name: true } },
+      salesUser: { select: { id: true, name: true, image: true } },
       items: {
         select: {
           id: true,
@@ -283,6 +307,14 @@ export async function listStockReturns(dateFilter: WorkflowDateFilter = {}) {
       },
     },
   });
+  return returns.map((ret) => ({
+    ...ret,
+    salesUser: {
+      id: ret.salesUser.id,
+      name: ret.salesUser.name,
+      photoUrl: getProfilePhotoRouteUrl(ret.salesUser.id, ret.salesUser.image),
+    },
+  }));
 }
 
 export async function getInventoryReturnFormOptions() {
@@ -315,7 +347,7 @@ export async function getInventoryReturnFormOptions() {
       orderBy: { ownerUser: { name: "asc" } },
       select: {
         id: true,
-        ownerUser: { select: { id: true, name: true } },
+        ownerUser: { select: { id: true, name: true, image: true } },
         stockBatches: {
           where: { quantityOnHand: { gt: 0 } },
           orderBy: [{ expiryDate: "asc" }, { receivedAt: "asc" }],
@@ -348,6 +380,16 @@ export async function getInventoryReturnFormOptions() {
     warehouses,
     vans: vans.map((van) => ({
       ...van,
+      ownerUser: van.ownerUser
+        ? {
+            id: van.ownerUser.id,
+            name: van.ownerUser.name,
+            photoUrl: getProfilePhotoRouteUrl(
+              van.ownerUser.id,
+              van.ownerUser.image
+            ),
+          }
+        : null,
       stockBatches: van.stockBatches.map((batch) => ({
         ...batch,
         product: {
@@ -409,25 +451,36 @@ export async function listVanInventories() {
 export async function listCashRemittances(submittedById?: string) {
   const user = await requireActiveUser();
   requirePermission(user, "remittance:read");
-  return db.cashRemittance.findMany({
+  const remittances = await db.cashRemittance.findMany({
     where: submittedById ? { submittedById } : undefined,
     orderBy: { createdAt: "desc" },
     include: {
-      submittedBy: { select: { id: true, name: true } },
+      submittedBy: { select: { id: true, name: true, image: true } },
       verifiedBy: { select: { id: true, name: true } },
       bankAccount: { select: { id: true, name: true, bankName: true } },
     },
   });
+  return remittances.map((r) => ({
+    ...r,
+    submittedBy: {
+      id: r.submittedBy.id,
+      name: r.submittedBy.name,
+      photoUrl: getProfilePhotoRouteUrl(
+        r.submittedBy.id,
+        r.submittedBy.image
+      ),
+    },
+  }));
 }
 
 export async function listDayCloses(userId?: string) {
   const user = await requireActiveUser();
   requirePermission(user, "dayClose:read");
-  return db.dayClose.findMany({
+  const dayCloses = await db.dayClose.findMany({
     where: userId ? { userId } : undefined,
     orderBy: { date: "desc" },
     include: {
-      user: { select: { id: true, name: true } },
+      user: { select: { id: true, name: true, image: true } },
       approvedBy: { select: { id: true, name: true } },
       fieldDay: {
         select: {
@@ -439,4 +492,12 @@ export async function listDayCloses(userId?: string) {
       },
     },
   });
+  return dayCloses.map((dc) => ({
+    ...dc,
+    user: {
+      id: dc.user.id,
+      name: dc.user.name,
+      photoUrl: getProfilePhotoRouteUrl(dc.user.id, dc.user.image),
+    },
+  }));
 }

@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import { createInventoryStockReturnAction } from "@/features/field-workflow/actions";
 import { buildInventoryReturnItems } from "@/features/field-workflow/return-form-utils";
+import { StaffAvatar } from "@/components/shared/StaffAvatar";
 import { formatETB, formatNumber } from "@/lib/money";
 
 interface ProductOption {
@@ -41,7 +42,7 @@ interface ProductOption {
 
 interface ReturnVanOption {
   id: string;
-  ownerUser: { id: string; name: string };
+  ownerUser: { id: string; name: string; photoUrl?: string | null };
   stockBatches: Array<{
     id: string;
     quantityOnHand: number;
@@ -240,7 +241,18 @@ export function InventoryStockReturnFormClient({
                 >
                   <SelectTrigger>
                     <SelectValue>
-                      {selectedVan?.ownerUser.name ?? ""}
+                      {selectedVan ? (
+                        <span className="flex items-center gap-2">
+                          <StaffAvatar
+                            name={selectedVan.ownerUser.name}
+                            photoUrl={selectedVan.ownerUser.photoUrl}
+                            size="xs"
+                          />
+                          <span>{selectedVan.ownerUser.name}</span>
+                        </span>
+                      ) : (
+                        ""
+                      )}
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
@@ -249,7 +261,14 @@ export function InventoryStockReturnFormClient({
                         key={van.ownerUser.id}
                         value={van.ownerUser.id}
                       >
-                        {van.ownerUser.name}
+                        <span className="flex items-center gap-2">
+                          <StaffAvatar
+                            name={van.ownerUser.name}
+                            photoUrl={van.ownerUser.photoUrl}
+                            size="xs"
+                          />
+                          <span>{van.ownerUser.name}</span>
+                        </span>
                       </SelectItem>
                     ))}
                   </SelectContent>

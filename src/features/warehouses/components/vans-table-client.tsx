@@ -24,6 +24,7 @@ import {
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { TableRowActions } from "@/components/shared/TableRowActions";
 import { Can } from "@/components/shared/Can";
+import { StaffAvatar } from "@/components/shared/StaffAvatar";
 import { createVanAction, updateVanAction } from "../actions";
 import type { WarehouseItem } from "./warehouses-table-client";
 import { Truck, UserCheck, Pencil, Plus, Sparkles } from "lucide-react";
@@ -35,6 +36,7 @@ export interface SalesRepOption {
   id: string;
   name: string;
   email: string;
+  photoUrl?: string | null;
 }
 
 interface VansTableClientProps {
@@ -115,10 +117,10 @@ export function VansTableClient({
     }
   };
 
-  const selectedRepLabel =
+  const selectedRep =
     ownerUserId === "__none__"
-      ? "Unassigned"
-      : salesReps.find((r) => r.id === ownerUserId)?.name || "Unassigned";
+      ? null
+      : salesReps.find((r) => r.id === ownerUserId) ?? null;
 
   const columns: Column<WarehouseItem>[] = [
     {
@@ -140,12 +142,21 @@ export function VansTableClient({
       header: "Assigned Sales Rep",
       sortValue: (van) => van.ownerUser?.name ?? "",
       cell: (van) => (
-        <span className="inline-flex items-center gap-1.5 text-xs text-foreground">
-          <UserCheck className="h-3.5 w-3.5 text-muted-foreground" />
+        <span className="inline-flex items-center gap-2 text-xs text-foreground">
           {van.ownerUser ? (
-            <span>{van.ownerUser.name}</span>
+            <>
+              <StaffAvatar
+                name={van.ownerUser.name}
+                photoUrl={van.ownerUser.photoUrl}
+                size="xs"
+              />
+              <span>{van.ownerUser.name}</span>
+            </>
           ) : (
-            <span className="text-muted-foreground italic">{"Unassigned"}</span>
+            <>
+              <UserCheck className="h-3.5 w-3.5 text-muted-foreground" />
+              <span className="text-muted-foreground italic">{"Unassigned"}</span>
+            </>
           )}
         </span>
       ),
@@ -206,9 +217,22 @@ export function VansTableClient({
                 {van.isActive ? "Active" : "Inactive"}
               </Badge>
             </div>
-            <div className="text-xs text-muted-foreground flex items-center gap-1.5">
-              <UserCheck className="h-3.5 w-3.5" />
-              <span>{van.ownerUser ? van.ownerUser.name : "Unassigned"}</span>
+            <div className="text-xs text-muted-foreground flex items-center gap-2">
+              {van.ownerUser ? (
+                <>
+                  <StaffAvatar
+                    name={van.ownerUser.name}
+                    photoUrl={van.ownerUser.photoUrl}
+                    size="xs"
+                  />
+                  <span>{van.ownerUser.name}</span>
+                </>
+              ) : (
+                <>
+                  <UserCheck className="h-3.5 w-3.5" />
+                  <span>{"Unassigned"}</span>
+                </>
+              )}
             </div>
             <div className="flex items-center justify-end border-t pt-2">
               <Can permission="warehouse:update">
@@ -284,13 +308,33 @@ export function VansTableClient({
                 disabled={isSaving}
               >
                 <SelectTrigger id="van-rep" className="w-full">
-                  <SelectValue>{selectedRepLabel}</SelectValue>
+                  <SelectValue>
+                    {selectedRep ? (
+                      <span className="flex items-center gap-2">
+                        <StaffAvatar
+                          name={selectedRep.name}
+                          photoUrl={selectedRep.photoUrl}
+                          size="xs"
+                        />
+                        <span>{selectedRep.name}</span>
+                      </span>
+                    ) : (
+                      "Unassigned"
+                    )}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__none__">{"Unassigned"}</SelectItem>
                   {salesReps.map((rep) => (
                     <SelectItem key={rep.id} value={rep.id}>
-                      {rep.name}
+                      <span className="flex items-center gap-2">
+                        <StaffAvatar
+                          name={rep.name}
+                          photoUrl={rep.photoUrl}
+                          size="xs"
+                        />
+                        <span>{rep.name}</span>
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectContent>

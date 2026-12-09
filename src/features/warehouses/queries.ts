@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth/session";
 import { requirePermission, getWarehouseScope } from "@/lib/rbac/guards";
 import { Role } from "@prisma/client";
+import { getProfilePhotoRouteUrl } from "@/lib/staff/profile-photo";
 
 export interface BranchFilterOptions {
   search?: string;
@@ -37,7 +38,7 @@ export async function getWarehouses(options: BranchFilterOptions = {}) {
     ];
   }
 
-  return db.warehouse.findMany({
+  const warehouses = await db.warehouse.findMany({
     where,
     orderBy: { createdAt: "desc" },
     include: {
@@ -46,6 +47,7 @@ export async function getWarehouses(options: BranchFilterOptions = {}) {
           id: true,
           name: true,
           email: true,
+          image: true,
         },
       },
       _count: {
@@ -55,13 +57,25 @@ export async function getWarehouses(options: BranchFilterOptions = {}) {
       },
     },
   });
+
+  return warehouses.map((wh) => ({
+    ...wh,
+    ownerUser: wh.ownerUser
+      ? {
+          id: wh.ownerUser.id,
+          name: wh.ownerUser.name,
+          email: wh.ownerUser.email,
+          photoUrl: getProfilePhotoRouteUrl(wh.ownerUser.id, wh.ownerUser.image),
+        }
+      : null,
+  }));
 }
 
 export async function getSalesRepsForVanAssignment() {
   const user = await requireUser();
   requirePermission(user, "warehouse:read");
 
-  return db.user.findMany({
+  const reps = await db.user.findMany({
     where: {
       role: Role.SALES,
       isActive: true,
@@ -70,9 +84,17 @@ export async function getSalesRepsForVanAssignment() {
       id: true,
       name: true,
       email: true,
+      image: true,
     },
     orderBy: { name: "asc" },
   });
+
+  return reps.map((rep) => ({
+    id: rep.id,
+    name: rep.name,
+    email: rep.email,
+    photoUrl: getProfilePhotoRouteUrl(rep.id, rep.image),
+  }));
 }
 
 export async function getBranchById(id: string) {
