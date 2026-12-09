@@ -1,20 +1,42 @@
 import { z } from "zod";
 
 export const createStockIssueSchema = z.object({
+  issueId: z.string().optional(),
   warehouseId: z.string().min(1),
   salesUserId: z.string().min(1),
   requestId: z.string().optional(),
   notes: z.string().trim().optional(),
+  isDraft: z.boolean().optional(),
   items: z
     .array(
       z.object({
         productId: z.string().min(1),
         productUnitId: z.string().min(1),
         quantity: z.coerce.number().int().min(1),
+        unitPrice: z.coerce.number().min(0).optional(),
+        remark: z.string().trim().max(250).optional(),
       })
     )
     .min(1),
 });
+
+export const reloadStockIssueSchema = z.object({
+  issueId: z.string().min(1),
+  isDraft: z.boolean().optional(),
+  items: z
+    .array(
+      z.object({
+        productId: z.string().min(1),
+        productUnitId: z.string().min(1),
+        quantity: z.coerce.number().int().min(1),
+        unitPrice: z.coerce.number().min(0).optional(),
+        remark: z.string().trim().max(250).optional(),
+      })
+    )
+    .min(1),
+});
+
+export type ReloadStockIssueInput = z.infer<typeof reloadStockIssueSchema>;
 
 export type CreateStockIssueInput = z.infer<typeof createStockIssueSchema>;
 export type CreateStockIssueFormValues = z.input<typeof createStockIssueSchema>;

@@ -92,15 +92,17 @@ export async function GET() {
       warehouseName: issue.warehouse.name,
       createdAt: issue.createdAt.toISOString(),
       notes: issue.notes,
-      items: issue.items.map((item) => ({
-        id: item.id,
-        productId: item.productId,
-        productName: item.product.name,
-        baseUnitName: item.product.baseUnitName,
-        batchNumber: item.batch.batchNumber,
-        quantity: item.quantity,
-        receivedQty: item.receivedQty,
-      })),
+      items: issue.items
+        .filter((item) => !item.isDraft)
+        .map((item) => ({
+          id: item.id,
+          productId: item.productId,
+          productName: item.product.name,
+          baseUnitName: item.product.baseUnitName,
+          batchNumber: item.batch?.batchNumber ?? "—",
+          quantity: item.quantity,
+          receivedQty: item.receivedQty,
+        })),
     })),
     returns: returns.map((ret) => ({
       id: ret.id,

@@ -23,10 +23,13 @@ export async function GET(
         vanWarehouse: { select: { name: true, code: true } },
         salesUser: { select: { name: true } },
         createdBy: { select: { name: true } },
+        approvedBy: { select: { name: true } },
+        receivedBy: { select: { name: true } },
+        request: { select: { number: true } },
         items: {
+          where: { isDraft: false },
           include: {
-            product: { select: { name: true, baseUnitName: true } },
-            batch: { select: { batchNumber: true } },
+            product: { select: { id: true, name: true, baseUnitName: true } },
           },
         },
       },
@@ -40,9 +43,60 @@ export async function GET(
       await assertWarehouseAccess(ctx.user, issue.warehouseId);
     }
 
+    const grouped = new Map<
+      string,
+      {
+        name: string;
+        unit: string;
+        issued: number;
+        reloaded: number;
+        amount: number;
+        remark: string;
+      }
+    >();
+
+    for (const item of issue.items) {
+      const price =
+        Number(item.unitPrice) > 0 ? Number(item.unitPrice) : Number(item.unitCost);
+      const lineAmount = item.quantity * price;
+      const existing = grouped.get(item.productId);
+      if (existing) {
+        if (item.reloadNumber === 0) {
+          existing.issued += item.quantity;
+        } else {
+          existing.reloaded += item.quantity;
+        }
+        existing.amount += lineAmount;
+        if (item.remark && !existing.remark) existing.remark = item.remark;
+      } else {
+        grouped.set(item.productId, {
+          name: item.product.name,
+          unit: item.product.baseUnitName,
+          issued: item.reloadNumber === 0 ? item.quantity : 0,
+          reloaded: item.reloadNumber > 0 ? item.quantity : 0,
+          amount: lineAmount,
+          remark: item.remark ?? "",
+        });
+      }
+    }
+
+    const voucherRows = Array.from(grouped.values()).map((row, idx) => {
+      const totalItems = row.issued + row.reloaded;
+      return [
+        String(idx + 1),
+        row.name,
+        row.unit,
+        String(row.issued),
+        String(row.reloaded),
+        String(totalItems),
+        `ETB ${row.amount.toFixed(2)}`,
+        row.remark || "—",
+      ];
+    });
+
     return await renderStandardPdfResponse(
       {
-        title: "STOCK ISSUE NOTE",
+        title: "STOCK LOADED TO DIRECT SALES VOUCHER",
         docNumber: issue.number,
         date: issue.createdAt,
         companyName: ctx.companyName,
@@ -52,26 +106,25 @@ export async function GET(
         footerText: ctx.footerText,
         notes: issue.notes,
         meta: [
-          { label: "Source Warehouse", value: `${issue.warehouse.name} (${issue.warehouse.code})` },
-          { label: "Destination Van", value: `${issue.vanWarehouse.name} (${issue.vanWarehouse.code})` },
-          { label: "Sales Rep", value: issue.salesUser.name },
+          { label: "Sales Person", value: issue.salesUser.name },
+          { label: "Van Plate", value: issue.vanWarehouse.code },
+          { label: "Req No.", value: issue.request?.number ?? "—" },
           { label: "Issued By", value: issue.createdBy.name },
-          { label: "Status", value: issue.status },
+          { label: "Approved By", value: issue.approvedBy.name },
+          { label: "Received By", value: issue.receivedBy?.name ?? "Pending" },
+          { label: "Status", value: issue.status.replace("_", " ") },
         ],
         columns: [
-          { label: "Product", width: "34%" },
-          { label: "Batch #", width: "18%" },
-          { label: "Issued", width: "16%", align: "right" },
-          { label: "Received", width: "16%", align: "right" },
-          { label: "Unit Cost", width: "16%", align: "right" },
+          { label: "S.N.", width: "6%" },
+          { label: "Item Description", width: "26%" },
+          { label: "Unit", width: "10%" },
+          { label: "Issue", width: "10%", align: "right" },
+          { label: "Reload", width: "10%", align: "right" },
+          { label: "Total Items", width: "12%", align: "right" },
+          { label: "Total Amount", width: "14%", align: "right" },
+          { label: "Remark", width: "12%" },
         ],
-        rows: issue.items.map((item) => [
-          `${item.product.name} (${item.product.baseUnitName})`,
-          item.batch.batchNumber,
-          String(item.quantity),
-          item.receivedQty != null ? String(item.receivedQty) : "—",
-          `ETB ${item.unitCost.toFixed(2)}`,
-        ]),
+        rows: voucherRows,
       },
       `${issue.number}.pdf`
     );

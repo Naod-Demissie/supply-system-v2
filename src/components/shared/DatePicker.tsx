@@ -190,7 +190,12 @@ export function DatePicker({
                     })
                   : placeholder || "Select date"}
               </span>
-              <ChevronDownIcon data-icon="inline-end" />
+              <span className="flex shrink-0 items-center gap-1.5">
+                <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px] font-semibold">
+                  GC
+                </span>
+                <ChevronDownIcon data-icon="inline-end" />
+              </span>
             </Button>
           }
         />

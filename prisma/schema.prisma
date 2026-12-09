@@ -156,6 +156,7 @@ enum VisitOutcome {
 }
 
 enum IssueStatus {
+  DRAFT
   PENDING_RECEIPT
   RECEIVED
   DISCREPANCY
@@ -1418,19 +1419,24 @@ model StockIssue {
 }
 
 model StockIssueItem {
-  id          String   @id @default(cuid())
-  issueId     String
-  productId   String
-  batchId     String
-  quantity    Int
-  receivedQty Int?
-  unitCost    Decimal  @db.Decimal(14, 4)
-  resolution  String?
-  createdAt   DateTime @default(now())
+  id            String   @id @default(cuid())
+  issueId       String
+  productId     String
+  productUnitId String?
+  batchId       String?
+  quantity      Int
+  receivedQty   Int?
+  unitCost      Decimal  @db.Decimal(14, 4)
+  unitPrice     Decimal  @default(0) @db.Decimal(14, 4)
+  reloadNumber  Int      @default(0)
+  isDraft       Boolean  @default(false)
+  remark        String?
+  resolution    String?
+  createdAt     DateTime @default(now())
 
-  issue   StockIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
-  product Product    @relation(fields: [productId], references: [id], onDelete: Restrict)
-  batch   StockBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  issue   StockIssue  @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  product Product     @relation(fields: [productId], references: [id], onDelete: Restrict)
+  batch   StockBatch? @relation(fields: [batchId], references: [id], onDelete: Restrict)
 
   @@index([issueId])
   @@index([productId])

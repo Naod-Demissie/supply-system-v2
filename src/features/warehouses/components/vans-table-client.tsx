@@ -27,10 +27,9 @@ import { Can } from "@/components/shared/Can";
 import { StaffAvatar } from "@/components/shared/StaffAvatar";
 import { createVanAction, updateVanAction } from "../actions";
 import type { WarehouseItem } from "./warehouses-table-client";
-import { Truck, UserCheck, Pencil, Plus, Sparkles } from "lucide-react";
+import { Truck, UserCheck, Pencil, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { generateHumanIdentifier } from "@/lib/human-identifiers";
 
 export interface SalesRepOption {
   id: string;
@@ -77,9 +76,16 @@ export function VansTableClient({
     setDialogOpen(true);
   };
 
-  const handleGenerateCode = () => {
-    const generated = generateHumanIdentifier("warehouse").replace(/^WH/, "VAN-");
-    setCode(generated.slice(0, 16));
+  const handleRepChange = (repId: string) => {
+    setOwnerUserId(repId);
+    if (!editingVan && repId !== "__none__") {
+      const existingVanForRep = vans.find(
+        (v) => v.ownerUserId === repId && v.code
+      );
+      if (existingVanForRep && !code.trim()) {
+        setCode(existingVanForRep.code);
+      }
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -275,36 +281,24 @@ export function VansTableClient({
 
             <div className="space-y-1.5">
               <Label htmlFor="van-code" required>
-                {"Van Code"}
+                {"Van Plate"}
               </Label>
-              <div className="flex gap-2">
-                <Input
-                  id="van-code"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  placeholder="VAN-01"
-                  required
-                  disabled={isSaving}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleGenerateCode}
-                  disabled={isSaving}
-                  className="shrink-0"
-                >
-                  <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-                  {"Generate ID"}
-                </Button>
-              </div>
+              <Input
+                id="van-code"
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                placeholder="e.g. AA-12345"
+                required
+                disabled={isSaving}
+                className="font-mono uppercase"
+              />
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="van-rep">{"Assigned Sales Rep"}</Label>
               <Select
                 value={ownerUserId}
-                onValueChange={(val) => val && setOwnerUserId(val)}
+                onValueChange={(val) => val && handleRepChange(val)}
                 disabled={isSaving}
               >
                 <SelectTrigger id="van-rep" className="w-full">

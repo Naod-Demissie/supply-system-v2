@@ -86,7 +86,16 @@ export async function getFieldVanData(userId: string) {
           where: { quantityOnHand: { gt: 0 } },
           include: {
             product: {
-              select: { id: true, name: true, sku: true, baseUnitName: true },
+              select: {
+                id: true,
+                name: true,
+                sku: true,
+                baseUnitName: true,
+                imageUrl: true,
+                brandName: true,
+                size: true,
+                category: { select: { name: true } },
+              },
             },
           },
           orderBy: { expiryDate: "asc" },

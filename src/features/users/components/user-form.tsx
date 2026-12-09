@@ -215,6 +215,7 @@ export function UserForm({ initialData, warehouses, vans = [], callerRole, isEdi
           employeeNumber: data.employeeNumber || undefined,
           jobTitle: data.jobTitle || undefined,
           staffWarehouseId: data.staffWarehouseId || undefined,
+          vanWarehouseId: data.role === Role.SALES ? (data.vanWarehouseId || "__none__") : undefined,
           hireDate: data.hireDate || undefined,
           basicSalary: data.basicSalary || undefined,
           allowances: data.allowances || undefined,
@@ -242,6 +243,7 @@ export function UserForm({ initialData, warehouses, vans = [], callerRole, isEdi
           employeeNumber: data.employeeNumber || undefined,
           jobTitle: data.jobTitle || defaultJobTitle,
           staffWarehouseId: data.staffWarehouseId,
+          vanWarehouseId: data.role === Role.SALES ? (data.vanWarehouseId || "__auto__") : undefined,
           hireDate: data.hireDate,
           basicSalary: data.basicSalary,
           allowances: data.allowances,
@@ -514,9 +516,7 @@ export function UserForm({ initialData, warehouses, vans = [], callerRole, isEdi
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {!isEdit && (
-                    <SelectItem value="__auto__">{"Auto-create a new Van"}</SelectItem>
-                  )}
+                  <SelectItem value="__auto__">{"Auto-create a new Van"}</SelectItem>
                   <SelectItem value="__none__">{"No van assigned"}</SelectItem>
                   {vans.map((van) => {
                     const assignedElsewhere =

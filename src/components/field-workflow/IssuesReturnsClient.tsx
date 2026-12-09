@@ -21,7 +21,6 @@ import { StaffAvatar } from "@/components/shared/StaffAvatar";
 import { useCalendarPreference } from "@/components/shared/useCalendarPreference";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
 import {
   acknowledgeStockReturnAction,
@@ -292,37 +291,32 @@ export function IssuesReturnsClient({
               )}
             </div>
           </div>
-          <Card>
-            <CardContent className="p-0">
-              {issueTableRows.length === 0 ? (
-                <TableEmptyState title={"No stock issues found for this date range."} />
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[760px] text-sm">
-                    <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs uppercase">
-                      <tr>
-                        <th className="px-4 py-3">{"Issue #"}</th>
-                        <th className="px-4 py-3">{"Source Warehouse"}</th>
-                        <th className="px-4 py-3">{"Van / Sales Rep"}</th>
-                        <th className="px-4 py-3">{"Products"}</th>
-                        <th className="px-4 py-3">{"Created"}</th>
-                        <th className="px-4 py-3">{"Status"}</th>
-                        <th className="px-4 py-3 text-right">{"Action"}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {issueTableRows.map((row) =>
-                        row.type === "request" ? (
-                          <tr
-                            key={`request-${row.id}`}
-                            className="hover:bg-muted/30"
-                          >
-                            <td className="px-4 py-3 font-medium">
-                              {row.request.number}
-                            </td>
-                            <td className="text-muted-foreground px-4 py-3">
-                              {"Warehouse selected when issued"}
-                            </td>
+          <div className="bg-card overflow-hidden rounded-lg border shadow-xs">
+            {issueTableRows.length === 0 ? (
+              <TableEmptyState title={"No stock issues found for this date range."} />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[720px] text-sm">
+                  <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs font-semibold uppercase">
+                    <tr>
+                      <th className="px-4 py-3">{"Issue #"}</th>
+                      <th className="px-4 py-3">{"Van / Sales Rep"}</th>
+                      <th className="px-4 py-3">{"Products"}</th>
+                      <th className="px-4 py-3">{"Created"}</th>
+                      <th className="px-4 py-3">{"Status"}</th>
+                      <th className="px-4 py-3 text-right">{"Action"}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-border divide-y">
+                    {issueTableRows.map((row) =>
+                      row.type === "request" ? (
+                        <tr
+                          key={`request-${row.id}`}
+                          className="hover:bg-muted/20"
+                        >
+                          <td className="px-4 py-3 font-mono font-semibold">
+                            {row.request.number}
+                          </td>
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2">
                                 <StaffAvatar
@@ -389,13 +383,15 @@ export function IssuesReturnsClient({
                         ) : (
                           <tr
                             key={`issue-${row.id}`}
-                            className="hover:bg-muted/30"
+                            className="hover:bg-muted/20"
                           >
-                            <td className="px-4 py-3 font-medium">
-                              {row.issue.number}
-                            </td>
-                            <td className="px-4 py-3">
-                              {row.issue.warehouse.name}
+                            <td className="px-4 py-3 font-mono font-semibold">
+                              <Link
+                                href={`/inventory/issues/${row.issue.id}`}
+                                className="text-primary hover:underline"
+                              >
+                                {row.issue.number}
+                              </Link>
                             </td>
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2">
@@ -456,10 +452,9 @@ export function IssuesReturnsClient({
                       )}
                     </tbody>
                   </table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+              </div>
+            )}
+          </div>
         </div>
       ) : (
         <div className="space-y-4">
@@ -475,30 +470,34 @@ export function IssuesReturnsClient({
               </Link>
             )}
           </div>
-          <Card>
-            <CardContent className="p-0">
-              {returns.length === 0 ? (
-                <TableEmptyState title={"No stock returns found for this date range."} />
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[720px] text-sm">
-                    <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs uppercase">
-                      <tr>
-                        <th className="px-4 py-3">{"Return #"}</th>
-                        <th className="px-4 py-3">{"Sales Rep"}</th>
-                        <th className="px-4 py-3">{"Destination Warehouse"}</th>
-                        <th className="px-4 py-3">{"Products"}</th>
-                        <th className="px-4 py-3">{"Submitted"}</th>
-                        <th className="px-4 py-3">{"Status"}</th>
-                        <th className="px-4 py-3 text-right">{"Action"}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {returns.map((stockReturn) => (
-                        <tr key={stockReturn.id} className="hover:bg-muted/30">
-                          <td className="px-4 py-3 font-medium">
+          <div className="bg-card overflow-hidden rounded-lg border shadow-xs">
+            {returns.length === 0 ? (
+              <TableEmptyState title={"No stock returns found for this date range."} />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[720px] text-sm">
+                  <thead className="bg-muted/40 text-muted-foreground border-b text-xs font-semibold uppercase">
+                    <tr>
+                      <th className="px-4 py-3 text-left">{"Return #"}</th>
+                      <th className="px-4 py-3 text-left">{"Sales Rep"}</th>
+                      <th className="px-4 py-3 text-left">{"Destination Warehouse"}</th>
+                      <th className="px-4 py-3 text-left">{"Products"}</th>
+                      <th className="px-4 py-3 text-left">{"Submitted"}</th>
+                      <th className="px-4 py-3 text-left">{"Status"}</th>
+                      <th className="px-4 py-3 text-right">{"Action"}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-border divide-y">
+                    {returns.map((stockReturn) => (
+                      <tr key={stockReturn.id} className="hover:bg-muted/20">
+                        <td className="px-4 py-3 font-mono font-semibold">
+                          <Link
+                            href={`/inventory/returns/${stockReturn.id}`}
+                            className="text-primary hover:underline"
+                          >
                             {stockReturn.number}
-                          </td>
+                          </Link>
+                        </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-2">
                               <StaffAvatar
@@ -580,12 +579,11 @@ export function IssuesReturnsClient({
                           </td>
                         </tr>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
       )}
       <ConfirmDialog

@@ -66,6 +66,7 @@ export async function POST(
     let hasDiscrepancy = false;
 
     for (const item of issue.items) {
+      if (item.isDraft || item.receivedQty !== null || !item.batch) continue;
       const receivedQty = qtyMap.get(item.id) ?? item.quantity;
       await tx.stockIssueItem.update({
         where: { id: item.id },

@@ -3,13 +3,17 @@ import { requireActiveUser } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/rbac/guards";
 import { can } from "@/lib/rbac/permissions";
 import { Role } from "@prisma/client";
-import { getStockIssueById } from "@/features/field-workflow/queries";
+import {
+  getStockIssueById,
+  getStockIssueFormOptions,
+} from "@/features/field-workflow/queries";
 import { StockIssueReceiptClient } from "@/components/field-workflow/StockIssueReceiptClient";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { StockIssueFormClient } from "@/components/field-workflow/StockIssueFormClient";
+import { StockIssueDetailClient } from "@/components/field-workflow/StockIssueDetailClient";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { RecordPageHeader } from "@/components/shared/RecordPageHeader";
 import { PdfActions } from "@/components/shared/PdfActions";
-import { groupItemsByProduct } from "@/features/field-workflow/stock-display-utils";
 
 export default async function StockIssueDetailPage({
   params,
@@ -22,8 +26,56 @@ export default async function StockIssueDetailPage({
   const { id } = await params;
   const issue = await getStockIssueById(id);
   if (!issue) return notFound();
-  const itemGroups = groupItemsByProduct(
-    issue.items.map((item) => ({ item, productId: item.product.id }))
+
+  const canCreateOrReload = can(user.role, "issue:create");
+
+  if (issue.status === "DRAFT" && canCreateOrReload) {
+    const formOptions = await getStockIssueFormOptions();
+    return (
+      <div className="space-y-6">
+        <RecordPageHeader
+          backHref="/inventory/issues"
+          backLabel="Back to Issues"
+          actions={<Badge variant="secondary">DRAFT</Badge>}
+        >
+          <div>
+            <h1 className="text-2xl font-bold">{issue.number} (Draft)</h1>
+            <p className="text-muted-foreground text-sm">
+              Edit draft quantities or finalize to deduct warehouse stock.
+            </p>
+          </div>
+        </RecordPageHeader>
+        <StockIssueFormClient
+          initialRequest={null}
+          initialDraft={{
+            id: issue.id,
+            number: issue.number,
+            warehouseId: issue.warehouseId,
+            salesUserId: issue.salesUserId,
+            notes: issue.notes,
+            items: issue.items.map((item) => ({
+              productId: item.productId,
+              productUnitId: item.productUnitId,
+              quantity: item.quantity,
+              unitPrice: Number(item.unitPrice),
+              remark: item.remark,
+            })),
+          }}
+          warehouses={formOptions.warehouses}
+          salesReps={formOptions.salesReps}
+          products={formOptions.products}
+          stockAvailability={formOptions.stockAvailability}
+          isAdmin={
+            user.role === Role.SYSTEM_ADMIN || user.role === Role.ADMIN
+          }
+        />
+      </div>
+    );
+  }
+
+  const formOptions = canCreateOrReload ? await getStockIssueFormOptions() : null;
+  const pendingReceiptItems = issue.items.filter(
+    (item) => !item.isDraft && item.receivedQty === null && item.batch !== null
   );
 
   return (
@@ -33,66 +85,77 @@ export default async function StockIssueDetailPage({
         backLabel="Back to Issues"
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <PdfActions pdfHref={`/api/inventory/issues/${issue.id}/pdf`} />
+            {issue.status !== "DRAFT" && (
+              <PdfActions pdfHref={`/api/inventory/issues/${issue.id}/pdf`} />
+            )}
             <Badge variant="outline">{issue.status.replace("_", " ")}</Badge>
           </div>
         }
       >
         <div>
           <h1 className="text-2xl font-bold">{issue.number}</h1>
-          <p className="text-sm text-muted-foreground">
-            {issue.warehouse.name} → {issue.vanWarehouse.name} ({issue.salesUser.name})
+          <p className="text-muted-foreground text-sm">
+            {issue.salesUser.name} · Van Plate:{" "}
+            <span className="font-mono font-medium">
+              {issue.vanWarehouse.code}
+            </span>
+            {issue.request ? ` · Req: ${issue.request.number}` : ""}
           </p>
         </div>
       </RecordPageHeader>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Issued Batches</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <table className="w-full text-sm">
-            <thead className="border-b bg-muted/40 text-left text-xs uppercase text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3">Product</th>
-                <th className="px-4 py-3">Batch</th>
-                <th className="px-4 py-3 text-right">Issued (Base)</th>
-                <th className="px-4 py-3 text-right">Received (Base)</th>
-                <th className="px-4 py-3">Resolution</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {itemGroups.flatMap(({ items }) =>
-                items.map(({ item }, groupIndex) => (
-                  <tr key={item.id}>
-                    {groupIndex === 0 && (
-                      <td
-                        rowSpan={items.length}
-                        className="px-4 py-3 align-top font-medium"
-                      >
-                        {item.product.name} ({item.product.baseUnitName})
-                      </td>
-                    )}
-                    <td className="px-4 py-3">
-                      {item.batch.batchNumber} • exp{" "}
-                      {new Date(item.batch.expiryDate).toLocaleDateString()}
-                    </td>
-                    <td className="px-4 py-3 text-right">{item.quantity}</td>
-                    <td className="px-4 py-3 text-right">
-                      {item.receivedQty ?? "—"}
-                    </td>
-                    <td className="px-4 py-3">{item.resolution ?? "—"}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </CardContent>
-      </Card>
+      <StockIssueDetailClient
+        issueId={issue.id}
+        issueStatus={issue.status}
+        canReload={canCreateOrReload}
+        items={issue.items.map((item) => ({
+          id: item.id,
+          productId: item.productId,
+          productUnitId: item.productUnitId,
+          quantity: item.quantity,
+          receivedQty: item.receivedQty,
+          unitCost: Number(item.unitCost),
+          unitPrice: Number(item.unitPrice),
+          reloadNumber: item.reloadNumber,
+          isDraft: item.isDraft,
+          remark: item.remark,
+          resolution: item.resolution,
+          createdAt: item.createdAt.toISOString(),
+          product: {
+            id: item.product.id,
+            name: item.product.name,
+            sku: item.product.sku,
+            baseUnitName: item.product.baseUnitName,
+            imageUrl: item.product.imageUrl,
+            units: item.product.units.map((u) => ({
+              id: u.id,
+              name: u.name,
+              factor: u.factor,
+              defaultPrice: Number(u.defaultPrice),
+            })),
+          },
+          batch: item.batch
+            ? {
+                id: item.batch.id,
+                batchNumber: item.batch.batchNumber,
+                expiryDate: item.batch.expiryDate.toISOString(),
+              }
+            : null,
+        }))}
+        catalogProducts={
+          formOptions?.products.map((p) => ({
+            id: p.id,
+            name: p.name,
+            imageUrl: p.imageUrl ?? null,
+            baseUnitName: p.baseUnitName,
+            units: p.units,
+          })) ?? []
+        }
+      />
 
       {issue.status === "DISCREPANCY" && can(user.role, "issue:resolve") && (
         <Card>
-          <CardContent className="py-4 text-sm text-muted-foreground">
+          <CardContent className="text-muted-foreground py-4 text-sm">
             Discrepancy recorded — resolve via StoreKeeper/Admin workflow.
           </CardContent>
         </Card>
@@ -100,18 +163,19 @@ export default async function StockIssueDetailPage({
 
       {user.role === Role.SALES &&
         issue.status === "PENDING_RECEIPT" &&
-        can(user.role, "issue:confirmReceipt") && (
+        can(user.role, "issue:confirmReceipt") &&
+        pendingReceiptItems.length > 0 && (
           <StockIssueReceiptClient
             issue={{
               id: issue.id,
               number: issue.number,
               status: issue.status,
               warehouseName: issue.warehouse.name,
-              items: issue.items.map((item) => ({
+              items: pendingReceiptItems.map((item) => ({
                 id: item.id,
                 productId: item.product.id,
                 productName: item.product.name,
-                batchNumber: item.batch.batchNumber,
+                batchNumber: item.batch!.batchNumber,
                 quantity: item.quantity,
                 receivedQty: item.receivedQty,
               })),

@@ -164,7 +164,7 @@ export async function getStockIssueFormOptions() {
     ...(!scope.all ? { id: { in: scope.warehouseIds } } : {}),
   };
 
-  const [warehouses, salesReps, products] = await Promise.all([
+  const [warehouses, salesReps, vans, products] = await Promise.all([
     db.warehouse.findMany({
       where: warehouseWhere,
       orderBy: { name: "asc" },
@@ -174,6 +174,10 @@ export async function getStockIssueFormOptions() {
       where: { role: Role.SALES, isActive: true },
       orderBy: { name: "asc" },
       select: { id: true, name: true, image: true },
+    }),
+    db.warehouse.findMany({
+      where: { kind: "VAN", isActive: true, ownerUserId: { not: null } },
+      select: { ownerUserId: true, code: true },
     }),
     db.product.findMany({
       where: { isActive: true },
@@ -190,6 +194,9 @@ export async function getStockIssueFormOptions() {
       },
     }),
   ]);
+  const vanPlateByOwner = new Map(
+    vans.map((van) => [van.ownerUserId!, van.code])
+  );
   const stockAvailability =
     warehouses.length > 0 && products.length > 0
       ? await db.stockBatch.groupBy({
@@ -209,6 +216,7 @@ export async function getStockIssueFormOptions() {
       id: rep.id,
       name: rep.name,
       photoUrl: getProfilePhotoRouteUrl(rep.id, rep.image),
+      vanPlate: vanPlateByOwner.get(rep.id) ?? null,
     })),
     products: products.map((product) => ({
       ...product,
@@ -238,10 +246,27 @@ export async function getStockIssueById(id: string) {
       approvedBy: { select: { id: true, name: true } },
       receivedBy: { select: { id: true, name: true } },
       resolvedBy: { select: { id: true, name: true } },
+      request: { select: { number: true } },
       items: {
+        orderBy: [{ reloadNumber: "asc" }, { createdAt: "asc" }],
         include: {
           product: {
-            select: { id: true, name: true, sku: true, baseUnitName: true },
+            select: {
+              id: true,
+              name: true,
+              sku: true,
+              baseUnitName: true,
+              imageUrl: true,
+              units: {
+                select: {
+                  id: true,
+                  name: true,
+                  factor: true,
+                  defaultPrice: true,
+                },
+                orderBy: { factor: "asc" },
+              },
+            },
           },
           batch: { select: { id: true, batchNumber: true, expiryDate: true } },
         },
@@ -438,7 +463,13 @@ export async function listVanInventories() {
         where: { quantityOnHand: { gt: 0 } },
         include: {
           product: {
-            select: { id: true, name: true, sku: true, baseUnitName: true },
+            select: {
+              id: true,
+              name: true,
+              sku: true,
+              baseUnitName: true,
+              imageUrl: true,
+            },
           },
         },
         orderBy: { expiryDate: "asc" },

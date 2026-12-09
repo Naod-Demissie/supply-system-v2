@@ -48,13 +48,32 @@ interface StockIssueFormClientProps {
     }>;
   } | null;
   warehouses: Array<{ id: string; name: string; code: string }>;
-  salesReps: Array<{ id: string; name: string; photoUrl?: string | null }>;
+  salesReps: Array<{
+    id: string;
+    name: string;
+    photoUrl?: string | null;
+    vanPlate?: string | null;
+  }>;
   products: IssueProductOption[];
   stockAvailability: Array<{
     warehouseId: string;
     productId: string;
     quantity: number;
   }>;
+  initialDraft?: {
+    id: string;
+    number: string;
+    warehouseId: string;
+    salesUserId: string;
+    notes: string | null;
+    items: Array<{
+      productId: string;
+      productUnitId: string | null;
+      quantity: number;
+      unitPrice: number;
+      remark: string | null;
+    }>;
+  } | null;
   isAdmin?: boolean;
 }
 
@@ -63,10 +82,12 @@ interface IssueRowState {
   productUnitId: string;
   quantity: string;
   unitPrice: string;
+  remark: string;
 }
 
 export function StockIssueFormClient({
   initialRequest,
+  initialDraft = null,
   warehouses,
   salesReps,
   products,
@@ -75,11 +96,16 @@ export function StockIssueFormClient({
 }: StockIssueFormClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const warehouseId = warehouses[0]?.id ?? "";
+  const warehouseId = initialDraft?.warehouseId ?? warehouses[0]?.id ?? "";
   const [salesUserId, setSalesUserId] = useState(
-    initialRequest?.salesUserId ?? salesReps[0]?.id ?? ""
+    initialDraft?.salesUserId ??
+      initialRequest?.salesUserId ??
+      salesReps[0]?.id ??
+      ""
   );
-  const [notes, setNotes] = useState(initialRequest?.notes ?? "");
+  const [notes, setNotes] = useState(
+    initialDraft?.notes ?? initialRequest?.notes ?? ""
+  );
   const [rows, setRows] = useState<IssueRowState[]>(() => {
     if (initialRequest) {
       return initialRequest.items.map((item) => {
@@ -90,6 +116,31 @@ export function StockIssueFormClient({
           productUnitId: item.productUnitId,
           quantity: String(item.quantity),
           unitPrice: String(unit?.defaultPrice ?? 0),
+          remark: "",
+        };
+      });
+    }
+    if (initialDraft) {
+      return products.map((product) => {
+        const draftItem = initialDraft.items.find(
+          (i) => i.productId === product.id
+        );
+        const unit =
+          product.units.find((u) => u.id === draftItem?.productUnitId) ??
+          product.units[0];
+        const factor = unit?.factor || 1;
+        const qtyInUnit = draftItem
+          ? Math.max(0, Math.round(draftItem.quantity / factor))
+          : 0;
+        const unitPriceInUnit = draftItem
+          ? Number((draftItem.unitPrice * factor).toFixed(2))
+          : unit?.defaultPrice ?? 0;
+        return {
+          productId: product.id,
+          productUnitId: unit?.id ?? "",
+          quantity: String(qtyInUnit),
+          unitPrice: String(unitPriceInUnit),
+          remark: draftItem?.remark ?? "",
         };
       });
     }
@@ -100,6 +151,7 @@ export function StockIssueFormClient({
         productUnitId: defaultUnit?.id ?? "",
         quantity: "0",
         unitPrice: String(defaultUnit?.defaultPrice ?? 0),
+        remark: "",
       };
     });
   });
@@ -144,8 +196,7 @@ export function StockIssueFormClient({
     return sum + (qty > 0 ? qty * price : 0);
   }, 0);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitIssue = (asDraft: boolean) => {
     if (!warehouseId) {
       toast.error("No accessible warehouses are available.");
       return;
@@ -159,6 +210,8 @@ export function StockIssueFormClient({
       productId: string;
       productUnitId: string;
       quantity: number;
+      unitPrice?: number;
+      remark?: string;
     }> = [];
 
     for (const row of rows) {
@@ -180,6 +233,8 @@ export function StockIssueFormClient({
         productId: row.productId,
         productUnitId: row.productUnitId,
         quantity: qty,
+        unitPrice: Number(row.unitPrice) || 0,
+        remark: row.remark.trim() || undefined,
       });
     }
 
@@ -191,15 +246,19 @@ export function StockIssueFormClient({
     startTransition(async () => {
       try {
         const result = await createStockIssueAction({
+          issueId: initialDraft?.id,
           warehouseId,
           salesUserId,
           requestId: initialRequest?.id,
           notes: notes.trim() || undefined,
+          isDraft: asDraft,
           items: selectedItems,
         });
         if (result?.data?.success) {
-          toast.success("Stock issue created");
-          router.push("/inventory/issues");
+          toast.success(
+            asDraft ? "Stock issue draft saved" : "Stock issue created"
+          );
+          router.push(`/inventory/issues/${result.data.id}`);
           router.refresh();
         } else if (result?.serverError) {
           toast.error(result.serverError);
@@ -216,11 +275,18 @@ export function StockIssueFormClient({
     });
   };
 
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    submitIssue(false);
+  };
+
+  const selectedRep = salesReps.find((rep) => rep.id === salesUserId);
+
   return (
     <Card>
       <CardContent className="p-5 sm:p-8">
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid gap-4 sm:max-w-md">
+          <div className="grid gap-4 sm:grid-cols-2 sm:max-w-2xl">
             <div className="space-y-2">
               <Label>{"Sales Rep"}</Label>
               <Select
@@ -230,23 +296,18 @@ export function StockIssueFormClient({
               >
                 <SelectTrigger>
                   <SelectValue>
-                    {(() => {
-                      const selectedRep = salesReps.find(
-                        (rep) => rep.id === salesUserId
-                      );
-                      return selectedRep ? (
-                        <span className="flex items-center gap-2">
-                          <StaffAvatar
-                            name={selectedRep.name}
-                            photoUrl={selectedRep.photoUrl}
-                            size="xs"
-                          />
-                          <span>{selectedRep.name}</span>
-                        </span>
-                      ) : (
-                        ""
-                      );
-                    })()}
+                    {selectedRep ? (
+                      <span className="flex items-center gap-2">
+                        <StaffAvatar
+                          name={selectedRep.name}
+                          photoUrl={selectedRep.photoUrl}
+                          size="xs"
+                        />
+                        <span>{selectedRep.name}</span>
+                      </span>
+                    ) : (
+                      ""
+                    )}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -264,6 +325,17 @@ export function StockIssueFormClient({
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="issue-van-plate">{"Van Plate"}</Label>
+              <Input
+                id="issue-van-plate"
+                value={selectedRep?.vanPlate ?? "No active van assigned"}
+                readOnly
+                disabled
+                className="bg-muted/40 font-mono uppercase"
+              />
             </div>
           </div>
 
@@ -589,6 +661,22 @@ export function StockIssueFormClient({
             >
               {"Cancel"}
             </Link>
+            {!initialRequest && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={
+                  isPending ||
+                  warehouses.length === 0 ||
+                  salesReps.length === 0 ||
+                  products.length === 0
+                }
+                onClick={() => submitIssue(true)}
+                className="w-full sm:w-auto"
+              >
+                {isPending ? "Saving Draft..." : "Save Draft"}
+              </Button>
+            )}
             <Button
               type="submit"
               disabled={

@@ -327,6 +327,9 @@ export function EthiopianDateRangePicker({
                 <CalendarIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span className="truncate">{displayText}</span>
               </div>
+              <span className="bg-muted text-muted-foreground shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold">
+                EC
+              </span>
             </Button>
           }
         />

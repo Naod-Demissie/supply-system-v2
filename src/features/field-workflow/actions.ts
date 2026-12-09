@@ -1,4 +1,4 @@
-﻿"use server";
+"use server";
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -20,6 +20,7 @@ import {
   createInventoryStockReturnSchema,
   createStockIssueSchema,
   createStockRequestSchema,
+  reloadStockIssueSchema,
 } from "@/features/field-workflow/schemas";
 
 async function findOrCreateDestBatch(
@@ -392,26 +393,114 @@ export const createStockIssueAction = permissionAction("issue:create")
         }
       }
 
-      const number = await getNextSequenceNumber(tx, {
-        warehouseId: sourceWh.id,
-        branchCode: sourceWh.code,
-        docType: "ISS",
-      });
-
-      const issueItems: Array<{
-        productId: string;
-        batchId: string;
-        quantity: number;
-        unitCost: Prisma.Decimal;
-      }> = [];
-
       const selectedUnits = await tx.productUnit.findMany({
         where: {
           id: { in: parsedInput.items.map((item) => item.productUnitId) },
         },
-        select: { id: true, productId: true, factor: true },
+        select: { id: true, productId: true, factor: true, defaultPrice: true },
       });
       const unitsById = new Map(selectedUnits.map((unit) => [unit.id, unit]));
+
+      if (parsedInput.isDraft) {
+        const draftItems = parsedInput.items.map((item) => {
+          const unit = unitsById.get(item.productUnitId);
+          if (!unit || unit.productId !== item.productId || unit.factor < 1) {
+            throw new ValidationError("Selected unit does not belong to product");
+          }
+          const baseQuantity = item.quantity * unit.factor;
+          const unitPriceValue =
+            item.unitPrice !== undefined
+              ? item.unitPrice / unit.factor
+              : Number(unit.defaultPrice) / unit.factor;
+          return {
+            productId: item.productId,
+            productUnitId: unit.id,
+            batchId: null,
+            quantity: baseQuantity,
+            unitCost: new Prisma.Decimal(0),
+            unitPrice: new Prisma.Decimal(unitPriceValue.toFixed(4)),
+            reloadNumber: 0,
+            isDraft: true,
+            remark: item.remark || null,
+          };
+        });
+
+        if (parsedInput.issueId) {
+          const existingDraft = await tx.stockIssue.findUnique({
+            where: { id: parsedInput.issueId },
+            select: { id: true, number: true, status: true },
+          });
+          if (!existingDraft || existingDraft.status !== "DRAFT") {
+            throw new ValidationError("Only draft issues can be updated");
+          }
+          await tx.stockIssueItem.deleteMany({
+            where: { issueId: existingDraft.id },
+          });
+          await tx.stockIssue.update({
+            where: { id: existingDraft.id },
+            data: {
+              warehouseId: sourceWh.id,
+              vanWarehouseId: vanWh.id,
+              salesUserId: parsedInput.salesUserId,
+              notes: parsedInput.notes || null,
+              items: { create: draftItems },
+            },
+          });
+          return { id: existingDraft.id, number: existingDraft.number };
+        }
+
+        const draftNumber = await getNextSequenceNumber(tx, {
+          warehouseId: sourceWh.id,
+          branchCode: sourceWh.code,
+          docType: "ISS",
+        });
+
+        return tx.stockIssue.create({
+          data: {
+            number: draftNumber,
+            warehouseId: sourceWh.id,
+            vanWarehouseId: vanWh.id,
+            salesUserId: parsedInput.salesUserId,
+            status: "DRAFT",
+            createdById: ctx.user.id,
+            approvedById: ctx.user.id,
+            approvedAt: new Date(),
+            notes: parsedInput.notes || null,
+            items: { create: draftItems },
+          },
+          select: { id: true, number: true },
+        });
+      }
+
+      const existingDraftForFinalize = parsedInput.issueId
+        ? await tx.stockIssue.findUnique({
+            where: { id: parsedInput.issueId },
+            select: { id: true, number: true, status: true },
+          })
+        : null;
+      if (parsedInput.issueId && (!existingDraftForFinalize || existingDraftForFinalize.status !== "DRAFT")) {
+        throw new ValidationError("Only draft issues can be finalized");
+      }
+
+      const number =
+        existingDraftForFinalize?.number ??
+        (await getNextSequenceNumber(tx, {
+          warehouseId: sourceWh.id,
+          branchCode: sourceWh.code,
+          docType: "ISS",
+        }));
+
+      const issueItems: Array<{
+        productId: string;
+        productUnitId: string;
+        batchId: string;
+        quantity: number;
+        unitCost: Prisma.Decimal;
+        unitPrice: Prisma.Decimal;
+        reloadNumber: number;
+        isDraft: boolean;
+        remark: string | null;
+      }> = [];
 
       for (const item of parsedInput.items) {
         const unit = unitsById.get(item.productUnitId);
@@ -422,6 +511,11 @@ export const createStockIssueAction = permissionAction("issue:create")
         if (!Number.isSafeInteger(baseQuantity)) {
           throw new ValidationError("Issued quantity is too large");
         }
+        const unitPriceValue =
+          item.unitPrice !== undefined
+            ? item.unitPrice / unit.factor
+            : Number(unit.defaultPrice) / unit.factor;
+
         const allocations = await allocateFefoForLocation(tx, {
           warehouseId: sourceWh.id,
           productId: item.productId,
@@ -442,30 +536,55 @@ export const createStockIssueAction = permissionAction("issue:create")
           });
           issueItems.push({
             productId: item.productId,
+            productUnitId: unit.id,
             batchId: alloc.batchId,
             quantity: alloc.quantity,
             unitCost: new Prisma.Decimal(alloc.unitCost),
+            unitPrice: new Prisma.Decimal(unitPriceValue.toFixed(4)),
+            reloadNumber: 0,
+            isDraft: false,
+            remark: item.remark || null,
           });
         }
       }
 
-      const created = await tx.stockIssue.create({
-        data: {
-          number,
-          warehouseId: sourceWh.id,
-          vanWarehouseId: vanWh.id,
-          salesUserId: parsedInput.salesUserId,
-          status: "PENDING_RECEIPT",
-          createdById: ctx.user.id,
-          approvedById: ctx.user.id,
-          approvedAt: new Date(),
-          notes: parsedInput.notes || null,
-          items: { create: issueItems },
-        },
-        select: { id: true, number: true },
-      });
+      const created = existingDraftForFinalize
+        ? await (async () => {
+            await tx.stockIssueItem.deleteMany({
+              where: { issueId: existingDraftForFinalize.id },
+            });
+            return tx.stockIssue.update({
+              where: { id: existingDraftForFinalize.id },
+              data: {
+                warehouseId: sourceWh.id,
+                vanWarehouseId: vanWh.id,
+                salesUserId: parsedInput.salesUserId,
+                status: "PENDING_RECEIPT",
+                approvedById: ctx.user.id,
+                approvedAt: new Date(),
+                notes: parsedInput.notes || null,
+                items: { create: issueItems },
+              },
+              select: { id: true, number: true },
+            });
+          })()
+        : await tx.stockIssue.create({
+            data: {
+              number,
+              warehouseId: sourceWh.id,
+              vanWarehouseId: vanWh.id,
+              salesUserId: parsedInput.salesUserId,
+              status: "PENDING_RECEIPT",
+              createdById: ctx.user.id,
+              approvedById: ctx.user.id,
+              approvedAt: new Date(),
+              notes: parsedInput.notes || null,
+              items: { create: issueItems },
+            },
+            select: { id: true, number: true },
+          });
 
-      if (parsedInput.requestId) {
+      if (parsedInput.requestId && !parsedInput.isDraft) {
         const updatedRequest = await tx.stockRequest.updateMany({
           where: { id: parsedInput.requestId, status: "PENDING" },
           data: { status: "CONVERTED", issueId: created.id },
@@ -479,9 +598,164 @@ export const createStockIssueAction = permissionAction("issue:create")
     });
 
     revalidatePath("/inventory/issues");
+    revalidatePath(`/inventory/issues/${issue.id}`);
     revalidatePath("/inventory/requests");
     revalidatePath("/inventory/van-stock");
-    return { success: true, id: issue.id, number: issue.number };
+    return {
+      success: true,
+      id: issue.id,
+      number: issue.number,
+      isDraft: Boolean(parsedInput.isDraft),
+    };
+  });
+
+export const reloadStockIssueAction = permissionAction("issue:create")
+  .schema(reloadStockIssueSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    const issue = await db.stockIssue.findUnique({
+      where: { id: parsedInput.issueId },
+      include: {
+        items: {
+          select: {
+            id: true,
+            reloadNumber: true,
+            isDraft: true,
+          },
+        },
+      },
+    });
+    if (!issue) throw new ValidationError("Stock issue not found");
+    if (issue.status === "DRAFT" || issue.status === "CANCELLED") {
+      throw new ValidationError(
+        "Only finalized stock issues can be reloaded"
+      );
+    }
+    await assertWarehouseAccess(ctx.user, issue.warehouseId);
+
+    const maxCompletedReload = issue.items
+      .filter((i) => !i.isDraft)
+      .reduce((max, i) => Math.max(max, i.reloadNumber), 0);
+    const nextReloadNumber = maxCompletedReload + 1;
+
+    await db.$transaction(async (tx) => {
+      const selectedUnits = await tx.productUnit.findMany({
+        where: {
+          id: { in: parsedInput.items.map((item) => item.productUnitId) },
+        },
+        select: { id: true, productId: true, factor: true, defaultPrice: true },
+      });
+      const unitsById = new Map(selectedUnits.map((unit) => [unit.id, unit]));
+
+      // Remove any prior draft reload rows before saving new draft or confirming
+      await tx.stockIssueItem.deleteMany({
+        where: { issueId: issue.id, isDraft: true },
+      });
+
+      if (parsedInput.isDraft) {
+        const draftReloadItems = parsedInput.items.map((item) => {
+          const unit = unitsById.get(item.productUnitId);
+          if (!unit || unit.productId !== item.productId || unit.factor < 1) {
+            throw new ValidationError("Selected unit does not belong to product");
+          }
+          const baseQuantity = item.quantity * unit.factor;
+          const unitPriceValue =
+            item.unitPrice !== undefined
+              ? item.unitPrice / unit.factor
+              : Number(unit.defaultPrice) / unit.factor;
+          return {
+            issueId: issue.id,
+            productId: item.productId,
+            productUnitId: unit.id,
+            batchId: null,
+            quantity: baseQuantity,
+            unitCost: new Prisma.Decimal(0),
+            unitPrice: new Prisma.Decimal(unitPriceValue.toFixed(4)),
+            reloadNumber: nextReloadNumber,
+            isDraft: true,
+            remark: item.remark || null,
+          };
+        });
+
+        await tx.stockIssueItem.createMany({ data: draftReloadItems });
+        return;
+      }
+
+      const reloadItemsToCreate: Array<{
+        issueId: string;
+        productId: string;
+        productUnitId: string;
+        batchId: string;
+        quantity: number;
+        unitCost: Prisma.Decimal;
+        unitPrice: Prisma.Decimal;
+        reloadNumber: number;
+        isDraft: boolean;
+        remark: string | null;
+      }> = [];
+
+      for (const item of parsedInput.items) {
+        const unit = unitsById.get(item.productUnitId);
+        if (!unit || unit.productId !== item.productId || unit.factor < 1) {
+          throw new ValidationError("Selected unit does not belong to product");
+        }
+        const baseQuantity = item.quantity * unit.factor;
+        if (!Number.isSafeInteger(baseQuantity)) {
+          throw new ValidationError("Reload quantity is too large");
+        }
+        const unitPriceValue =
+          item.unitPrice !== undefined
+            ? item.unitPrice / unit.factor
+            : Number(unit.defaultPrice) / unit.factor;
+
+        const allocations = await allocateFefoForLocation(tx, {
+          warehouseId: issue.warehouseId,
+          productId: item.productId,
+          baseQuantity,
+        });
+
+        for (const alloc of allocations) {
+          await applyStockMovement(tx, {
+            warehouseId: issue.warehouseId,
+            productId: item.productId,
+            batchId: alloc.batchId,
+            type: "ISSUE_OUT",
+            quantityDelta: -alloc.quantity,
+            unitCost: alloc.unitCost,
+            refType: "STOCK_ISSUE",
+            refId: `${issue.number}-R${nextReloadNumber}`,
+            createdById: ctx.user.id,
+          });
+          reloadItemsToCreate.push({
+            issueId: issue.id,
+            productId: item.productId,
+            productUnitId: unit.id,
+            batchId: alloc.batchId,
+            quantity: alloc.quantity,
+            unitCost: new Prisma.Decimal(alloc.unitCost),
+            unitPrice: new Prisma.Decimal(unitPriceValue.toFixed(4)),
+            reloadNumber: nextReloadNumber,
+            isDraft: false,
+            remark: item.remark || null,
+          });
+        }
+      }
+
+      await tx.stockIssueItem.createMany({ data: reloadItemsToCreate });
+      await tx.stockIssue.update({
+        where: { id: issue.id },
+        data: { status: "PENDING_RECEIPT" },
+      });
+    });
+
+    revalidatePath("/inventory/issues");
+    revalidatePath(`/inventory/issues/${issue.id}`);
+    revalidatePath("/inventory/van-stock");
+    return {
+      success: true,
+      id: issue.id,
+      reloadNumber: nextReloadNumber,
+      isDraft: Boolean(parsedInput.isDraft),
+    };
   });
 
 const confirmIssueReceiptSchema = z.object({
@@ -529,6 +803,7 @@ export const confirmStockIssueReceiptAction = permissionAction(
       let hasDiscrepancy = false;
 
       for (const item of issue.items) {
+        if (item.isDraft || item.receivedQty !== null || !item.batch) continue;
         const receivedQty = qtyMap.get(item.id) ?? item.quantity;
         await tx.stockIssueItem.update({
           where: { id: item.id },
@@ -611,6 +886,7 @@ export const resolveStockIssueDiscrepancyAction = permissionAction(
 
     await db.$transaction(async (tx) => {
       for (const item of issue.items) {
+        if (item.isDraft || !item.batchId) continue;
         const received = item.receivedQty ?? item.quantity;
         const shortage = item.quantity - received;
         if (

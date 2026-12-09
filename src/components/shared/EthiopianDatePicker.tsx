@@ -267,13 +267,19 @@ export function EthiopianDatePicker({
           aria-required={required || undefined}
           className={cn(
             buttonVariants({ variant: "outline" }),
-            "w-full cursor-pointer justify-start text-left font-normal border border-input bg-card shadow-2xs hover:bg-muted/50 dark:hover:bg-input/50",
+            "w-full cursor-pointer justify-between text-left font-normal border border-input bg-card shadow-2xs hover:bg-muted/50 dark:hover:bg-input/50",
+            value && !disabled && !required && "pr-8",
             !value && "text-muted-foreground",
             triggerClassName
           )}
         >
-          <CalendarIcon className="mr-2 h-4 w-4" />
-          <span className="truncate">{displayText}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <CalendarIcon className="h-4 w-4 shrink-0" />
+            <span className="truncate">{displayText}</span>
+          </span>
+          <span className="bg-muted text-muted-foreground shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold">
+            {calendarMode === "ETHIOPIAN" ? "EC" : "GC"}
+          </span>
         </PopoverTrigger>
 
         {value && !disabled && !required && (

@@ -310,6 +310,7 @@ export const createUserAction = permissionAction("user:create")
 
     revalidatePath("/staff");
     revalidatePath("/users");
+    revalidatePath("/warehouses");
     revalidatePath("/staff/attendance");
     revalidatePath("/staff/leave");
     revalidatePath("/staff/payroll");
@@ -509,7 +510,7 @@ export const updateUserAction = permissionAction("user:update")
             userId: user.id,
             userName: parsedInput.name,
             vanWarehouseId: parsedInput.vanWarehouseId,
-            allowAutoCreate: false,
+            allowAutoCreate: true,
           });
         }
         await tx.salesProfile.upsert({
@@ -537,6 +538,7 @@ export const updateUserAction = permissionAction("user:update")
     revalidatePath("/staff");
     revalidatePath("/users");
     revalidatePath(`/users/${updatedUser.id}`);
+    revalidatePath("/warehouses");
     revalidatePath("/staff/attendance");
     revalidatePath("/staff/leave");
     return { success: true };

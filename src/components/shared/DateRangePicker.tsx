@@ -212,7 +212,12 @@ export function DateRangePicker({
                 <CalendarIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span className="truncate">{displayText}</span>
               </div>
-              <ChevronDownIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <span className="flex shrink-0 items-center gap-1.5">
+                <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px] font-semibold">
+                  GC
+                </span>
+                <ChevronDownIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </span>
             </Button>
           }
         />
