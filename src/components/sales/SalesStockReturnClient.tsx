@@ -30,13 +30,12 @@ export function SalesStockReturnClient({
   }>;
 }) {
   const router = useRouter();
-  const [warehouseId, setWarehouseId] = useState(warehouses[0]?.id ?? "");
+  const warehouseId = warehouses[0]?.id ?? "";
   const [batchId, setBatchId] = useState(batches[0]?.id ?? "");
   const [qty, setQty] = useState("1");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const selectedWarehouse = warehouses.find((warehouse) => warehouse.id === warehouseId);
   const selectedBatch = batches.find((b) => b.id === batchId);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -73,26 +72,6 @@ export function SalesStockReturnClient({
           <TableEmptyState title="No stock in van to return." />
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label>Destination Warehouse</Label>
-              <Select value={warehouseId} onValueChange={(v) => setWarehouseId(v ?? "")}>
-                <SelectTrigger>
-                  <SelectValue>
-                    {selectedWarehouse
-                      ? `${selectedWarehouse.name} (${selectedWarehouse.code})`
-                      : ""}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {warehouses.map((w) => (
-                    <SelectItem key={w.id} value={w.id}>
-                      {w.name} ({w.code})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
             <div className="space-y-1.5">
               <Label>Van Stock Batch</Label>
               <Select value={batchId} onValueChange={(v) => setBatchId(v ?? "")}>
