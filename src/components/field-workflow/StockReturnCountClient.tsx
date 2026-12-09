@@ -27,6 +27,7 @@ interface StockReturnCountClientProps {
     number: string;
     status: string;
     approvedByName: string | null;
+    issuedByProduct?: Record<string, number>;
     items: StockReturnItem[];
   };
 }
@@ -46,7 +47,9 @@ export function StockReturnCountClient({
         productName: string;
         productImageUrl: string | null;
         baseUnitName: string;
+        issuedQty: number;
         returnedQty: number;
+        soldQty: number;
         unitPrice: number;
         totalAmount: number;
       }
@@ -64,17 +67,33 @@ export function StockReturnCountClient({
           productName: item.productName,
           productImageUrl: item.productImageUrl,
           baseUnitName: item.baseUnitName,
+          issuedQty: 0,
           returnedQty: item.declaredQty,
+          soldQty: 0,
           unitPrice: item.unitPrice,
           totalAmount: lineAmt,
         });
       }
     }
-    return Array.from(map.values());
-  }, [stockReturn.items]);
 
+    return Array.from(map.values()).map((row) => {
+      const issuedQty =
+        stockReturn.issuedByProduct?.[row.productId] ?? row.returnedQty;
+      const soldQty = Math.max(0, issuedQty - row.returnedQty);
+      return { ...row, issuedQty, soldQty };
+    });
+  }, [stockReturn.items, stockReturn.issuedByProduct]);
+
+  const grandTotalIssued = groupedProducts.reduce(
+    (sum, p) => sum + p.issuedQty,
+    0
+  );
   const grandTotalQty = groupedProducts.reduce(
     (sum, p) => sum + p.returnedQty,
+    0
+  );
+  const grandTotalSold = groupedProducts.reduce(
+    (sum, p) => sum + p.soldQty,
     0
   );
   const grandTotalAmount = groupedProducts.reduce(
@@ -134,7 +153,9 @@ export function StockReturnCountClient({
                 <tr>
                   <th className="px-3 py-3 text-left">S.N.</th>
                   <th className="px-4 py-3 text-left">Product</th>
-                  <th className="px-3 py-3 text-right">Returned Qty</th>
+                  <th className="px-3 py-3 text-right">Total Issued</th>
+                  <th className="px-3 py-3 text-right">Returned</th>
+                  <th className="px-3 py-3 text-right">Sold</th>
                   <th className="px-3 py-3 text-right">Unit Price</th>
                   <th className="px-4 py-3 text-right">Total Amount</th>
                 </tr>
@@ -171,8 +192,20 @@ export function StockReturnCountClient({
                         </div>
                       </div>
                     </td>
+                    <td className="px-3 py-3 text-right font-mono">
+                      {formatNumber(row.issuedQty)}{" "}
+                      <span className="text-muted-foreground text-xs font-normal">
+                        {row.baseUnitName}
+                      </span>
+                    </td>
                     <td className="px-3 py-3 text-right font-mono font-semibold">
                       {formatNumber(row.returnedQty)}{" "}
+                      <span className="text-muted-foreground text-xs font-normal">
+                        {row.baseUnitName}
+                      </span>
+                    </td>
+                    <td className="px-3 py-3 text-right font-mono font-semibold">
+                      {formatNumber(row.soldQty)}{" "}
                       <span className="text-muted-foreground text-xs font-normal">
                         {row.baseUnitName}
                       </span>
@@ -195,7 +228,13 @@ export function StockReturnCountClient({
                     Grand Total
                   </td>
                   <td className="px-3 py-3 text-right font-mono">
+                    {formatNumber(grandTotalIssued)}
+                  </td>
+                  <td className="px-3 py-3 text-right font-mono">
                     {formatNumber(grandTotalQty)}
+                  </td>
+                  <td className="px-3 py-3 text-right font-mono">
+                    {formatNumber(grandTotalSold)}
                   </td>
                   <td />
                   <td className="text-primary px-4 py-3 text-right font-mono">

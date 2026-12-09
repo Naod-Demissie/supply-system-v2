@@ -520,7 +520,45 @@ export async function getStockReturnById(id: string) {
   } else {
     await assertWarehouseAccess(user, stockReturn.warehouseId);
   }
-  return stockReturn;
+
+  const prevCompletedReturn = await db.stockReturn.findFirst({
+    where: {
+      vanWarehouseId: stockReturn.vanWarehouseId,
+      status: "COMPLETED",
+      id: { not: stockReturn.id },
+      completedAt: { lt: stockReturn.createdAt },
+    },
+    orderBy: { completedAt: "desc" },
+    select: { completedAt: true },
+  });
+
+  const issueItems = await db.stockIssueItem.findMany({
+    where: {
+      isDraft: false,
+      createdAt: {
+        lte: stockReturn.createdAt,
+        ...(prevCompletedReturn?.completedAt
+          ? { gt: prevCompletedReturn.completedAt }
+          : {}),
+      },
+      issue: {
+        vanWarehouseId: stockReturn.vanWarehouseId,
+        status: { notIn: ["DRAFT", "CANCELLED"] },
+      },
+    },
+    select: {
+      productId: true,
+      quantity: true,
+    },
+  });
+
+  const issuedByProduct: Record<string, number> = {};
+  for (const item of issueItems) {
+    issuedByProduct[item.productId] =
+      (issuedByProduct[item.productId] ?? 0) + item.quantity;
+  }
+
+  return { ...stockReturn, issuedByProduct };
 }
 
 export async function listVanInventories() {

@@ -333,7 +333,7 @@ export function SalesRegisterList({
                           {sale.payments.map((payment) => (
                             <Badge key={payment.id} variant="outline">
                               {payment.method === "BANK_TRANSFER"
-                                ? "All Bank Transfers"
+                                ? "Bank Transfer"
                                 : payment.method === "CREDIT"
                                   ? "Credit"
                                   : "Cash"}

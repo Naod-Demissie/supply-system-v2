@@ -50,9 +50,46 @@ export async function GET(
       await assertWarehouseAccess(ctx.user, ret.warehouseId);
     }
 
+    const prevCompletedReturn = await db.stockReturn.findFirst({
+      where: {
+        vanWarehouseId: ret.vanWarehouseId,
+        status: "COMPLETED",
+        id: { not: ret.id },
+        completedAt: { lt: ret.createdAt },
+      },
+      orderBy: { completedAt: "desc" },
+      select: { completedAt: true },
+    });
+
+    const issueItems = await db.stockIssueItem.findMany({
+      where: {
+        isDraft: false,
+        createdAt: {
+          lte: ret.createdAt,
+          ...(prevCompletedReturn?.completedAt
+            ? { gt: prevCompletedReturn.completedAt }
+            : {}),
+        },
+        issue: {
+          vanWarehouseId: ret.vanWarehouseId,
+          status: { notIn: ["DRAFT", "CANCELLED"] },
+        },
+      },
+      select: { productId: true, quantity: true },
+    });
+
+    const issuedByProduct = new Map<string, number>();
+    for (const item of issueItems) {
+      issuedByProduct.set(
+        item.productId,
+        (issuedByProduct.get(item.productId) ?? 0) + item.quantity
+      );
+    }
+
     const grouped = new Map<
       string,
       {
+        productId: string;
         name: string;
         unit: string;
         returnedQty: number;
@@ -73,6 +110,7 @@ export async function GET(
         existing.totalAmount += lineAmount;
       } else {
         grouped.set(item.productId, {
+          productId: item.productId,
           name: item.product.name,
           unit: item.product.baseUnitName,
           returnedQty: item.declaredQty,
@@ -82,14 +120,20 @@ export async function GET(
       }
     }
 
-    const rows = Array.from(grouped.values()).map((row, idx) => [
-      String(idx + 1),
-      row.name,
-      row.unit,
-      String(row.returnedQty),
-      `ETB ${row.unitPrice.toFixed(2)}`,
-      `ETB ${row.totalAmount.toFixed(2)}`,
-    ]);
+    const rows = Array.from(grouped.values()).map((row, idx) => {
+      const issued = issuedByProduct.get(row.productId) ?? row.returnedQty;
+      const sold = Math.max(0, issued - row.returnedQty);
+      return [
+        String(idx + 1),
+        row.name,
+        row.unit,
+        String(issued),
+        String(row.returnedQty),
+        String(sold),
+        `ETB ${row.unitPrice.toFixed(2)}`,
+        `ETB ${row.totalAmount.toFixed(2)}`,
+      ];
+    });
 
     return await renderStandardPdfResponse(
       {
@@ -120,12 +164,14 @@ export async function GET(
           },
         ],
         columns: [
-          { label: "S.N.", width: "8%" },
-          { label: "Item Description", width: "36%" },
-          { label: "Unit", width: "12%" },
-          { label: "Returned Qty", width: "14%", align: "right" },
-          { label: "Unit Price", width: "15%", align: "right" },
-          { label: "Total Amount", width: "15%", align: "right" },
+          { label: "S.N.", width: "6%" },
+          { label: "Item Description", width: "28%" },
+          { label: "Unit", width: "9%" },
+          { label: "Issued", width: "10%", align: "right" },
+          { label: "Returned", width: "10%", align: "right" },
+          { label: "Sold", width: "10%", align: "right" },
+          { label: "Unit Price", width: "13%", align: "right" },
+          { label: "Total Amount", width: "14%", align: "right" },
         ],
         rows,
         signatures: [

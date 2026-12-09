@@ -70,6 +70,7 @@ export default async function StockReturnDetailPage({
           number: stockReturn.number,
           status: stockReturn.status,
           approvedByName: stockReturn.countedBy?.name ?? null,
+          issuedByProduct: stockReturn.issuedByProduct,
           items: stockReturn.items.map((item) => {
             const firstUnit = item.product.units[0];
             const baseUnitPrice = firstUnit

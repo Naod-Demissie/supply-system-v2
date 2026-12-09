@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label, RequiredMark } from "@/components/ui/label";
+import { BankAccountSelect } from "./BankAccountSelect";
 import { Badge } from "@/components/ui/badge";
 import { compressAndUploadFile } from "@/lib/upload-client";
 import { formatETB, formatNumber } from "@/lib/money";
@@ -611,27 +612,15 @@ export function SalesVanSaleClient({
                 <Label htmlFor="field-bank-account">
                   Deposit Account <RequiredMark />
                 </Label>
-                <Select
+                <BankAccountSelect
+                  id="field-bank-account"
+                  accounts={bankAccounts}
                   value={bankAccountId}
                   onValueChange={(v) => {
-                    setBankAccountId(v ?? "");
+                    setBankAccountId(v);
                     invalidateRequest();
                   }}
-                >
-                  <SelectTrigger id="field-bank-account" className="h-9">
-                    <SelectValue placeholder="Choose a bank account" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {bankAccounts.map((account) => (
-                      <SelectItem key={account.id} value={account.id}>
-                        {account.bankName ?? "Bank"} · {account.name}
-                        {account.accountNumber
-                          ? ` · ${account.accountNumber}`
-                          : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                />
                 {!bankAccounts.length && (
                   <p className="text-destructive text-xs">
                     No active bank accounts are configured.

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Receipt } from "lucide-react";
+import { BarChart3, ClipboardCheck, FileText, Receipt } from "lucide-react";
 import { Can } from "@/components/shared/Can";
 import { useCurrentUser } from "@/components/shared/CurrentUserContext";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,7 @@ import { Role } from "@prisma/client";
 
 interface SalesTab {
   key: string;
-  labelKey: string;
+  label: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   permission: Permission;
@@ -22,9 +22,30 @@ interface SalesTab {
 const TABS: SalesTab[] = [
   {
     key: "sales",
-    labelKey: "sales",
+    label: "Sales",
     href: "/sales",
     icon: Receipt,
+    permission: "sale:readOwn",
+  },
+  {
+    key: "invoices",
+    label: "Credit Invoices",
+    href: "/sales/invoices",
+    icon: FileText,
+    permission: "sale:readOwn",
+  },
+  {
+    key: "summary",
+    label: "Sales Summary",
+    href: "/sales/summary",
+    icon: BarChart3,
+    permission: "sale:read",
+  },
+  {
+    key: "reconciliation",
+    label: "End-of-Day Reconciliation",
+    href: "/sales/reconciliation",
+    icon: ClipboardCheck,
     permission: "sale:readOwn",
   },
 ];
@@ -36,11 +57,13 @@ export function SalesNavTabs({
 }) {
   const pathname = usePathname();
   const currentUser = useCurrentUser();
-const tMessages: Record<string, string> = {"dashboard":"Dashboard","pos":"Point of Sale","sales":"Sales","inventory":"Inventory","catalog":"Products","purchasing":"Purchasing","reports":"Reports","expenses":"Expenses","staff":"Staff","creditAccounts":"Credit Accounts","warehouses":"Warehouses","users":"Users","settings":"Settings","import":"Import","collapseSidebar":"Collapse sidebar","expandSidebar":"Expand sidebar","orders":"Orders","products":"Products","customers":"Customers","tracking":"Live Tracking","salesCollections":"Collections","salesDayCloses":"Day Closes","salesRemittances":"Remittances","vanStock":"Inventory","vanSale":"Van Sale","routeCustomers":"Route Customers","collectPayment":"Collect Payment","submitRemittance":"Submit Remittance","submitDayClose":"Day Close","myLeave":"My Leave","salesProfile":"Sales Profile","salesNavigation":"Sales navigation"};
-const t = (key: string) => tMessages[key] ?? key;
+
   const isSaleDetailPage =
     pathname.startsWith("/sales/") &&
     pathname.split("/").length === 3 &&
+    pathname !== "/sales/invoices" &&
+    pathname !== "/sales/summary" &&
+    pathname !== "/sales/reconciliation" &&
     isSalesRegisterPath(pathname);
 
   if (deferOnPaths.includes(pathname) || isSaleDetailPage) return null;
@@ -48,7 +71,7 @@ const t = (key: string) => tMessages[key] ?? key;
   return (
     <div className="overflow-x-auto overflow-y-hidden">
       <nav
-        aria-label={"Sales navigation"}
+        aria-label="Sales navigation"
         className="flex w-full min-w-max gap-3 border-b border-stone-200 px-1 sm:gap-8 dark:border-zinc-800"
       >
         {TABS.filter(
@@ -57,17 +80,8 @@ const t = (key: string) => tMessages[key] ?? key;
           const Icon = tab.icon;
           const active =
             tab.key === "sales"
-              ? isSalesRegisterPath(pathname)
-              : (pathname === tab.href ||
-                  pathname.startsWith(`${tab.href}/`)) &&
-                !(
-                  tab.key === "collections" &&
-                  pathname === "/sales/collections/new"
-                ) &&
-                !(
-                  tab.key === "remittances" &&
-                  pathname === "/sales/remittances/submit"
-                );
+              ? pathname === "/sales" || pathname === "/sales/new"
+              : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
 
           return (
             <Can key={tab.key} permission={tab.permission}>
@@ -82,7 +96,7 @@ const t = (key: string) => tMessages[key] ?? key;
                 )}
               >
                 <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                <span>{t(tab.labelKey)}</span>
+                <span>{tab.label}</span>
               </Link>
             </Can>
           );

@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label, RequiredMark } from "@/components/ui/label";
+import { BankAccountSelect } from "./BankAccountSelect";
 import { formatETB, formatNumber } from "@/lib/money";
 import { Combobox } from "@/components/ui/combobox";
 import { RecordPageHeader } from "@/components/shared/RecordPageHeader";
@@ -391,24 +392,12 @@ export function NewOfficeSaleClient({
                 <Label htmlFor="office-bank-account">
                   Deposit Account <RequiredMark />
                 </Label>
-                <Select
+                <BankAccountSelect
+                  id="office-bank-account"
+                  accounts={bankAccounts}
                   value={bankAccountId}
-                  onValueChange={(v) => setBankAccountId(v ?? "")}
-                >
-                  <SelectTrigger id="office-bank-account" className="h-9">
-                    <SelectValue placeholder="Choose a bank account" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {bankAccounts.map((account) => (
-                      <SelectItem key={account.id} value={account.id}>
-                        {account.bankName ?? "Bank"} · {account.name}
-                        {account.accountNumber
-                          ? ` · ${account.accountNumber}`
-                          : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  onValueChange={setBankAccountId}
+                />
                 {!bankAccounts.length && (
                   <p className="text-destructive text-xs">
                     No active bank accounts are configured.
