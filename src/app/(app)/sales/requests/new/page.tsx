@@ -11,21 +11,20 @@ export default async function SalesStockRequestNewPage() {
   if (user.role !== Role.SALES) {
     throw new ForbiddenError("Only sales reps can request stock");
   }
-  const [products] = await Promise.all([
-    db.product.findMany({
-      where: { isActive: true },
-      orderBy: { name: "asc" },
-      select: {
-        id: true,
-        name: true,
-        baseUnitName: true,
-        units: {
-          orderBy: { factor: "asc" },
-          select: { id: true, name: true, factor: true },
-        },
+  const products = await db.product.findMany({
+    where: { isActive: true },
+    orderBy: { name: "asc" },
+    select: {
+      id: true,
+      name: true,
+      imageUrl: true,
+      baseUnitName: true,
+      units: {
+        orderBy: { factor: "asc" },
+        select: { id: true, name: true, factor: true, defaultPrice: true },
       },
-    }),
-  ]);
+    },
+  });
 
   return (
     <div className="space-y-6">
@@ -40,7 +39,15 @@ export default async function SalesStockRequestNewPage() {
           </p>
         </div>
       </RecordPageHeader>
-      <SalesStockRequestClient products={products} />
+      <SalesStockRequestClient
+        products={products.map((product) => ({
+          ...product,
+          units: product.units.map((unit) => ({
+            ...unit,
+            defaultPrice: Number(unit.defaultPrice),
+          })),
+        }))}
+      />
     </div>
   );
 }

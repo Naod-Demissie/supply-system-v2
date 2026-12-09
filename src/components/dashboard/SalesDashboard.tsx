@@ -26,6 +26,7 @@ import {
   ArrowRight,
   Navigation,
   RotateCcw,
+  PackagePlus,
 } from "lucide-react";
 import {
   formatFieldMoney,
@@ -469,6 +470,18 @@ export function SalesDashboard({
         >
           <RotateCcw className="text-muted-foreground mr-1.5 h-3.5 w-3.5" />
           <span>{"New return"}</span>
+        </Link>
+        <Link
+          href="/sales/requests/new"
+          className={buttonVariants({
+            variant: "outline",
+            size: "sm",
+            className:
+              "border-primary/60 bg-card text-foreground hover:border-primary hover:bg-primary/10 w-full justify-center text-xs font-semibold shadow-xs sm:w-auto",
+          })}
+        >
+          <PackagePlus className="text-muted-foreground mr-1.5 h-3.5 w-3.5" />
+          <span>{"Request stock"}</span>
         </Link>
       </div>
 
