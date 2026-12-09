@@ -3,14 +3,13 @@
 import { useMemo, useState, useTransition } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Package, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
+import { Package, RefreshCw, Save } from "lucide-react";
 import { toast } from "sonner";
 import { reloadStockIssueAction } from "@/features/field-workflow/actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Combobox } from "@/components/ui/combobox";
 import {
   Select,
   SelectContent,
@@ -19,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatETB, formatNumber } from "@/lib/money";
+import { cn } from "@/lib/utils";
 
 export interface IssueDetailItem {
   id: string;
@@ -100,10 +100,9 @@ export function StockIssueDetailClient({
   );
 
   const [reloadMode, setReloadMode] = useState(draftReloadItems.length > 0);
-  const [newProductId, setNewProductId] = useState("");
 
-  // Build product summary rows from finalized items
-  const productSummaries = useMemo(() => {
+  // Build product summary map from finalized items
+  const summaryByProduct = useMemo(() => {
     const map = new Map<
       string,
       {
@@ -147,16 +146,73 @@ export function StockIssueDetailClient({
         });
       }
     }
-    return Array.from(map.values());
+    return map;
   }, [finalizedItems]);
+
+  // Combined product list: issued/reloaded items first, then remaining catalog products
+  const displayProducts = useMemo(() => {
+    const issuedList = Array.from(summaryByProduct.values()).map((s) => ({
+      id: s.product.id,
+      name: s.product.name,
+      imageUrl: s.product.imageUrl,
+      baseUnitName: s.product.baseUnitName,
+      units: s.product.units,
+      issuedQty: s.issuedQty,
+      reloadedQty: s.reloadedQty,
+      totalAmount: s.totalAmount,
+      remark: s.remark,
+      defaultUnitId: s.defaultUnitId,
+      defaultUnitPrice: s.defaultUnitPrice,
+    }));
+
+    if (!reloadMode) {
+      return issuedList;
+    }
+
+    const extraList = catalogProducts
+      .filter((p) => !summaryByProduct.has(p.id))
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        imageUrl: p.imageUrl,
+        baseUnitName: p.baseUnitName,
+        units: p.units,
+        issuedQty: 0,
+        reloadedQty: 0,
+        totalAmount: 0,
+        remark: "",
+        defaultUnitId: p.units[0]?.id ?? "",
+        defaultUnitPrice: p.units[0]?.defaultPrice ?? 0,
+      }));
+
+    return [...issuedList, ...extraList];
+  }, [summaryByProduct, catalogProducts, reloadMode]);
 
   const [reloadRows, setReloadRows] = useState<Record<string, ReloadInputRow>>(
     () => {
       const initial: Record<string, ReloadInputRow> = {};
-      for (const summary of productSummaries) {
-        const draft = draftReloadItems.find(
-          (d) => d.productId === summary.product.id
-        );
+      for (const p of catalogProducts) {
+        const summary = summaryByProduct.get(p.id);
+        const draft = draftReloadItems.find((d) => d.productId === p.id);
+        const unit =
+          p.units.find((u) => u.id === draft?.productUnitId) ??
+          p.units.find((u) => u.id === summary?.defaultUnitId) ??
+          p.units[0];
+        const factor = unit?.factor || 1;
+        const qtyInUnit = draft
+          ? Math.max(0, Math.round(draft.quantity / factor))
+          : 0;
+        initial[p.id] = {
+          productId: p.id,
+          productUnitId: unit?.id ?? "",
+          quantity: qtyInUnit > 0 ? String(qtyInUnit) : "",
+          unitPrice: unit?.defaultPrice ?? summary?.defaultUnitPrice ?? 0,
+          remark: draft?.remark ?? "",
+        };
+      }
+      for (const [pid, summary] of summaryByProduct.entries()) {
+        if (initial[pid]) continue;
+        const draft = draftReloadItems.find((d) => d.productId === pid);
         const unit =
           summary.product.units.find((u) => u.id === draft?.productUnitId) ??
           summary.product.units.find((u) => u.id === summary.defaultUnitId) ??
@@ -165,58 +221,31 @@ export function StockIssueDetailClient({
         const qtyInUnit = draft
           ? Math.max(0, Math.round(draft.quantity / factor))
           : 0;
-        initial[summary.product.id] = {
-          productId: summary.product.id,
+        initial[pid] = {
+          productId: pid,
           productUnitId: unit?.id ?? "",
           quantity: qtyInUnit > 0 ? String(qtyInUnit) : "",
           unitPrice: unit?.defaultPrice ?? summary.defaultUnitPrice,
           remark: draft?.remark ?? "",
         };
       }
-      // Also include any draft items for products not yet in finalizedItems
-      for (const draft of draftReloadItems) {
-        if (initial[draft.productId]) continue;
-        const unit =
-          draft.product.units.find((u) => u.id === draft.productUnitId) ??
-          draft.product.units[0];
-        const factor = unit?.factor || 1;
-        initial[draft.productId] = {
-          productId: draft.productId,
-          productUnitId: unit?.id ?? "",
-          quantity: String(Math.max(0, Math.round(draft.quantity / factor))),
-          unitPrice: unit?.defaultPrice ?? 0,
-          remark: draft.remark ?? "",
-        };
-      }
       return initial;
     }
-  );
-
-  // Additional products added during reload that weren't in the original finalized list
-  const extraReloadProductIds = Object.keys(reloadRows).filter(
-    (pid) => !productSummaries.some((s) => s.product.id === pid)
-  );
-
-  const availableToAdd = catalogProducts.filter(
-    (p) =>
-      !productSummaries.some((s) => s.product.id === p.id) &&
-      !extraReloadProductIds.includes(p.id)
   );
 
   const startReload = () => {
     setReloadRows((prev) => {
       const next = { ...prev };
-      for (const summary of productSummaries) {
-        if (!next[summary.product.id]) {
+      for (const p of catalogProducts) {
+        if (!next[p.id]) {
+          const summary = summaryByProduct.get(p.id);
           const unit =
-            summary.product.units.find(
-              (u) => u.id === summary.defaultUnitId
-            ) ?? summary.product.units[0];
-          next[summary.product.id] = {
-            productId: summary.product.id,
+            p.units.find((u) => u.id === summary?.defaultUnitId) ?? p.units[0];
+          next[p.id] = {
+            productId: p.id,
             productUnitId: unit?.id ?? "",
             quantity: "",
-            unitPrice: unit?.defaultPrice ?? summary.defaultUnitPrice,
+            unitPrice: unit?.defaultPrice ?? summary?.defaultUnitPrice ?? 0,
             remark: "",
           };
         }
@@ -224,30 +253,6 @@ export function StockIssueDetailClient({
       return next;
     });
     setReloadMode(true);
-  };
-
-  const addExtraProduct = (productId: string) => {
-    const prod = catalogProducts.find((p) => p.id === productId);
-    if (!prod || !prod.units[0]) return;
-    setReloadRows((prev) => ({
-      ...prev,
-      [prod.id]: {
-        productId: prod.id,
-        productUnitId: prod.units[0].id,
-        quantity: "1",
-        unitPrice: prod.units[0].defaultPrice,
-        remark: "",
-      },
-    }));
-    setNewProductId("");
-  };
-
-  const removeExtraProduct = (productId: string) => {
-    setReloadRows((prev) => {
-      const next = { ...prev };
-      delete next[productId];
-      return next;
-    });
   };
 
   const submitReload = (asDraft: boolean) => {
@@ -281,7 +286,9 @@ export function StockIssueDetailClient({
     }
 
     if (selectedItems.length === 0) {
-      toast.error("Enter a reload quantity greater than 0 for at least one item.");
+      toast.error(
+        "Enter a reload quantity greater than 0 for at least one item."
+      );
       return;
     }
 
@@ -317,40 +324,17 @@ export function StockIssueDetailClient({
   let grandTotalItems = 0;
   let grandTotalAmount = 0;
 
-  for (const summary of productSummaries) {
-    const r = reloadMode ? reloadRows[summary.product.id] : undefined;
+  for (const rowProd of displayProducts) {
+    const r = reloadMode ? reloadRows[rowProd.id] : undefined;
     const unit =
-      summary.product.units.find((u) => u.id === r?.productUnitId) ??
-      summary.product.units[0];
+      rowProd.units.find((u) => u.id === r?.productUnitId) ?? rowProd.units[0];
     const rQty = r ? Math.max(0, Number(r.quantity) || 0) : 0;
     const rBaseQty = rQty * (unit?.factor || 1);
     const rAmt = rQty * (r?.unitPrice ?? 0);
 
-    grandTotalItems += summary.issuedQty + summary.reloadedQty + rBaseQty;
-    grandTotalAmount += summary.totalAmount + rAmt;
+    grandTotalItems += rowProd.issuedQty + rowProd.reloadedQty + rBaseQty;
+    grandTotalAmount += rowProd.totalAmount + rAmt;
   }
-
-  for (const pid of extraReloadProductIds) {
-    const prod = catalogProducts.find((p) => p.id === pid);
-    const r = reloadRows[pid];
-    if (!prod || !r || !reloadMode) continue;
-    const unit =
-      prod.units.find((u) => u.id === r.productUnitId) ?? prod.units[0];
-    const rQty = Math.max(0, Number(r.quantity) || 0);
-    grandTotalItems += rQty * (unit?.factor || 1);
-    grandTotalAmount += rQty * r.unitPrice;
-  }
-
-  // Group finalized items by round for the audit breakdown
-  const rounds = useMemo(() => {
-    const byRound = new Map<number, IssueDetailItem[]>();
-    for (const item of finalizedItems) {
-      const list = byRound.get(item.reloadNumber) ?? [];
-      list.push(item);
-      byRound.set(item.reloadNumber, list);
-    }
-    return Array.from(byRound.entries()).sort((a, b) => a[0] - b[0]);
-  }, [finalizedItems]);
 
   const canShowReloadButton =
     canReload &&
@@ -438,33 +422,43 @@ export function StockIssueDetailClient({
                 </tr>
               </thead>
               <tbody className="divide-border divide-y">
-                {productSummaries.map((summary, index) => {
-                  const r = reloadRows[summary.product.id];
+                {displayProducts.map((rowProd, index) => {
+                  const r = reloadRows[rowProd.id];
                   const activeUnit =
-                    summary.product.units.find(
-                      (u) => u.id === r?.productUnitId
-                    ) ?? summary.product.units[0];
+                    rowProd.units.find((u) => u.id === r?.productUnitId) ??
+                    rowProd.units[0];
                   const pendingQty = reloadMode
                     ? Math.max(0, Number(r?.quantity) || 0)
                     : 0;
                   const pendingBaseQty = pendingQty * (activeUnit?.factor || 1);
                   const pendingAmt = pendingQty * (r?.unitPrice ?? 0);
                   const totalItems =
-                    summary.issuedQty + summary.reloadedQty + pendingBaseQty;
-                  const totalAmt = summary.totalAmount + pendingAmt;
+                    rowProd.issuedQty + rowProd.reloadedQty + pendingBaseQty;
+                  const totalAmt = rowProd.totalAmount + pendingAmt;
+                  const isUnissuedZero =
+                    rowProd.issuedQty === 0 &&
+                    rowProd.reloadedQty === 0 &&
+                    pendingQty === 0;
 
                   return (
-                    <tr key={summary.product.id} className="hover:bg-muted/20">
+                    <tr
+                      key={rowProd.id}
+                      className={cn(
+                        isUnissuedZero
+                          ? "bg-muted/50 text-muted-foreground"
+                          : "hover:bg-muted/20"
+                      )}
+                    >
                       <td className="text-muted-foreground px-3 py-3 font-mono text-xs">
                         {index + 1}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <div className="bg-muted/40 relative size-10 shrink-0 overflow-hidden rounded-md">
-                            {summary.product.imageUrl ? (
+                            {rowProd.imageUrl ? (
                               <Image
-                                src={summary.product.imageUrl}
-                                alt={summary.product.name}
+                                src={rowProd.imageUrl}
+                                alt={rowProd.name}
                                 fill
                                 unoptimized
                                 sizes="40px"
@@ -477,20 +471,18 @@ export function StockIssueDetailClient({
                             )}
                           </div>
                           <div>
-                            <div className="font-medium">
-                              {summary.product.name}
-                            </div>
+                            <div className="font-medium">{rowProd.name}</div>
                             <div className="text-muted-foreground text-xs">
-                              {summary.product.baseUnitName}
+                              {rowProd.baseUnitName}
                             </div>
                           </div>
                         </div>
                       </td>
                       <td className="px-3 py-3 text-right font-mono">
-                        {formatNumber(summary.issuedQty)}
+                        {formatNumber(rowProd.issuedQty)}
                       </td>
                       <td className="px-3 py-3 text-right font-mono">
-                        {formatNumber(summary.reloadedQty)}
+                        {formatNumber(rowProd.reloadedQty)}
                       </td>
 
                       {reloadMode && (
@@ -499,13 +491,13 @@ export function StockIssueDetailClient({
                             <Select
                               value={r?.productUnitId ?? ""}
                               onValueChange={(val) => {
-                                const unit = summary.product.units.find(
+                                const unit = rowProd.units.find(
                                   (u) => u.id === val
                                 );
                                 setReloadRows((prev) => ({
                                   ...prev,
-                                  [summary.product.id]: {
-                                    ...prev[summary.product.id],
+                                  [rowProd.id]: {
+                                    ...prev[rowProd.id],
                                     productUnitId: val ?? "",
                                     unitPrice: unit?.defaultPrice ?? 0,
                                   },
@@ -518,7 +510,7 @@ export function StockIssueDetailClient({
                                 </SelectValue>
                               </SelectTrigger>
                               <SelectContent>
-                                {summary.product.units.map((u) => (
+                                {rowProd.units.map((u) => (
                                   <SelectItem key={u.id} value={u.id}>
                                     {u.name}
                                   </SelectItem>
@@ -535,8 +527,8 @@ export function StockIssueDetailClient({
                               onChange={(e) =>
                                 setReloadRows((prev) => ({
                                   ...prev,
-                                  [summary.product.id]: {
-                                    ...prev[summary.product.id],
+                                  [rowProd.id]: {
+                                    ...prev[rowProd.id],
                                     quantity: e.target.value,
                                   },
                                 }))
@@ -550,7 +542,7 @@ export function StockIssueDetailClient({
                       <td className="px-3 py-3 text-right font-mono font-semibold">
                         {formatNumber(totalItems)}{" "}
                         <span className="text-muted-foreground text-xs font-normal">
-                          {summary.product.baseUnitName}
+                          {rowProd.baseUnitName}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right font-mono font-semibold">
@@ -564,8 +556,8 @@ export function StockIssueDetailClient({
                             onChange={(e) =>
                               setReloadRows((prev) => ({
                                 ...prev,
-                                [summary.product.id]: {
-                                  ...prev[summary.product.id],
+                                [rowProd.id]: {
+                                  ...prev[rowProd.id],
                                   remark: e.target.value,
                                 },
                               }))
@@ -574,144 +566,13 @@ export function StockIssueDetailClient({
                           />
                         ) : (
                           <span className="text-muted-foreground text-xs">
-                            {summary.remark || "—"}
+                            {rowProd.remark || "—"}
                           </span>
                         )}
                       </td>
                     </tr>
                   );
                 })}
-
-                {reloadMode &&
-                  extraReloadProductIds.map((pid, extraIdx) => {
-                    const prod = catalogProducts.find((p) => p.id === pid);
-                    const r = reloadRows[pid];
-                    if (!prod || !r) return null;
-                    const activeUnit =
-                      prod.units.find((u) => u.id === r.productUnitId) ??
-                      prod.units[0];
-                    const rQty = Math.max(0, Number(r.quantity) || 0);
-                    const rBaseQty = rQty * (activeUnit?.factor || 1);
-                    const rAmt = rQty * r.unitPrice;
-
-                    return (
-                      <tr key={pid} className="bg-primary/5 hover:bg-primary/10">
-                        <td className="text-muted-foreground px-3 py-3 font-mono text-xs">
-                          {productSummaries.length + extraIdx + 1}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-3">
-                            <div className="bg-muted/40 relative size-10 shrink-0 overflow-hidden rounded-md">
-                              {prod.imageUrl ? (
-                                <Image
-                                  src={prod.imageUrl}
-                                  alt={prod.name}
-                                  fill
-                                  unoptimized
-                                  sizes="40px"
-                                  className="object-cover"
-                                />
-                              ) : (
-                                <div className="text-muted-foreground flex h-full w-full items-center justify-center">
-                                  <Package className="size-4 opacity-40" />
-                                </div>
-                              )}
-                            </div>
-                            <div>
-                              <div className="font-medium">{prod.name}</div>
-                              <div className="text-muted-foreground text-xs">
-                                {prod.baseUnitName} · New
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-3 py-3 text-right font-mono">0</td>
-                        <td className="px-3 py-3 text-right font-mono">0</td>
-                        <td className="px-3 py-3">
-                          <Select
-                            value={r.productUnitId}
-                            onValueChange={(val) => {
-                              const unit = prod.units.find((u) => u.id === val);
-                              setReloadRows((prev) => ({
-                                ...prev,
-                                [pid]: {
-                                  ...prev[pid],
-                                  productUnitId: val ?? "",
-                                  unitPrice: unit?.defaultPrice ?? 0,
-                                },
-                              }));
-                            }}
-                          >
-                            <SelectTrigger className="h-8 w-28">
-                              <SelectValue>
-                                {activeUnit?.name ?? ""}
-                              </SelectValue>
-                            </SelectTrigger>
-                            <SelectContent>
-                              {prod.units.map((u) => (
-                                <SelectItem key={u.id} value={u.id}>
-                                  {u.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </td>
-                        <td className="px-3 py-3 text-right">
-                          <Input
-                            type="number"
-                            min={1}
-                            value={r.quantity}
-                            onChange={(e) =>
-                              setReloadRows((prev) => ({
-                                ...prev,
-                                [pid]: {
-                                  ...prev[pid],
-                                  quantity: e.target.value,
-                                },
-                              }))
-                            }
-                            className="ml-auto h-8 w-24 text-right font-mono"
-                          />
-                        </td>
-                        <td className="px-3 py-3 text-right font-mono font-semibold">
-                          {formatNumber(rBaseQty)}{" "}
-                          <span className="text-muted-foreground text-xs font-normal">
-                            {prod.baseUnitName}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono font-semibold">
-                          {formatETB(rAmt)}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-1.5">
-                            <Input
-                              value={r.remark}
-                              placeholder="Remark"
-                              onChange={(e) =>
-                                setReloadRows((prev) => ({
-                                  ...prev,
-                                  [pid]: {
-                                    ...prev[pid],
-                                    remark: e.target.value,
-                                  },
-                                }))
-                              }
-                              className="h-8 min-w-24"
-                            />
-                            <Button
-                              type="button"
-                              size="icon-sm"
-                              variant="ghost"
-                              onClick={() => removeExtraProduct(pid)}
-                              aria-label="Remove product"
-                            >
-                              <Trash2 className="text-destructive h-4 w-4" />
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
               </tbody>
               <tfoot className="bg-muted/30 border-t font-semibold">
                 <tr>
@@ -732,94 +593,8 @@ export function StockIssueDetailClient({
               </tfoot>
             </table>
           </div>
-
-          {reloadMode && availableToAdd.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 border-t p-4">
-              <div className="w-full max-w-xs">
-                <Combobox
-                  options={availableToAdd.map((p) => ({
-                    value: p.id,
-                    label: p.name,
-                  }))}
-                  value={newProductId}
-                  onChange={(val) => {
-                    if (val) addExtraProduct(val);
-                  }}
-                  placeholder="Add new product to reload..."
-                  searchPlaceholder="Search products..."
-                />
-              </div>
-              <span className="text-muted-foreground flex items-center gap-1 text-xs">
-                <Plus className="h-3.5 w-3.5" />
-                Select a product to include in this reload
-              </span>
-            </div>
-          )}
         </CardContent>
       </Card>
-
-      {rounds.length > 0 && (
-        <Card>
-          <CardHeader className="border-b pb-3">
-            <CardTitle className="text-base">
-              Batch &amp; Reload Breakdown
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="divide-y p-0">
-            {rounds.map(([roundNum, roundItems]) => (
-              <div key={roundNum} className="p-4">
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-sm font-semibold">
-                    {roundNum === 0 ? "Initial Issue" : `Reload #${roundNum}`}
-                  </span>
-                  <Badge variant="outline" className="font-mono text-xs">
-                    {roundItems.length} batch line
-                    {roundItems.length === 1 ? "" : "s"}
-                  </Badge>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs">
-                    <thead className="text-muted-foreground border-b text-left uppercase">
-                      <tr>
-                        <th className="py-2 pr-3">Product</th>
-                        <th className="px-3 py-2">Batch</th>
-                        <th className="px-3 py-2 text-right">Qty (Base)</th>
-                        <th className="px-3 py-2 text-right">Received</th>
-                        <th className="py-2 pl-3">Resolution</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {roundItems.map((item) => (
-                        <tr key={item.id}>
-                          <td className="py-2 pr-3 font-medium">
-                            {item.product.name} ({item.product.baseUnitName})
-                          </td>
-                          <td className="px-3 py-2">
-                            {item.batch
-                              ? `${item.batch.batchNumber} • exp ${new Date(item.batch.expiryDate).toLocaleDateString()}`
-                              : "—"}
-                          </td>
-                          <td className="px-3 py-2 text-right font-mono">
-                            {formatNumber(item.quantity)}
-                          </td>
-                          <td className="px-3 py-2 text-right font-mono">
-                            {item.receivedQty !== null
-                              ? formatNumber(item.receivedQty)
-                              : "—"}
-                          </td>
-                          <td className="py-2 pl-3">
-                            {item.resolution ?? "—"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      )}
     </div>
   );
 }

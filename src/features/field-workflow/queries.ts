@@ -401,10 +401,58 @@ export async function getInventoryReturnFormOptions() {
       },
     }),
   ]);
+
+  const vanIds = vans.map((van) => van.id);
+  const [latestReturns, issueItems] =
+    vanIds.length > 0
+      ? await Promise.all([
+          db.stockReturn.groupBy({
+            by: ["vanWarehouseId"],
+            where: {
+              vanWarehouseId: { in: vanIds },
+              status: "COMPLETED",
+            },
+            _max: { completedAt: true },
+          }),
+          db.stockIssueItem.findMany({
+            where: {
+              isDraft: false,
+              issue: {
+                vanWarehouseId: { in: vanIds },
+                status: { notIn: ["DRAFT", "CANCELLED"] },
+              },
+            },
+            select: {
+              productId: true,
+              quantity: true,
+              createdAt: true,
+              issue: {
+                select: { vanWarehouseId: true, createdAt: true },
+              },
+            },
+          }),
+        ])
+      : [[], []];
+
+  const lastReturnAtByVan = new Map(
+    latestReturns.map((r) => [r.vanWarehouseId, r._max.completedAt])
+  );
+
+  const issuedByVanAndProduct = new Map<string, Record<string, number>>();
+  for (const item of issueItems) {
+    const vanId = item.issue.vanWarehouseId;
+    const cutoff = lastReturnAtByVan.get(vanId);
+    if (cutoff && item.createdAt <= cutoff) continue;
+    const map = issuedByVanAndProduct.get(vanId) ?? {};
+    map[item.productId] = (map[item.productId] ?? 0) + item.quantity;
+    issuedByVanAndProduct.set(vanId, map);
+  }
+
   return {
     warehouses,
     vans: vans.map((van) => ({
       ...van,
+      issuedByProduct: issuedByVanAndProduct.get(van.id) ?? {},
       ownerUser: van.ownerUser
         ? {
             id: van.ownerUser.id,

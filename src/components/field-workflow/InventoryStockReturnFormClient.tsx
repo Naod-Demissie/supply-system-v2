@@ -44,6 +44,7 @@ interface ProductOption {
 interface ReturnVanOption {
   id: string;
   ownerUser: { id: string; name: string; photoUrl?: string | null };
+  issuedByProduct?: Record<string, number>;
   stockBatches: Array<{
     id: string;
     quantityOnHand: number;
@@ -111,6 +112,10 @@ export function InventoryStockReturnFormClient({
     selectedVan?.stockBatches
       .filter((batch) => batch.product.id === productId)
       .reduce((sum, batch) => sum + batch.quantityOnHand, 0) ?? 0;
+
+  const getIssuedBaseQuantity = (productId: string) =>
+    selectedVan?.issuedByProduct?.[productId] ??
+    getAvailableBaseQuantity(productId);
 
   const handleSalesRepChange = (repId: string) => {
     setSalesUserId(repId);
@@ -307,14 +312,16 @@ export function InventoryStockReturnFormClient({
               ) : (
                 <>
                   <div className="hidden overflow-x-auto rounded-lg border md:block">
-                    <table className="w-full min-w-[780px] text-sm">
+                    <table className="w-full min-w-[860px] text-sm">
                       <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs uppercase">
                         <tr>
+                          <th className="px-3 py-3">{"S.N."}</th>
                           <th className="px-4 py-3">{"Product"}</th>
-                          <th className="px-4 py-3">{"Unit"}</th>
-                          <th className="px-4 py-3">{"Quantity"}</th>
-                          <th className="px-4 py-3">{"Unit Price (ETB)"}</th>
-                          <th className="px-4 py-3">{"Available Stock"}</th>
+                          <th className="px-3 py-3">{"Unit"}</th>
+                          <th className="px-3 py-3 text-right">{"Total Issued"}</th>
+                          <th className="px-3 py-3">{"Returned"}</th>
+                          <th className="px-3 py-3 text-right">{"Sold"}</th>
+                          <th className="px-3 py-3">{"Unit Price (ETB)"}</th>
                           <th className="px-4 py-3 text-right">
                             {"Total Amount"}
                           </th>
@@ -328,9 +335,16 @@ export function InventoryStockReturnFormClient({
                           const unit = product?.units.find(
                             (u) => u.id === row.productUnitId
                           );
-                          const availableBaseQuantity =
-                            getAvailableBaseQuantity(row.productId);
+                          const issuedBaseQty = getIssuedBaseQuantity(
+                            row.productId
+                          );
                           const qtyNum = Number(row.quantity) || 0;
+                          const returnedBaseQty =
+                            qtyNum * (unit?.factor || 1);
+                          const soldBaseQty = Math.max(
+                            0,
+                            issuedBaseQty - returnedBaseQty
+                          );
                           const unitPriceNum = Number(row.unitPrice) || 0;
                           const lineTotal =
                             qtyNum > 0 ? qtyNum * unitPriceNum : 0;
@@ -344,6 +358,9 @@ export function InventoryStockReturnFormClient({
                                   : "bg-muted/50 text-muted-foreground"
                               )}
                             >
+                              <td className="text-muted-foreground px-3 py-3 font-mono text-xs">
+                                {index + 1}
+                              </td>
                               <td className="px-4 py-3">
                                 <div className="flex items-center gap-3">
                                   <div className="bg-muted/40 relative size-10 shrink-0 overflow-hidden rounded-md border">
@@ -372,7 +389,7 @@ export function InventoryStockReturnFormClient({
                                   </div>
                                 </div>
                               </td>
-                              <td className="px-4 py-3">
+                              <td className="px-3 py-3">
                                 <Select
                                   value={row.productUnitId}
                                   onValueChange={(value) => {
@@ -380,7 +397,7 @@ export function InventoryStockReturnFormClient({
                                   }}
                                   disabled={!product?.units.length}
                                 >
-                                  <SelectTrigger className="min-w-36">
+                                  <SelectTrigger className="min-w-32">
                                     <SelectValue>{unit?.name ?? ""}</SelectValue>
                                   </SelectTrigger>
                                   <SelectContent>
@@ -394,7 +411,12 @@ export function InventoryStockReturnFormClient({
                                   </SelectContent>
                                 </Select>
                               </td>
-                              <td className="px-4 py-3">
+                              <td className="px-3 py-3 text-right font-mono tabular-nums">
+                                {product
+                                  ? `${formatNumber(issuedBaseQty)} ${product.baseUnitName}`
+                                  : "—"}
+                              </td>
+                              <td className="px-3 py-3">
                                 <Input
                                   id={`return-quantity-${index}`}
                                   type="number"
@@ -405,10 +427,15 @@ export function InventoryStockReturnFormClient({
                                   onChange={(e) =>
                                     handleQuantityChange(index, e.target.value)
                                   }
-                                  className="w-24"
+                                  className="w-24 font-mono"
                                 />
                               </td>
-                              <td className="px-4 py-3">
+                              <td className="px-3 py-3 text-right font-mono font-medium tabular-nums">
+                                {product
+                                  ? `${formatNumber(soldBaseQty)} ${product.baseUnitName}`
+                                  : "—"}
+                              </td>
+                              <td className="px-3 py-3">
                                 <Input
                                   id={`return-price-${index}`}
                                   type="number"
@@ -418,28 +445,12 @@ export function InventoryStockReturnFormClient({
                                   onChange={(e) =>
                                     handleUnitPriceChange(index, e.target.value)
                                   }
-                                  className="w-28"
+                                  className="w-28 font-mono"
                                   readOnly={!isAdmin}
                                   disabled={!isAdmin}
                                 />
                               </td>
-                              <td className="px-4 py-3 tabular-nums">
-                                {product && unit ? (
-                                  <span>
-                                    {formatNumber(
-                                      Math.floor(
-                                        availableBaseQuantity / unit.factor
-                                      )
-                                    )}{" "}
-                                    {unit.name} /{" "}
-                                    {formatNumber(availableBaseQuantity)}{" "}
-                                    {product.baseUnitName}
-                                  </span>
-                                ) : (
-                                  "—"
-                                )}
-                              </td>
-                              <td className="px-4 py-3 text-right font-medium tabular-nums">
+                              <td className="px-4 py-3 text-right font-mono font-medium tabular-nums">
                                 {formatETB(lineTotal)}
                               </td>
                             </tr>
@@ -457,10 +468,15 @@ export function InventoryStockReturnFormClient({
                       const unit = product?.units.find(
                         (u) => u.id === row.productUnitId
                       );
-                      const availableBaseQuantity = getAvailableBaseQuantity(
+                      const issuedBaseQty = getIssuedBaseQuantity(
                         row.productId
                       );
                       const qtyNum = Number(row.quantity) || 0;
+                      const returnedBaseQty = qtyNum * (unit?.factor || 1);
+                      const soldBaseQty = Math.max(
+                        0,
+                        issuedBaseQty - returnedBaseQty
+                      );
                       const unitPriceNum = Number(row.unitPrice) || 0;
                       const lineTotal = qtyNum > 0 ? qtyNum * unitPriceNum : 0;
 
@@ -494,10 +510,7 @@ export function InventoryStockReturnFormClient({
                             <div className="min-w-0">
                               <p className="font-medium">{product?.name}</p>
                               <p className="text-muted-foreground text-xs">
-                                {"Available"}:{" "}
-                                {product && unit
-                                  ? `${formatNumber(Math.floor(availableBaseQuantity / unit.factor))} ${unit.name}`
-                                  : "—"}
+                                {`Issued: ${formatNumber(issuedBaseQty)} ${product?.baseUnitName ?? ""} · Sold: ${formatNumber(soldBaseQty)} ${product?.baseUnitName ?? ""}`}
                               </p>
                             </div>
                           </div>

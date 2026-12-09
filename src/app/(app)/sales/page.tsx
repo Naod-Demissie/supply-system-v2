@@ -23,7 +23,6 @@ interface SalesPageProps {
     soldById?: string;
     search?: string;
     method?: string;
-    creditOnly?: string;
     date?: string;
     dateFrom?: string;
     dateTo?: string;
@@ -84,7 +83,6 @@ export default async function SalesPage({ searchParams,
         ? queryParams.soldById
         : undefined,
     paymentMethod,
-    creditOnly: queryParams.creditOnly === "true",
     dateFrom: parsedDateFrom,
     dateTo: parsedDateTo,
     sortBy: queryParams.sortBy,

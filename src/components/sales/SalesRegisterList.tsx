@@ -82,7 +82,6 @@ export function SalesRegisterList({
   const filterWarehouse = searchParams.get("warehouseId") ?? "ALL";
   const filterSoldBy = searchParams.get("soldById") ?? "ALL";
   const filterMethod = searchParams.get("method") ?? "ALL";
-  const creditOnly = searchParams.get("creditOnly") === "true";
   const filterDate = searchParams.get("date") ?? "";
   const filterDateFrom = searchParams.get("dateFrom") ?? "";
   const filterDateTo = searchParams.get("dateTo") ?? "";
@@ -106,7 +105,6 @@ export function SalesRegisterList({
       "warehouseId",
       "soldById",
       "method",
-      "creditOnly",
       "date",
       "dateFrom",
       "dateTo",
@@ -189,7 +187,6 @@ export function SalesRegisterList({
           filterWarehouse !== "ALL" ||
           filterSoldBy !== "ALL" ||
           filterMethod !== "ALL" ||
-          creditOnly ||
           filterDate ||
           filterDateFrom ||
           filterDateTo
@@ -260,19 +257,6 @@ export function SalesRegisterList({
           dateTo={filterDateTo}
           onChange={updateFilters}
         />
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm whitespace-nowrap">
-          <input
-            type="checkbox"
-            checked={creditOnly}
-            onChange={(event) =>
-              updateFilters({
-                creditOnly: event.target.checked ? "true" : null,
-              })
-            }
-            className="border-input text-primary h-4 w-4 rounded"
-          />
-          <span>{"Credit Sales Only"}</span>
-        </label>
       </TableFilterToolbar>
 
       <section

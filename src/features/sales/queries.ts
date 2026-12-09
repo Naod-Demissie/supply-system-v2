@@ -32,7 +32,6 @@ export async function getSales(
     search?: string;
     soldById?: string;
     paymentMethod?: string;
-    creditOnly?: boolean;
     dateFrom?: Date;
     dateTo?: Date;
     sortBy?: string;
@@ -58,9 +57,6 @@ export async function getSales(
 
   if (params.paymentMethod && Object.values(PaymentMethod).includes(params.paymentMethod as PaymentMethod)) {
     where.paymentMethod = params.paymentMethod as PaymentMethod;
-  }
-  if (params.creditOnly) {
-    where.amountDue = { gt: 0 };
   }
   if (params.dateFrom || params.dateTo) {
     where.soldAt = {
