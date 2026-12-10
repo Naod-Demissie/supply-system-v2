@@ -59,7 +59,7 @@ export default async function NewCashReconciliationPage({
       ? queryParams.date
       : getTodayDateString();
 
-  const [salesRepsRaw, bankAccounts] = await Promise.all([
+  const [salesRepsRaw, storeKeepersRaw, bankAccounts] = await Promise.all([
     canSwitchRep
       ? db.user.findMany({
           where: { isActive: true, role: Role.SALES },
@@ -67,12 +67,23 @@ export default async function NewCashReconciliationPage({
           orderBy: { name: "asc" },
         })
       : Promise.resolve([{ id: user.id, name: user.name, image: user.image ?? null }]),
+    db.user.findMany({
+      where: { isActive: true, role: Role.STORE_KEEPER },
+      select: { id: true, name: true, image: true },
+      orderBy: { name: "asc" },
+    }),
     db.bankAccount.findMany({
       where: { isActive: true, type: BankAccountType.BANK },
       select: { id: true, name: true, bankName: true, accountNumber: true },
       orderBy: [{ bankName: "asc" }, { name: "asc" }],
     }),
   ]);
+
+  const storeKeepers = storeKeepersRaw.map((k) => ({
+    id: k.id,
+    name: k.name,
+    image: k.image ?? null,
+  }));
 
   const salesReps = salesRepsRaw.map((r) => ({
     id: r.id,
@@ -183,6 +194,7 @@ export default async function NewCashReconciliationPage({
         salesRepName={selectedRep.name}
         salesRepImage={selectedRep.image}
         salesReps={salesReps}
+        storeKeepers={storeKeepers}
         canSwitchRep={canSwitchRep}
         cashCollected={cashCollected}
         creditCollected={creditCollected}

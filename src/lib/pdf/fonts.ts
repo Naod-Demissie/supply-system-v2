@@ -24,3 +24,31 @@ export function registerEthiopicPdfFonts() {
   }
 }
 
+/**
+ * Returns a logo URL/data-URL safe for `@react-pdf/renderer` `<Image />`
+ * (PNG, JPEG, GIF data URLs or http/https/relative paths), or `undefined`.
+ */
+export function sanitizePdfLogoUrl(logoDataUrl?: string | null): string | undefined {
+  if (!logoDataUrl) return undefined;
+  const trimmed = logoDataUrl.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith("data:image/")) {
+    if (
+      trimmed.startsWith("data:image/png") ||
+      trimmed.startsWith("data:image/jpeg") ||
+      trimmed.startsWith("data:image/jpg") ||
+      trimmed.startsWith("data:image/gif")
+    ) {
+      return trimmed;
+    }
+    return undefined;
+  }
+  if (
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("/")
+  ) {
+    return trimmed;
+  }
+  return undefined;
+}

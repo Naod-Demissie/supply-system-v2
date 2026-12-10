@@ -130,12 +130,13 @@ export async function GET(
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const buffer = await renderToBuffer(pdfDocument as any);
+    const isDownload = request.nextUrl.searchParams.get("download") === "1";
 
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="${sale.number}.pdf"`,
+        "Content-Disposition": `${isDownload ? "attachment" : "inline"}; filename="${sale.number}.pdf"`,
       },
     });
   } catch (error) {

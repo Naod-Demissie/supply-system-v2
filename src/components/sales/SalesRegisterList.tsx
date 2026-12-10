@@ -9,12 +9,15 @@ import {
   Banknote,
   CreditCard,
   Download,
+  Eye,
   Plus,
   Receipt,
   TrendingUp,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { TableRowActions } from "@/components/shared/TableRowActions";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
 import { TableFilterToolbar } from "@/components/shared/TableFilterToolbar";
 import { TablePagination } from "@/components/shared/TablePagination";
@@ -315,7 +318,12 @@ export function SalesRegisterList({
                   {sales.map((sale) => (
                     <tr key={sale.id} className="hover:bg-muted/30">
                       <td className="px-4 py-3 font-mono font-semibold">
-                        {sale.receiptNo}
+                        <Link
+                          href={`/sales/${sale.id}`}
+                          className="text-primary hover:underline"
+                        >
+                          {sale.receiptNo}
+                        </Link>
                       </td>
                       <td className="px-4 py-3">
                         {formatDateOnly(new Date(sale.soldAt), {
@@ -361,30 +369,26 @@ export function SalesRegisterList({
                         </Badge>
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <div className="flex justify-end gap-2">
-                          <Link
-                            href={`/sales/${sale.id}`}
-                            className={buttonVariants({
-                              variant: "outline",
-                              size: "sm",
-                            })}
+                        <TableRowActions>
+                          <DropdownMenuItem
+                            onClick={() => router.push(`/sales/${sale.id}`)}
                           >
-                            {"View"}
-                          </Link>
-                          <a
-                            href={`/api/sales/${sale.id}/pdf`}
-                            target="_blank"
-                            rel="noreferrer"
-                            aria-label={"Download A4 Invoice"}
-                            className={buttonVariants({
-                              variant: "outline",
-                              size: "sm",
-                            })}
+                            <Eye className="mr-2 h-4 w-4" />
+                            <span>View</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() =>
+                              window.open(
+                                `/api/sales/${sale.id}/pdf`,
+                                "_blank",
+                                "noopener,noreferrer"
+                              )
+                            }
                           >
-                            <Download className="mr-1 h-4 w-4" />
-                            {"Download A4 Invoice"}
-                          </a>
-                        </div>
+                            <Download className="mr-2 h-4 w-4" />
+                            <span>Download A4 Invoice</span>
+                          </DropdownMenuItem>
+                        </TableRowActions>
                       </td>
                     </tr>
                   ))}

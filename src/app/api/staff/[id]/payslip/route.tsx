@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { SalarySlipPdfDocument } from "@/components/staff/SalarySlipPdfDocument";
 import { requireActiveUser } from "@/lib/auth/session";
@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { Role } from "@prisma/client";
 
 export async function GET(
-  _request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const user = await requireActiveUser();
@@ -73,12 +73,22 @@ export async function GET(
         netPay: "Net pay",
         status: "Status",
       };
-    const document = SalarySlipPdfDocument({ data, labels });
+    const setting = await db.setting.findUnique({
+      where: { id: "singleton" },
+      select: { companyName: true, logoDataUrl: true },
+    });
+    const document = SalarySlipPdfDocument({
+      data,
+      labels,
+      companyName: setting?.companyName,
+      logoUrl: setting?.logoDataUrl,
+    });
     const buffer = await renderToBuffer(document);
+    const isDownload = request.nextUrl.searchParams.get("download") === "1";
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="payslip-${slip.id}.pdf"`,
+        "Content-Disposition": `${isDownload ? "attachment" : "inline"}; filename="payslip-${slip.id}.pdf"`,
       },
     });
   } catch (error) {

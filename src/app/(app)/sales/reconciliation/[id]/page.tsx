@@ -52,21 +52,34 @@ export default async function CashReconciliationDetailPage({
   const startUtc = new Date(`${dateStr}T00:00:00.000+03:00`);
   const endUtc = new Date(`${dateStr}T23:59:59.999+03:00`);
 
-  const sales = await db.sale.findMany({
-    where: {
-      soldById: rec.salesRepId,
-      status: SaleStatus.COMPLETED,
-      soldAt: { gte: startUtc, lte: endUtc },
-      ...(rec.warehouseId ? { warehouseId: rec.warehouseId } : {}),
-    },
-    include: {
-      customer: { select: { id: true, businessName: true, phone: true } },
-      bankAccount: {
-        select: { id: true, bankName: true, accountNumber: true, name: true },
+  const [sales, storeKeepersRaw] = await Promise.all([
+    db.sale.findMany({
+      where: {
+        soldById: rec.salesRepId,
+        status: SaleStatus.COMPLETED,
+        soldAt: { gte: startUtc, lte: endUtc },
+        ...(rec.warehouseId ? { warehouseId: rec.warehouseId } : {}),
       },
-    },
-    orderBy: [{ soldAt: "asc" }],
-  });
+      include: {
+        customer: { select: { id: true, businessName: true, phone: true } },
+        bankAccount: {
+          select: { id: true, bankName: true, accountNumber: true, name: true },
+        },
+      },
+      orderBy: [{ soldAt: "asc" }],
+    }),
+    db.user.findMany({
+      where: { isActive: true, role: Role.STORE_KEEPER },
+      select: { id: true, name: true, image: true },
+      orderBy: { name: "asc" },
+    }),
+  ]);
+
+  const storeKeepers = storeKeepersRaw.map((k) => ({
+    id: k.id,
+    name: k.name,
+    image: k.image ?? null,
+  }));
 
   const cashRows = sales
     .filter((s) => s.paymentMethod === PaymentMethod.CASH)
@@ -139,6 +152,7 @@ export default async function CashReconciliationDetailPage({
         salesRepId={rec.salesRep.id}
         salesRepName={rec.salesRep.name}
         salesRepImage={rec.salesRep.image ?? null}
+        storeKeepers={storeKeepers}
         cashCollected={Number(rec.cashCollected)}
         creditCollected={Number(rec.creditCollected)}
         totalSales={Number(rec.totalSales)}

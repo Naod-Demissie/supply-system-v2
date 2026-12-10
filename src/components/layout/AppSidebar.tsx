@@ -222,20 +222,20 @@ const t = (key: string) => tMessages[key] ?? key;
           isCollapsed ? "justify-center px-0" : "gap-2.5 px-4"
         )}
       >
-        <div className="bg-primary text-primary-foreground flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg text-base font-bold shadow-sm">
-          {currentLogoDataUrl ? (
-            <Image
-              src={currentLogoDataUrl}
-              alt=""
-              width={32}
-              height={32}
-              unoptimized
-              className="h-full w-full object-contain"
-            />
-          ) : (
+        {currentLogoDataUrl ? (
+          <Image
+            src={currentLogoDataUrl}
+            alt=""
+            width={32}
+            height={32}
+            unoptimized
+            className="h-8 w-8 shrink-0 object-contain"
+          />
+        ) : (
+          <div className="bg-primary text-primary-foreground flex h-8 w-8 shrink-0 items-center justify-center rounded-lg shadow-sm">
             <Package className="text-primary-foreground h-4 w-4" />
-          )}
-        </div>
+          </div>
+        )}
         {!isCollapsed && (
           <span className="text-foreground max-w-[12rem] min-w-0 truncate text-sm font-bold tracking-tight">
             {currentCompanyName}

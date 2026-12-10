@@ -1,31 +1,51 @@
 import React from "react";
-import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
+import { Document, Page, Text, View, StyleSheet, Image } from "@react-pdf/renderer";
 import { formatDateOnly } from "@/lib/calendar/date-utils";
 import { parseSupplierAddressAndAccounts } from "@/lib/constants/supplier-accounts";
 import { BRAND } from "@/config/brand";
+import { registerEthiopicPdfFonts, sanitizePdfLogoUrl } from "@/lib/pdf/fonts";
+
+registerEthiopicPdfFonts();
 
 const styles = StyleSheet.create({
   page: {
-    padding: 36,
-    fontSize: 10,
-    fontFamily: "Helvetica",
+    paddingTop: 32,
+    paddingHorizontal: 32,
+    paddingBottom: 56,
+    fontSize: 9.5,
+    fontFamily: "NotoSansEthiopic",
     color: "#1e293b",
     lineHeight: 1.4,
   },
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "flex-start",
     borderBottomWidth: 1.5,
     borderBottomColor: BRAND.colors.primary,
     paddingBottom: 14,
     marginBottom: 16,
   },
+  headerLeft: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    width: "58%",
+  },
+  headerLogo: {
+    width: 46,
+    height: 46,
+    objectFit: "contain",
+    borderRadius: 4,
+    marginRight: 10,
+  },
   titleCol: {
+    flex: 1,
     flexDirection: "column",
   },
   orgName: {
-    fontSize: 18,
-    fontFamily: "Helvetica-Bold",
+    fontSize: 16,
+    fontFamily: "NotoSansEthiopic",
+    fontWeight: "bold",
     color: BRAND.colors.primary,
     marginBottom: 4,
   },
@@ -38,7 +58,8 @@ const styles = StyleSheet.create({
   },
   orderTitle: {
     fontSize: 14,
-    fontFamily: "Helvetica-Bold",
+    fontFamily: "NotoSansEthiopic",
+    fontWeight: "bold",
     color: BRAND.colors.primary,
     marginBottom: 4,
   },
@@ -59,8 +80,9 @@ const styles = StyleSheet.create({
     width: "48%",
   },
   sectionTitle: {
-    fontSize: 10,
-    fontFamily: "Helvetica-Bold",
+    fontSize: 9.5,
+    fontFamily: "NotoSansEthiopic",
+    fontWeight: "bold",
     color: "#334155",
     marginBottom: 4,
     textTransform: "uppercase",
@@ -77,12 +99,15 @@ const styles = StyleSheet.create({
   tableHeader: {
     flexDirection: "row",
     backgroundColor: "#f1f5f9",
+    borderTopWidth: 0.75,
+    borderTopColor: "#cbd5e1",
     borderBottomWidth: 1,
     borderBottomColor: "#cbd5e1",
     paddingVertical: 6,
-    paddingHorizontal: 8,
-    fontFamily: "Helvetica-Bold",
-    fontSize: 9,
+    paddingHorizontal: 4,
+    fontFamily: "NotoSansEthiopic",
+    fontWeight: "bold",
+    fontSize: 8.5,
     color: "#334155",
   },
   tableRow: {
@@ -90,15 +115,18 @@ const styles = StyleSheet.create({
     borderBottomWidth: 0.5,
     borderBottomColor: "#e2e8f0",
     paddingVertical: 6,
-    paddingHorizontal: 8,
-    fontSize: 9,
+    paddingHorizontal: 4,
+    fontSize: 8.5,
   },
-  colNum: { width: "6%" },
-  colProduct: { width: "44%" },
-  colUnit: { width: "14%" },
-  colQty: { width: "12%", textAlign: "right" },
-  colCost: { width: "12%", textAlign: "right" },
-  colTotal: { width: "12%", textAlign: "right" },
+  tableRowAlt: {
+    backgroundColor: "#f8fafc",
+  },
+  colNum: { width: "6%", paddingHorizontal: 4 },
+  colProduct: { width: "44%", paddingHorizontal: 4 },
+  colUnit: { width: "14%", paddingHorizontal: 4 },
+  colQty: { width: "12%", textAlign: "right", paddingHorizontal: 4 },
+  colCost: { width: "12%", textAlign: "right", paddingHorizontal: 4 },
+  colTotal: { width: "12%", textAlign: "right", paddingHorizontal: 4 },
   totalSection: {
     flexDirection: "row",
     justifyContent: "flex-end",
@@ -113,17 +141,19 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   totalLabel: {
-    fontSize: 11,
-    fontFamily: "Helvetica-Bold",
+    fontSize: 10.5,
+    fontFamily: "NotoSansEthiopic",
+    fontWeight: "bold",
     color: "#0f172a",
   },
   totalValue: {
-    fontSize: 12,
-    fontFamily: "Helvetica-Bold",
+    fontSize: 11.5,
+    fontFamily: "NotoSansEthiopic",
+    fontWeight: "bold",
     color: BRAND.colors.primary,
   },
   notesSection: {
-    marginBottom: 30,
+    marginBottom: 24,
     padding: 8,
     borderWidth: 0.5,
     borderColor: "#e2e8f0",
@@ -131,7 +161,8 @@ const styles = StyleSheet.create({
   },
   notesTitle: {
     fontSize: 9,
-    fontFamily: "Helvetica-Bold",
+    fontFamily: "NotoSansEthiopic",
+    fontWeight: "bold",
     color: "#475569",
     marginBottom: 3,
   },
@@ -153,13 +184,27 @@ const styles = StyleSheet.create({
   },
   signatureTitle: {
     fontSize: 9,
-    fontFamily: "Helvetica-Bold",
+    fontFamily: "NotoSansEthiopic",
+    fontWeight: "bold",
     color: "#475569",
   },
   signatureDate: {
     fontSize: 8,
     color: "#94a3b8",
     marginTop: 2,
+  },
+  footer: {
+    position: "absolute",
+    bottom: 20,
+    left: 32,
+    right: 32,
+    borderTopWidth: 0.5,
+    borderTopColor: "#cbd5e1",
+    paddingTop: 6,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    fontSize: 7.5,
+    color: "#64748b",
   },
 });
 
@@ -202,6 +247,7 @@ export interface PurchaseOrderPdfProps {
     }>;
   };
   companyName: string;
+  logoUrl?: string | null;
   companyTin?: string;
   calendarPref?: "ETHIOPIAN" | "GREGORIAN";
 }
@@ -209,9 +255,11 @@ export interface PurchaseOrderPdfProps {
 export function PurchaseOrderPdfDocument({
   order,
   companyName,
+  logoUrl,
   companyTin,
   calendarPref = "ETHIOPIAN",
 }: PurchaseOrderPdfProps) {
+  const safeLogoUrl = sanitizePdfLogoUrl(logoUrl);
   const primaryDate = (date: Date) =>
     formatDateOnly(date, { calendar: calendarPref, style: "short" });
   const secondaryDate = (date: Date) =>
@@ -227,17 +275,22 @@ export function PurchaseOrderPdfDocument({
       <Page size="A4" style={styles.page}>
         {/* Header */}
         <View style={styles.headerRow}>
-          <View style={styles.titleCol}>
-            <Text style={styles.orgName}>{companyName}</Text>
-            <Text style={styles.orgSub}>
-              Warehouse: {order.warehouse.name} ({order.warehouse.code})
-            </Text>
-            {companyTin && (
-              <Text style={styles.orgSub}>TIN: {companyTin}</Text>
-            )}
-            {order.warehouse.phone && (
-              <Text style={styles.orgSub}>Phone: {order.warehouse.phone}</Text>
-            )}
+          <View style={styles.headerLeft}>
+            {safeLogoUrl ? (
+              <Image src={safeLogoUrl} style={styles.headerLogo} />
+            ) : null}
+            <View style={styles.titleCol}>
+              <Text style={styles.orgName}>{companyName}</Text>
+              <Text style={styles.orgSub}>
+                Warehouse: {order.warehouse.name} ({order.warehouse.code})
+              </Text>
+              {companyTin && (
+                <Text style={styles.orgSub}>TIN: {companyTin}</Text>
+              )}
+              {order.warehouse.phone && (
+                <Text style={styles.orgSub}>Phone: {order.warehouse.phone}</Text>
+              )}
+            </View>
           </View>
           <View style={styles.orderTitleCol}>
             <Text style={styles.orderTitle}>PURCHASE ORDER</Text>
@@ -268,7 +321,7 @@ export function PurchaseOrderPdfDocument({
         <View style={styles.infoGrid}>
           <View style={styles.infoBlock}>
             <Text style={styles.sectionTitle}>Vendor / Supplier</Text>
-            <Text style={[styles.infoText, { fontFamily: "Helvetica-Bold" }]}>
+            <Text style={[styles.infoText, { fontWeight: "bold" }]}>
               {order.supplier.name}
             </Text>
             {order.supplier.contactPerson && (
@@ -303,7 +356,7 @@ export function PurchaseOrderPdfDocument({
           </View>
           <View style={styles.infoBlock}>
             <Text style={styles.sectionTitle}>Deliver To</Text>
-            <Text style={[styles.infoText, { fontFamily: "Helvetica-Bold" }]}>
+            <Text style={[styles.infoText, { fontWeight: "bold" }]}>
               {companyName} — {order.warehouse.name}
             </Text>
             <Text style={styles.infoText}>Region: {order.warehouse.region}</Text>
@@ -320,7 +373,7 @@ export function PurchaseOrderPdfDocument({
 
         {/* Item Table */}
         <View style={styles.table}>
-          <View style={styles.tableHeader}>
+          <View style={styles.tableHeader} fixed>
             <Text style={styles.colNum}>#</Text>
             <Text style={styles.colProduct}>Item Description</Text>
             <Text style={styles.colUnit}>Unit</Text>
@@ -338,7 +391,11 @@ export function PurchaseOrderPdfDocument({
               : label;
 
             return (
-              <View key={index} style={styles.tableRow}>
+              <View
+                key={index}
+                style={[styles.tableRow, index % 2 === 1 ? styles.tableRowAlt : {}]}
+                wrap={false}
+              >
                 <Text style={styles.colNum}>{index + 1}</Text>
                 <Text style={styles.colProduct}>{fullDesc}</Text>
                 <Text style={styles.colUnit}>{item.productUnit.name}</Text>
@@ -351,7 +408,7 @@ export function PurchaseOrderPdfDocument({
         </View>
 
         {/* Totals */}
-        <View style={styles.totalSection}>
+        <View style={styles.totalSection} wrap={false}>
           <View style={styles.totalBox}>
             <Text style={styles.totalLabel}>Total Amount:</Text>
             <Text style={styles.totalValue}>{order.totalAmount} ETB</Text>
@@ -360,14 +417,14 @@ export function PurchaseOrderPdfDocument({
 
         {/* Notes if any */}
         {order.notes && (
-          <View style={styles.notesSection}>
+          <View style={styles.notesSection} wrap={false}>
             <Text style={styles.notesTitle}>Order Notes & Terms:</Text>
             <Text style={styles.notesText}>{order.notes}</Text>
           </View>
         )}
 
         {/* Signatures */}
-        <View style={styles.signatureRow}>
+        <View style={styles.signatureRow} wrap={false}>
           <View style={styles.signatureBox}>
             <Text style={styles.signatureTitle}>Authorized Signature</Text>
             <Text style={styles.signatureDate}>Warehouse Manager / Owner</Text>
@@ -376,6 +433,15 @@ export function PurchaseOrderPdfDocument({
             <Text style={styles.signatureTitle}>Supplier Acknowledgement</Text>
             <Text style={styles.signatureDate}>Date / Stamp</Text>
           </View>
+        </View>
+
+        <View style={styles.footer} fixed>
+          <Text>{companyName} — Purchase Order</Text>
+          <Text
+            render={({ pageNumber, totalPages }) =>
+              `Page ${pageNumber} of ${totalPages}`
+            }
+          />
         </View>
       </Page>
     </Document>

@@ -71,6 +71,7 @@ export async function GET(
       where: { id: "singleton" },
       select: {
         companyName: true,
+        logoDataUrl: true,
         tin: true,
       },
     });
@@ -114,6 +115,7 @@ export async function GET(
         })),
       },
       companyName: setting?.companyName || "Supply System",
+      logoUrl: setting?.logoDataUrl,
       companyTin: setting?.tin || undefined,
       calendarPref,
     });
@@ -121,12 +123,13 @@ export async function GET(
     // Generate PDF buffer
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const buffer = await renderToBuffer(pdfDocument as any);
+    const isDownload = request.nextUrl.searchParams.get("download") === "1";
 
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="${order.number}.pdf"`,
+        "Content-Disposition": `${isDownload ? "attachment" : "inline"}; filename="${order.number}.pdf"`,
       },
     });
   } catch (error) {

@@ -27,6 +27,7 @@ import {
   generateCreditExcel,
 } from "@/features/reports/excel-export";
 import { ReportPdfDocument } from "@/features/reports/pdf-export";
+import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -162,6 +163,10 @@ export async function GET(
       });
     } else {
       // PDF format
+      const setting = await db.setting.findUnique({
+        where: { id: "singleton" },
+        select: { companyName: true, logoDataUrl: true },
+      });
       let pdfElement: React.ReactElement;
       filename = `${type}-report-${dateStamp}.pdf`;
 
@@ -409,8 +414,12 @@ export async function GET(
           return new NextResponse("Invalid report type", { status: 400 });
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const pdfNode = await renderToBuffer(pdfElement as any);
+      const pdfNode = await renderToBuffer(
+        React.cloneElement(pdfElement, {
+          companyName: setting?.companyName,
+          logoUrl: setting?.logoDataUrl,
+        } as Record<string, unknown>) as unknown as Parameters<typeof renderToBuffer>[0]
+      );
       return new NextResponse(new Uint8Array(pdfNode), {
         status: 200,
         headers: {

@@ -66,7 +66,7 @@ export interface ReconciliationCreditRow {
   amount: number;
 }
 
-export interface ReconciliationRepOption {
+export interface ReconciliationStaffOption {
   id: string;
   name: string;
   image: string | null;
@@ -78,7 +78,8 @@ interface ReconciliationDetailClientProps {
   salesRepId: string;
   salesRepName: string;
   salesRepImage: string | null;
-  salesReps?: ReconciliationRepOption[];
+  salesReps?: ReconciliationStaffOption[];
+  storeKeepers?: ReconciliationStaffOption[];
   canSwitchRep?: boolean;
   cashCollected: number;
   creditCollected: number;
@@ -97,13 +98,13 @@ function StaffCircularAvatar({
   image: string | null;
 }) {
   return (
-    <Avatar className="size-7 rounded-full">
+    <Avatar className="size-6 rounded-full">
       <AvatarImage
         src={image ?? undefined}
         alt={name}
         className="rounded-full object-cover"
       />
-      <AvatarFallback className="rounded-full text-xs">
+      <AvatarFallback className="rounded-full text-[11px]">
         {name.trim().charAt(0).toUpperCase() || "S"}
       </AvatarFallback>
     </Avatar>
@@ -117,6 +118,7 @@ export function ReconciliationDetailClient({
   salesRepName,
   salesRepImage,
   salesReps = [],
+  storeKeepers = [],
   canSwitchRep = false,
   cashCollected,
   creditCollected,
@@ -140,8 +142,12 @@ export function ReconciliationDetailClient({
   const [docRefNo, setDocRefNo] = useState<string>("");
   const [machineNo, setMachineNo] = useState<string>("");
   const [explanation, setExplanation] = useState<string>("");
-  const [takeoverName, setTakeoverName] = useState<string>("");
-  const [preparedByName, setPreparedByName] = useState<string>("");
+  const [storeKeeperId, setStoreKeeperId] = useState<string>(
+    storeKeepers[0]?.id ?? ""
+  );
+
+  const selectedStoreKeeper =
+    storeKeepers.find((k) => k.id === storeKeeperId) ?? storeKeepers[0] ?? null;
 
   const actualCash = Number.isFinite(Number(actualCashInput))
     ? Number(actualCashInput)
@@ -190,14 +196,15 @@ export function ReconciliationDetailClient({
 
   return (
     <div className="space-y-6 pb-10">
-      {/* Card 1: Date, Sales Representative & Document Details */}
+      {/* Card 1: Reconciliation & Salesperson Details (2 fields per row) */}
       <Card>
-        <CardHeader className="border-b pb-3">
+        <CardHeader className="bg-muted/40 border-b pb-3">
           <CardTitle className="text-base">
             Reconciliation &amp; Salesperson Details
           </CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+        <CardContent className="grid grid-cols-1 gap-4 pt-4 sm:grid-cols-2">
+          {/* Row 1: Date | Sales Representative */}
           <div className="space-y-1.5">
             <Label htmlFor="recon-date" className="text-xs">
               Date
@@ -208,9 +215,10 @@ export function ReconciliationDetailClient({
                 value={selectedDate}
                 onChange={(nextDate) => updateQuery("date", nextDate)}
                 disabled={isPending || isSaving}
+                triggerClassName="h-9"
               />
             ) : (
-              <div className="bg-muted/30 flex h-9 items-center rounded-md border px-3 font-mono text-sm">
+              <div className="bg-background flex h-9 items-center rounded-md border px-3 font-mono text-sm">
                 {selectedDate}
               </div>
             )}
@@ -253,7 +261,7 @@ export function ReconciliationDetailClient({
                 </SelectContent>
               </Select>
             ) : (
-              <div className="bg-muted/30 flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium">
+              <div className="bg-background flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium">
                 <StaffCircularAvatar
                   name={salesRepName}
                   image={salesRepImage}
@@ -263,6 +271,7 @@ export function ReconciliationDetailClient({
             )}
           </div>
 
+          {/* Row 2: Sales Summary Document Ref. No. | Machine No. / Cash Register ID */}
           <div className="space-y-1.5">
             <Label htmlFor="recon-doc-ref" className="text-xs">
               Sales Summary Document Ref. No.
@@ -272,6 +281,7 @@ export function ReconciliationDetailClient({
               value={docRefNo}
               onChange={(e) => setDocRefNo(e.target.value)}
               placeholder="e.g. Z-0042 / Summary Ref"
+              className="h-9"
             />
           </div>
 
@@ -284,23 +294,79 @@ export function ReconciliationDetailClient({
               value={machineNo}
               onChange={(e) => setMachineNo(e.target.value)}
               placeholder="e.g. REG-001"
+              className="h-9"
             />
+          </div>
+
+          {/* Row 3: Cash Handover Person (Salesman) | Cash Takeover Person (Store Keeper) */}
+          <div className="space-y-1.5">
+            <Label className="text-xs">
+              Cash Handover Person (Salesman)
+            </Label>
+            <div className="bg-background flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium">
+              <StaffCircularAvatar name={salesRepName} image={salesRepImage} />
+              <span>{salesRepName}</span>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="recon-storekeeper" className="text-xs">
+              Cash Takeover Person (Store Keeper)
+            </Label>
+            {storeKeepers.length > 0 ? (
+              <Select
+                value={selectedStoreKeeper?.id ?? ""}
+                onValueChange={(v) => setStoreKeeperId(v ?? "")}
+              >
+                <SelectTrigger id="recon-storekeeper" className="h-9 w-full">
+                  <SelectValue placeholder="Select store keeper">
+                    {selectedStoreKeeper ? (
+                      <div className="flex items-center gap-2">
+                        <StaffCircularAvatar
+                          name={selectedStoreKeeper.name}
+                          image={selectedStoreKeeper.image}
+                        />
+                        <span>{selectedStoreKeeper.name}</span>
+                      </div>
+                    ) : (
+                      <span className="text-muted-foreground">
+                        Select store keeper
+                      </span>
+                    )}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {storeKeepers.map((sk) => (
+                    <SelectItem key={sk.id} value={sk.id}>
+                      <div className="flex items-center gap-2">
+                        <StaffCircularAvatar name={sk.name} image={sk.image} />
+                        <span>{sk.name}</span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <div className="bg-background text-muted-foreground flex h-9 items-center rounded-md border px-3 text-sm">
+                Warehouse Storekeeper
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
 
       {/* Card 2: Cash Collection Details */}
-      <Card>
-        <CardHeader className="border-b pb-3">
+      <Card className="overflow-hidden">
+        <CardHeader className="bg-muted/40 border-b pb-3">
           <CardTitle className="text-base">Cash Collection Details</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           {cashRows.length === 0 ? (
-            <div className="p-6">
+            <div className="bg-card p-6">
               <TableEmptyState title="No cash sales recorded for this date." />
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="bg-card overflow-x-auto">
               <Table>
                 <TableHeader className="bg-muted/40">
                   <TableRow>
@@ -318,7 +384,7 @@ export function ReconciliationDetailClient({
                     </TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody>
+                <TableBody className="bg-card">
                   {cashRows.map((row, idx) => (
                     <TableRow key={row.id}>
                       <TableCell className="px-4 py-2.5 font-mono text-xs">
@@ -345,29 +411,27 @@ export function ReconciliationDetailClient({
             </div>
           )}
 
-          {/* Totals below the table (matching New Sale / Purchase style) */}
-          <div className="flex justify-end border-t p-4">
-            <div className="text-right">
-              <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-                Total Cash Collected
-              </span>
-              <div className="text-primary font-mono text-lg font-bold">
-                {formatETB(cashCollected)}
-              </div>
-            </div>
+          {/* Totals below the divider (label left, ETB amount right) */}
+          <div className="bg-muted/40 flex items-center justify-between border-t px-4 py-3">
+            <span className="text-xs font-semibold tracking-wider uppercase text-muted-foreground">
+              Total Cash Collected
+            </span>
+            <span className="text-primary font-mono text-base font-bold">
+              {formatETB(cashCollected)}
+            </span>
           </div>
         </CardContent>
       </Card>
 
       {/* Card 3: Bank / Telebirr Transfer Details */}
-      <Card>
-        <CardHeader className="border-b pb-3">
+      <Card className="overflow-hidden">
+        <CardHeader className="bg-muted/40 border-b pb-3">
           <CardTitle className="text-base">
             Bank / Telebirr Transfer Details
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
+          <div className="bg-card overflow-x-auto">
             <Table>
               <TableHeader className="bg-muted/40">
                 <TableRow>
@@ -385,7 +449,7 @@ export function ReconciliationDetailClient({
                   </TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody className="bg-card">
                 {bankSummary.map((b, idx) => (
                   <TableRow key={b.bankAccountId}>
                     <TableCell className="px-4 py-2.5 font-mono text-xs">
@@ -411,10 +475,10 @@ export function ReconciliationDetailClient({
 
           {bankRows.length > 0 && (
             <div className="border-t">
-              <div className="bg-muted/20 text-muted-foreground px-4 py-2 text-xs font-semibold uppercase">
+              <div className="bg-muted/40 text-muted-foreground border-b px-4 py-2 text-xs font-semibold uppercase">
                 Transfer Invoices ({bankRows.length})
               </div>
-              <div className="overflow-x-auto">
+              <div className="bg-card overflow-x-auto">
                 <Table>
                   <TableHeader className="bg-muted/40">
                     <TableRow>
@@ -435,7 +499,7 @@ export function ReconciliationDetailClient({
                       </TableHead>
                     </TableRow>
                   </TableHeader>
-                  <TableBody>
+                  <TableBody className="bg-card">
                     {bankRows.map((row) => (
                       <TableRow key={row.id}>
                         <TableCell className="px-4 py-2.5 font-mono text-xs font-semibold">
@@ -474,40 +538,40 @@ export function ReconciliationDetailClient({
             </div>
           )}
 
-          {/* Totals below the table */}
-          <div className="flex flex-wrap justify-end gap-8 border-t p-4">
-            <div className="text-right">
-              <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+          {/* Totals below the divider (label left, ETB amount right) */}
+          <div className="bg-muted/40 space-y-2 border-t px-4 py-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold tracking-wider uppercase text-muted-foreground">
                 Total Bank Transfer
               </span>
-              <div className="font-mono text-lg font-bold">
+              <span className="font-mono text-base font-bold">
                 {formatETB(bankTotal)}
-              </div>
+              </span>
             </div>
-            <div className="text-right">
-              <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+            <div className="flex items-center justify-between border-t pt-2">
+              <span className="text-xs font-semibold tracking-wider uppercase text-muted-foreground">
                 Total Collection (Cash + Bank Transfer)
               </span>
-              <div className="text-primary font-mono text-lg font-bold">
+              <span className="text-primary font-mono text-base font-bold">
                 {formatETB(totalCollection)}
-              </div>
+              </span>
             </div>
           </div>
         </CardContent>
       </Card>
 
       {/* Card 4: Credit Sales */}
-      <Card>
-        <CardHeader className="border-b pb-3">
+      <Card className="overflow-hidden">
+        <CardHeader className="bg-muted/40 border-b pb-3">
           <CardTitle className="text-base">Credit Sales</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           {creditRows.length === 0 ? (
-            <div className="p-6">
+            <div className="bg-card p-6">
               <TableEmptyState title="No credit sales recorded for this date." />
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="bg-card overflow-x-auto">
               <Table>
                 <TableHeader className="bg-muted/40">
                   <TableRow>
@@ -528,7 +592,7 @@ export function ReconciliationDetailClient({
                     </TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody>
+                <TableBody className="bg-card">
                   {creditRows.map((row, idx) => (
                     <TableRow key={row.id}>
                       <TableCell className="px-4 py-2.5 font-mono text-xs">
@@ -563,23 +627,21 @@ export function ReconciliationDetailClient({
             </div>
           )}
 
-          {/* Totals below the table */}
-          <div className="flex justify-end border-t p-4">
-            <div className="text-right">
-              <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-                Total Credit Sales
-              </span>
-              <div className="text-primary font-mono text-lg font-bold">
-                {formatETB(creditCollected)}
-              </div>
-            </div>
+          {/* Totals below the divider (label left, ETB amount right) */}
+          <div className="bg-muted/40 flex items-center justify-between border-t px-4 py-3">
+            <span className="text-xs font-semibold tracking-wider uppercase text-muted-foreground">
+              Total Credit Sales
+            </span>
+            <span className="text-primary font-mono text-base font-bold">
+              {formatETB(creditCollected)}
+            </span>
           </div>
         </CardContent>
       </Card>
 
-      {/* Card 5: Reconciliation Totals, Cash Verification & Signatures */}
-      <Card>
-        <CardHeader className="border-b pb-3">
+      {/* Card 5: Reconciliation Summary & Verification (No Signatures) */}
+      <Card className="overflow-hidden">
+        <CardHeader className="bg-muted/40 border-b pb-3">
           <CardTitle className="text-base">
             Reconciliation Summary &amp; Verification
           </CardTitle>
@@ -614,120 +676,73 @@ export function ReconciliationDetailClient({
             </div>
           </div>
 
-          {/* Summary Totals with Dividers (New Sale / Purchase style) */}
-          <div className="flex justify-end border-t pt-4">
-            <div className="w-full max-w-md space-y-2 text-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">
-                  Total Collection (Cash + Bank Transfer)
-                </span>
-                <span className="font-mono font-semibold">
-                  {formatETB(totalCollection)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Total Credit Sales</span>
-                <span className="font-mono font-semibold">
-                  {formatETB(creditCollected)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between border-t pt-2">
-                <span className="font-medium">
-                  Total Cash Collection + Credit Sales
-                </span>
-                <span className="font-mono font-bold">
-                  {formatETB(totalCashAndCredit)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="font-medium">
-                  Total Sales Value (from Sales Summary)
-                </span>
-                <span className="font-mono font-bold">
-                  {formatETB(totalSales)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between border-t pt-2">
-                <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-                  Shortage / Overage
-                </span>
-                <span
-                  className={`inline-flex items-center gap-1.5 font-mono text-lg font-bold ${
-                    Math.abs(variance) < 0.01
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : variance < 0
-                        ? "text-destructive"
-                        : "text-amber-600 dark:text-amber-400"
-                  }`}
-                >
-                  {Math.abs(variance) < 0.01 ? (
-                    <CheckCircle2 className="h-4 w-4" />
-                  ) : (
-                    <AlertTriangle className="h-4 w-4" />
-                  )}
-                  {formatETB(variance)}
-                </span>
-              </div>
+          <div className="bg-muted/40 -mx-6 -mb-6 space-y-2 border-t px-6 py-4 text-sm">
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">
+                Total Collection (Cash + Bank Transfer)
+              </span>
+              <span className="font-mono font-semibold">
+                {formatETB(totalCollection)}
+              </span>
             </div>
-          </div>
-
-          {/* Signatures & Verification */}
-          <div className="grid gap-4 border-t pt-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="space-y-1.5">
-              <p className="text-xs font-medium">
-                Cash Handover Person (Salesperson)
-              </p>
-              <div className="flex items-center gap-2">
-                <StaffCircularAvatar
-                  name={salesRepName}
-                  image={salesRepImage}
-                />
-                <span className="text-muted-foreground text-xs">
-                  {salesRepName}
-                </span>
-              </div>
-              <div className="border-b pt-4" />
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Total Credit Sales</span>
+              <span className="font-mono font-semibold">
+                {formatETB(creditCollected)}
+              </span>
             </div>
-            <div className="space-y-1">
-              <p className="text-xs font-medium">Cash Takeover Person</p>
-              <Input
-                value={takeoverName}
-                onChange={(e) => setTakeoverName(e.target.value)}
-                placeholder="Name"
-                className="h-7 text-xs print:border-0 print:px-0"
-              />
-              <div className="border-b pt-4" />
+            <div className="flex items-center justify-between border-t pt-2">
+              <span className="font-medium">
+                Total Cash Collection + Credit Sales
+              </span>
+              <span className="font-mono font-bold">
+                {formatETB(totalCashAndCredit)}
+              </span>
             </div>
-            <div className="space-y-1">
-              <p className="text-xs font-medium">Prepared By</p>
-              <Input
-                value={preparedByName}
-                onChange={(e) => setPreparedByName(e.target.value)}
-                placeholder="Name"
-                className="h-7 text-xs print:border-0 print:px-0"
-              />
-              <div className="border-b pt-4" />
+            <div className="flex items-center justify-between">
+              <span className="font-medium">
+                Total Sales Value (from Sales Summary)
+              </span>
+              <span className="font-mono font-bold">
+                {formatETB(totalSales)}
+              </span>
             </div>
-            <div className="space-y-1">
-              <p className="text-xs font-medium">Supervisor</p>
-              <p className="text-muted-foreground text-xs">Signature</p>
-              <div className="border-b pt-6" />
-            </div>
-          </div>
-
-          {mode === "create" && (
-            <div className="flex justify-end border-t pt-4">
-              <Button
-                type="button"
-                onClick={handleSaveReconciliation}
-                disabled={isSaving || isPending}
-                className="gap-2"
+            <div className="flex items-center justify-between border-t pt-2">
+              <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+                Shortage / Overage
+              </span>
+              <span
+                className={`inline-flex items-center gap-1.5 font-mono text-lg font-bold ${
+                  Math.abs(variance) < 0.01
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : variance < 0
+                      ? "text-destructive"
+                      : "text-amber-600 dark:text-amber-400"
+                }`}
               >
-                <Save className="size-4" />
-                {isSaving ? "Saving..." : "Save Reconciliation"}
-              </Button>
+                {Math.abs(variance) < 0.01 ? (
+                  <CheckCircle2 className="h-4 w-4" />
+                ) : (
+                  <AlertTriangle className="h-4 w-4" />
+                )}
+                {formatETB(variance)}
+              </span>
             </div>
-          )}
+
+            {mode === "create" && (
+              <div className="flex justify-end border-t pt-4">
+                <Button
+                  type="button"
+                  onClick={handleSaveReconciliation}
+                  disabled={isSaving || isPending}
+                  className="gap-2"
+                >
+                  <Save className="size-4" />
+                  {isSaving ? "Saving..." : "Save Reconciliation"}
+                </Button>
+              </div>
+            )}
+          </div>
         </CardContent>
       </Card>
     </div>

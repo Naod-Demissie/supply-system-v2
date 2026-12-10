@@ -1,7 +1,7 @@
 import React from "react";
 import { Document, Page, Text, View, StyleSheet, Image } from "@react-pdf/renderer";
 import { formatEatDateTime } from "@/lib/calendar/date-utils";
-import { registerEthiopicPdfFonts } from "@/lib/pdf/fonts";
+import { registerEthiopicPdfFonts, sanitizePdfLogoUrl } from "@/lib/pdf/fonts";
 import { resolvePaymentMethodInfo } from "@/lib/constants/payment-methods";
 import { PaymentMethod } from "@prisma/client";
 import { BRAND } from "@/config/brand";
@@ -11,7 +11,9 @@ registerEthiopicPdfFonts();
 
 const styles = StyleSheet.create({
   page: {
-    padding: 36,
+    paddingTop: 32,
+    paddingHorizontal: 32,
+    paddingBottom: 56,
     fontSize: 9,
     fontFamily: "NotoSansEthiopic",
     color: "#1e293b",
@@ -100,10 +102,12 @@ const styles = StyleSheet.create({
   tableHeader: {
     flexDirection: "row",
     backgroundColor: "#f1f5f9",
+    borderTopWidth: 0.75,
+    borderTopColor: "#cbd5e1",
     borderBottomWidth: 1,
     borderBottomColor: "#cbd5e1",
-    paddingVertical: 5,
-    paddingHorizontal: 6,
+    paddingVertical: 5.5,
+    paddingHorizontal: 4,
     fontFamily: "NotoSansEthiopic",
     fontWeight: "bold",
     fontSize: 8.5,
@@ -114,8 +118,14 @@ const styles = StyleSheet.create({
     borderBottomWidth: 0.5,
     borderBottomColor: "#e2e8f0",
     paddingVertical: 5,
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
     fontSize: 8.5,
+  },
+  tableRowAlt: {
+    backgroundColor: "#f8fafc",
+  },
+  tableCell: {
+    paddingHorizontal: 4,
   },
   totalsSection: {
     flexDirection: "row",
@@ -146,13 +156,17 @@ const styles = StyleSheet.create({
     color: BRAND.colors.primary,
   },
   footer: {
-    marginTop: 20,
+    position: "absolute",
+    bottom: 20,
+    left: 32,
+    right: 32,
     borderTopWidth: 0.5,
     borderTopColor: "#cbd5e1",
-    paddingTop: 8,
-    textAlign: "center",
-    fontSize: 8,
-    color: "#94a3b8",
+    paddingTop: 6,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    fontSize: 7.5,
+    color: "#64748b",
   },
 });
 
@@ -216,19 +230,21 @@ export function SalePdfDocument({
   const secondaryCalendarLabel =
     calendarPref === "ETHIOPIAN" ? "G.C." : "E.C.";
 
+  const safeLogoUrl = sanitizePdfLogoUrl(sale.logoUrl);
+
   return (
     <Document>
       <Page size="A4" style={styles.page}>
         {/* Header */}
         <View style={styles.headerRow}>
           <View style={styles.headerLeft}>
-            {sale.logoUrl ? (
+            {safeLogoUrl ? (
               <Image
-                src={sale.logoUrl}
+                src={safeLogoUrl}
                 style={styles.headerLogo}
               />
             ) : null}
-            <View style={sale.logoUrl ? styles.headerLeftDetails : styles.headerLeftDetailsNoLogo}>
+            <View style={safeLogoUrl ? styles.headerLeftDetails : styles.headerLeftDetailsNoLogo}>
               <Text style={styles.orgTitle}>{sale.companyName}</Text>
               <Text style={styles.subText}>
                 Warehouse: {sale.warehouse.name} ({sale.warehouse.code})
@@ -272,18 +288,22 @@ export function SalePdfDocument({
 
         {/* Item Table */}
         <View style={styles.table}>
-          <View style={styles.tableHeader}>
-            <Text style={{ width: "8%" }}>#</Text>
-            <Text style={{ width: "47%" }}>Item Description</Text>
-            <Text style={{ width: "15%" }}>Unit</Text>
-            <Text style={{ width: "10%", textAlign: "right" }}>Qty</Text>
-            <Text style={{ width: "10%", textAlign: "right" }}>Price</Text>
-            <Text style={{ width: "10%", textAlign: "right" }}>Total</Text>
+          <View style={styles.tableHeader} fixed>
+            <Text style={[styles.tableCell, { width: "8%" }]}>#</Text>
+            <Text style={[styles.tableCell, { width: "47%" }]}>Item Description</Text>
+            <Text style={[styles.tableCell, { width: "15%" }]}>Unit</Text>
+            <Text style={[styles.tableCell, { width: "10%", textAlign: "right" }]}>Qty</Text>
+            <Text style={[styles.tableCell, { width: "10%", textAlign: "right" }]}>Price</Text>
+            <Text style={[styles.tableCell, { width: "10%", textAlign: "right" }]}>Total</Text>
           </View>
           {sale.items.map((it, idx) => (
-            <View key={idx} style={styles.tableRow}>
-              <Text style={{ width: "8%" }}>{idx + 1}</Text>
-              <View style={{ width: "47%" }}>
+            <View
+              key={idx}
+              style={[styles.tableRow, idx % 2 === 1 ? styles.tableRowAlt : {}]}
+              wrap={false}
+            >
+              <Text style={[styles.tableCell, { width: "8%" }]}>{idx + 1}</Text>
+              <View style={[styles.tableCell, { width: "47%" }]}>
                 <Text>{it.productName}</Text>
                 {it.batchNumber ? (
                   <Text style={{ fontSize: 7, color: "#64748b", marginTop: 1.5 }}>
@@ -296,16 +316,16 @@ export function SalePdfDocument({
                   </Text>
                 ) : null}
               </View>
-              <Text style={{ width: "15%" }}>{it.unitName}</Text>
-              <Text style={{ width: "10%", textAlign: "right" }}>{it.quantity}</Text>
-              <Text style={{ width: "10%", textAlign: "right" }}>{it.unitPrice}</Text>
-              <Text style={{ width: "10%", textAlign: "right" }}>{it.lineTotal}</Text>
+              <Text style={[styles.tableCell, { width: "15%" }]}>{it.unitName}</Text>
+              <Text style={[styles.tableCell, { width: "10%", textAlign: "right" }]}>{it.quantity}</Text>
+              <Text style={[styles.tableCell, { width: "10%", textAlign: "right" }]}>{it.unitPrice}</Text>
+              <Text style={[styles.tableCell, { width: "10%", textAlign: "right" }]}>{it.lineTotal}</Text>
             </View>
           ))}
         </View>
 
         {/* Totals & Payments */}
-        <View style={styles.totalsSection}>
+        <View style={styles.totalsSection} wrap={false}>
           <View style={styles.totalsBox}>
             <View style={styles.totalLine}>
               <Text>Subtotal (Ex-VAT):</Text>
@@ -346,8 +366,13 @@ export function SalePdfDocument({
         </View>
 
         {/* Footer */}
-        <View style={styles.footer}>
+        <View style={styles.footer} fixed>
           <Text>{sale.receiptFooter || "Thank you for your purchase!"}</Text>
+          <Text
+            render={({ pageNumber, totalPages }) =>
+              `Page ${pageNumber} of ${totalPages}`
+            }
+          />
         </View>
       </Page>
     </Document>

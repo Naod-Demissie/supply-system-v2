@@ -10,6 +10,7 @@ import {
   StandardDocumentPdf,
   type StandardDocumentPdfProps,
 } from "@/components/shared/StandardDocumentPdf";
+import { sanitizePdfLogoUrl } from "@/lib/pdf/fonts";
 
 export async function getPdfRequestContext(
   request: NextRequest,
@@ -43,33 +44,67 @@ export async function getPdfRequestContext(
 
   const setting = await db.setting.findUnique({
     where: { id: "singleton" },
-    select: { companyName: true, tin: true, phone: true, receiptFooter: true },
+    select: {
+      companyName: true,
+      logoDataUrl: true,
+      tin: true,
+      vatRegistrationNo: true,
+      phone: true,
+      address: true,
+      receiptFooter: true,
+    },
   });
 
   return {
     user,
     calendarPref,
     companyName: setting?.companyName ?? "Supply System",
+    logoUrl: sanitizePdfLogoUrl(setting?.logoDataUrl),
     companyTin: setting?.tin,
+    vatRegistrationNo: setting?.vatRegistrationNo,
     companyPhone: setting?.phone,
+    companyAddress: setting?.address,
     footerText: setting?.receiptFooter,
   };
 }
 
-export async function renderStandardPdfResponse(
-  props: StandardDocumentPdfProps,
-  filename: string
+export function buildPdfHttpResponse(
+  buffer: Uint8Array | Buffer,
+  filename: string,
+  request?: NextRequest
 ) {
-  const buffer = await renderToBuffer(
-    React.createElement(StandardDocumentPdf, props) as unknown as React.ReactElement<
-      React.ComponentProps<typeof StandardDocumentPdf>
-    >
-  );
+  const isDownload = request?.nextUrl.searchParams.get("download") === "1";
+  const disposition = isDownload ? "attachment" : "inline";
   return new NextResponse(new Uint8Array(buffer), {
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="${filename}"`,
+      "Content-Disposition": `${disposition}; filename="${filename}"`,
     },
   });
+}
+
+export async function renderStandardPdfResponse(
+  props: StandardDocumentPdfProps,
+  filename: string,
+  request?: NextRequest
+) {
+  let resolvedLogoUrl = sanitizePdfLogoUrl(props.logoUrl);
+  if (props.logoUrl === undefined) {
+    const setting = await db.setting.findUnique({
+      where: { id: "singleton" },
+      select: { logoDataUrl: true },
+    });
+    resolvedLogoUrl = sanitizePdfLogoUrl(setting?.logoDataUrl);
+  }
+
+  const buffer = await renderToBuffer(
+    React.createElement(StandardDocumentPdf, {
+      ...props,
+      logoUrl: resolvedLogoUrl,
+    }) as unknown as React.ReactElement<
+      React.ComponentProps<typeof StandardDocumentPdf>
+    >
+  );
+  return buildPdfHttpResponse(buffer, filename, request);
 }

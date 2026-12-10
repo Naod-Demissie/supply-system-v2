@@ -8,7 +8,7 @@ import React from "react";
 import { DeliveryNotePdfDocument } from "@/components/orders/DeliveryNotePdfDocument";
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   props: { params: Promise<{ id: string }> }
 ) {
   const session = await getSession();
@@ -47,7 +47,7 @@ export async function GET(
       }),
       db.setting.findUnique({
         where: { id: "singleton" },
-        select: { companyName: true },
+        select: { companyName: true, logoDataUrl: true },
       }),
     ]);
 
@@ -63,6 +63,7 @@ export async function GET(
     const buffer = await renderToBuffer(
       React.createElement(DeliveryNotePdfDocument, {
         companyName: setting?.companyName ?? "Supply Distribution",
+        logoUrl: setting?.logoDataUrl,
         orderNumber: order.number,
         orderDate: new Date(order.createdAt).toLocaleDateString(),
         warehouseName: order.warehouse?.name ?? "Unassigned",
@@ -80,11 +81,12 @@ export async function GET(
       }) as unknown as React.ReactElement<DocumentProps>
     );
 
+    const isDownload = request.nextUrl.searchParams.get("download") === "1";
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="delivery-note-${order.number}.pdf"`,
+        "Content-Disposition": `${isDownload ? "attachment" : "inline"}; filename="delivery-note-${order.number}.pdf"`,
       },
     });
   } catch (err) {
