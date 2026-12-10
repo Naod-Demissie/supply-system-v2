@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DateFilterDropdown } from "@/components/shared/DateFilterDropdown";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
@@ -314,12 +314,17 @@ export function SalesSummaryClient({
       {detailView && activeDate && (
         <div className="space-y-4">
           <div className="flex items-center gap-3 border-b pb-4">
-            <Button asChild size="sm" variant="outline" className="gap-2">
-              <Link href={backHref}>
-                <ArrowLeft className="size-4" />
-                Back
-              </Link>
-            </Button>
+            <Link
+              href={backHref}
+              className={buttonVariants({
+                size: "sm",
+                variant: "outline",
+                className: "gap-2",
+              })}
+            >
+              <ArrowLeft className="size-4" />
+              Back
+            </Link>
             <div className="h-7 border-l" />
             <h2 className="text-base font-semibold">
               Daily sales details <span className="font-mono text-primary">{activeDate}</span>

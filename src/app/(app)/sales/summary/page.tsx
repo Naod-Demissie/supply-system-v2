@@ -84,9 +84,6 @@ export default async function SalesSummaryPage({
     },
     include: {
       soldBy: { select: { id: true, name: true, image: true } },
-      bankAccount: {
-        select: { id: true, bankName: true, accountNumber: true, name: true },
-      },
       customer: { select: { id: true, businessName: true, phone: true } },
       bankAccount: {
         select: { id: true, bankName: true, accountNumber: true, name: true },
@@ -130,6 +127,7 @@ export default async function SalesSummaryPage({
       soldAtIso: s.soldAt.toISOString(),
       soldById: s.soldBy.id,
       soldByName: s.soldBy.name,
+      soldByImage: s.soldBy.image,
       customerId: s.customer.id,
       customerName: s.customer.businessName,
       customerPhone: s.customer.phone ?? "",
@@ -158,7 +156,6 @@ export default async function SalesSummaryPage({
     select: { id: true, name: true, bankName: true, accountNumber: true },
     orderBy: [{ bankName: "asc" }, { name: "asc" }],
   });
-  soldByImage: s.soldBy.image,
 
   return (
     <div className="space-y-6">

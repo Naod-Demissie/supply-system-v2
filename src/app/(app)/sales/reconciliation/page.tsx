@@ -79,11 +79,17 @@ export default async function EndOfDayReconciliationPage({
       ? queryParams.date
       : getTodayDateString();
 
-  const repOptions = salesReps.length > 0
-    ? salesReps
-    : user.role === Role.SALES
-      ? [{ id: user.id, name: user.name, image: user.image }]
-      : [];
+  const repOptions = (
+    salesReps.length > 0
+      ? salesReps
+      : user.role === Role.SALES
+        ? [{ id: user.id, name: user.name, image: user.image ?? null }]
+        : []
+  ).map((rep) => ({
+    id: rep.id,
+    name: rep.name,
+    image: rep.image ?? null,
+  }));
 
   const selectedRepId = canSwitchRep
     ? queryParams.soldById && repOptions.some((r) => r.id === queryParams.soldById)
@@ -108,7 +114,7 @@ export default async function EndOfDayReconciliationPage({
       },
       include: {
         customer: { select: { businessName: true, phone: true } },
-        bankAccount: { select: { bankName: true, accountNumber: true, name: true } },
+        bankAccount: { select: { id: true, bankName: true, accountNumber: true, name: true } },
       },
       orderBy: [{ soldAt: "asc" }],
     }),
