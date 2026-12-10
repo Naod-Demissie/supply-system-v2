@@ -150,10 +150,6 @@ export async function GET(
           { label: "Sales Person", value: ret.salesUser.name },
           { label: "Van Plate", value: ret.vanWarehouse.code },
           {
-            label: "Destination Warehouse",
-            value: `${ret.warehouse.name} (${ret.warehouse.code})`,
-          },
-          {
             label: "Approved By",
             value: ret.countedBy?.name ?? "Pending Approval",
           },

@@ -107,6 +107,7 @@ export async function getOnlineOrderDetail(id: string) {
               id: true,
               name: true,
               sku: true,
+              imageUrl: true,
               vatApplicable: true,
               chargeDelivery: true,
               deliveryFee: true,

@@ -58,8 +58,7 @@ export default async function StockReturnDetailPage({
             {stockReturn.salesUser.name} · Van Plate:{" "}
             <span className="font-mono font-medium">
               {stockReturn.vanWarehouse.code}
-            </span>{" "}
-            → {stockReturn.warehouse.name}
+            </span>
           </p>
         </div>
       </RecordPageHeader>

@@ -24,7 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Check, X, Truck, PackageCheck } from "lucide-react";
+import { Check, X, Truck, Package, PackageCheck } from "lucide-react";
 import { PdfActions } from "@/components/shared/PdfActions";
 
 interface OrderDetailProps {
@@ -218,10 +218,28 @@ export function OrderDetailClient({
                       return (
                         <tr key={item.id}>
                           <td className="py-2.5 pr-3">
-                            <div className="font-medium">{item.product.name}</div>
-                            <div className="text-xs text-muted-foreground">
-                              {item.productUnit.name} (×{item.productUnit.factor}) @{" "}
-                              {Number(item.unitPrice).toFixed(2)} ETB
+                            <div className="flex items-center gap-3">
+                              <div className="bg-muted/40 relative size-10 shrink-0 overflow-hidden rounded-md border">
+                                {item.product.imageUrl ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={item.product.imageUrl}
+                                    alt={item.product.name}
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  <div className="text-muted-foreground flex h-full w-full items-center justify-center">
+                                    <Package className="size-4 opacity-40" />
+                                  </div>
+                                )}
+                              </div>
+                              <div>
+                                <div className="font-medium">{item.product.name}</div>
+                                <div className="text-xs text-muted-foreground">
+                                  {item.productUnit.name} (×{item.productUnit.factor}) @{" "}
+                                  {Number(item.unitPrice).toFixed(2)} ETB
+                                </div>
+                              </div>
                             </div>
                           </td>
                           <td className="px-2 py-2.5 text-right">{item.quantity}</td>

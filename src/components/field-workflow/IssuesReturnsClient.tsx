@@ -16,6 +16,8 @@ import {
   type InventorySummaryData,
 } from "@/components/inventory/InventorySummaryCards";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
+import { TablePagination } from "@/components/shared/TablePagination";
+import { TableSortHeader } from "@/components/shared/TableSortHeader";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { StaffAvatar } from "@/components/shared/StaffAvatar";
 import { useCalendarPreference } from "@/components/shared/useCalendarPreference";
@@ -123,6 +125,12 @@ export function IssuesReturnsClient({
   const basePath =
     initialTab === "returns" ? "/inventory/returns" : "/inventory/issues";
 
+  const sortBy = searchParams.get("sortBy") ?? "date";
+  const sortDirection =
+    searchParams.get("sortDirection") === "asc" ? "asc" : "desc";
+  const page = Math.max(1, Number(searchParams.get("page")) || 1);
+  const pageSize = Math.max(1, Number(searchParams.get("pageSize")) || 20);
+
   const updateQuery = (updates: Record<string, string | undefined>) => {
     const params = new URLSearchParams(searchParams.toString());
     params.delete("tab");
@@ -132,6 +140,20 @@ export function IssuesReturnsClient({
     }
     const query = params.toString();
     router.replace(`${basePath}${query ? `?${query}` : ""}`);
+  };
+
+  const changeSort = (field: string) => {
+    const direction =
+      sortBy === field && sortDirection === "asc" ? "desc" : "asc";
+    updateQuery({ sortBy: field, sortDirection: direction, page: "1" });
+  };
+
+  const changePage = (nextPage: number) => {
+    updateQuery({ page: String(nextPage) });
+  };
+
+  const changePageSize = (nextPageSize: number) => {
+    updateQuery({ pageSize: String(nextPageSize), page: "1" });
   };
 
   const handleDateRangeChange = (value?: DateRangePickerValue) => {
@@ -253,7 +275,44 @@ export function IssuesReturnsClient({
       createdAt: issue.createdAt,
       issue,
     })),
-  ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  ].sort((a, b) => {
+    const getField = (row: typeof a) => {
+      if (sortBy === "number") {
+        return row.type === "request" ? row.request.number : row.issue.number;
+      }
+      if (sortBy === "salesRep") {
+        return row.type === "request"
+          ? row.request.salesUser.name
+          : row.issue.salesUser.name;
+      }
+      if (sortBy === "status") {
+        return row.type === "request" ? row.request.status : row.issue.status;
+      }
+      return row.createdAt;
+    };
+    const cmp = getField(a).localeCompare(getField(b));
+    return sortDirection === "asc" ? cmp : -cmp;
+  });
+
+  const sortedReturns = [...returns].sort((a, b) => {
+    const getField = (row: ReturnRow) => {
+      if (sortBy === "number") return row.number;
+      if (sortBy === "salesRep") return row.salesUser.name;
+      if (sortBy === "status") return row.status;
+      return row.submittedAt;
+    };
+    const cmp = getField(a).localeCompare(getField(b));
+    return sortDirection === "asc" ? cmp : -cmp;
+  });
+
+  const paginatedIssues = issueTableRows.slice(
+    (page - 1) * pageSize,
+    page * pageSize
+  );
+  const paginatedReturns = sortedReturns.slice(
+    (page - 1) * pageSize,
+    page * pageSize
+  );
 
   return (
     <div className="space-y-6">
@@ -291,28 +350,62 @@ export function IssuesReturnsClient({
               )}
             </div>
           </div>
-          <div className="bg-card overflow-hidden rounded-lg border shadow-xs">
+          <section className="bg-card overflow-hidden rounded-xl border">
             {issueTableRows.length === 0 ? (
-              <TableEmptyState title={"No stock issues found for this date range."} />
+              <div className="p-6">
+                <TableEmptyState title={"No stock issues found for this date range."} />
+              </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[720px] text-sm">
                   <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs font-semibold uppercase">
                     <tr>
-                      <th className="px-4 py-3">{"Issue #"}</th>
-                      <th className="px-4 py-3">{"Van / Sales Rep"}</th>
+                      <th className="px-4 py-3">
+                        <TableSortHeader
+                          field="number"
+                          title={"Issue #"}
+                          activeField={sortBy}
+                          direction={sortDirection}
+                          onSort={changeSort}
+                        />
+                      </th>
+                      <th className="px-4 py-3">
+                        <TableSortHeader
+                          field="salesRep"
+                          title={"Van / Sales Rep"}
+                          activeField={sortBy}
+                          direction={sortDirection}
+                          onSort={changeSort}
+                        />
+                      </th>
                       <th className="px-4 py-3">{"Products"}</th>
-                      <th className="px-4 py-3">{"Created"}</th>
-                      <th className="px-4 py-3">{"Status"}</th>
+                      <th className="px-4 py-3">
+                        <TableSortHeader
+                          field="date"
+                          title={"Created"}
+                          activeField={sortBy}
+                          direction={sortDirection}
+                          onSort={changeSort}
+                        />
+                      </th>
+                      <th className="px-4 py-3">
+                        <TableSortHeader
+                          field="status"
+                          title={"Status"}
+                          activeField={sortBy}
+                          direction={sortDirection}
+                          onSort={changeSort}
+                        />
+                      </th>
                       <th className="px-4 py-3 text-right">{"Action"}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-border divide-y">
-                    {issueTableRows.map((row) =>
+                  <tbody className="divide-y">
+                    {paginatedIssues.map((row) =>
                       row.type === "request" ? (
                         <tr
                           key={`request-${row.id}`}
-                          className="hover:bg-muted/20"
+                          className="hover:bg-muted/30"
                         >
                           <td className="px-4 py-3 font-mono font-semibold">
                             {row.request.number}
@@ -329,7 +422,7 @@ export function IssuesReturnsClient({
                             </td>
                             <td className="px-4 py-3">
                               <div className="space-y-1">
-                                {row.request.items.map((item, index) => (
+                                {row.request.items.slice(0, 3).map((item, index) => (
                                   <div key={`${item.product.id}-${index}`}>
                                     <span className="font-medium">
                                       {item.product.name}
@@ -340,6 +433,11 @@ export function IssuesReturnsClient({
                                     </span>
                                   </div>
                                 ))}
+                                {row.request.items.length > 3 && (
+                                  <div className="text-muted-foreground text-xs font-medium">
+                                    +{row.request.items.length - 3} more
+                                  </div>
+                                )}
                               </div>
                             </td>
                             <td className="px-4 py-3">
@@ -383,7 +481,7 @@ export function IssuesReturnsClient({
                         ) : (
                           <tr
                             key={`issue-${row.id}`}
-                            className="hover:bg-muted/20"
+                            className="hover:bg-muted/30"
                           >
                             <td className="px-4 py-3 font-mono font-semibold">
                               <Link
@@ -408,20 +506,32 @@ export function IssuesReturnsClient({
                             </td>
                             <td className="px-4 py-3">
                               <div className="space-y-1">
-                                {aggregateProductQuantities(
-                                  row.issue.items,
-                                  (item) => item.quantity
-                                ).map(({ product, quantity }) => (
-                                  <div key={product.id}>
-                                    <span className="font-medium">
-                                      {product.name}
-                                    </span>{" "}
-                                    <span className="text-muted-foreground">
-                                      {formatNumber(quantity)}{" "}
-                                      {product.baseUnitName}
-                                    </span>
-                                  </div>
-                                ))}
+                                {(() => {
+                                  const agg = aggregateProductQuantities(
+                                    row.issue.items,
+                                    (item) => item.quantity
+                                  );
+                                  return (
+                                    <>
+                                      {agg.slice(0, 3).map(({ product, quantity }) => (
+                                        <div key={product.id}>
+                                          <span className="font-medium">
+                                            {product.name}
+                                          </span>{" "}
+                                          <span className="text-muted-foreground">
+                                            {formatNumber(quantity)}{" "}
+                                            {product.baseUnitName}
+                                          </span>
+                                        </div>
+                                      ))}
+                                      {agg.length > 3 && (
+                                        <div className="text-muted-foreground text-xs font-medium">
+                                          +{agg.length - 3} more
+                                        </div>
+                                      )}
+                                    </>
+                                  );
+                                })()}
                               </div>
                             </td>
                             <td className="px-4 py-3">
@@ -454,7 +564,14 @@ export function IssuesReturnsClient({
                   </table>
               </div>
             )}
-          </div>
+          </section>
+          <TablePagination
+            page={page}
+            pageSize={pageSize}
+            totalCount={issueTableRows.length}
+            onPageChange={changePage}
+            onPageSizeChange={changePageSize}
+          />
         </div>
       ) : (
         <div className="space-y-4">
@@ -470,26 +587,59 @@ export function IssuesReturnsClient({
               </Link>
             )}
           </div>
-          <div className="bg-card overflow-hidden rounded-lg border shadow-xs">
-            {returns.length === 0 ? (
-              <TableEmptyState title={"No stock returns found for this date range."} />
+          <section className="bg-card overflow-hidden rounded-xl border">
+            {sortedReturns.length === 0 ? (
+              <div className="p-6">
+                <TableEmptyState title={"No stock returns found for this date range."} />
+              </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[720px] text-sm">
-                  <thead className="bg-muted/40 text-muted-foreground border-b text-xs font-semibold uppercase">
+                  <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs font-semibold uppercase">
                     <tr>
-                      <th className="px-4 py-3 text-left">{"Return #"}</th>
-                      <th className="px-4 py-3 text-left">{"Sales Rep"}</th>
-                      <th className="px-4 py-3 text-left">{"Destination Warehouse"}</th>
-                      <th className="px-4 py-3 text-left">{"Products"}</th>
-                      <th className="px-4 py-3 text-left">{"Submitted"}</th>
-                      <th className="px-4 py-3 text-left">{"Status"}</th>
+                      <th className="px-4 py-3">
+                        <TableSortHeader
+                          field="number"
+                          title={"Return #"}
+                          activeField={sortBy}
+                          direction={sortDirection}
+                          onSort={changeSort}
+                        />
+                      </th>
+                      <th className="px-4 py-3">
+                        <TableSortHeader
+                          field="salesRep"
+                          title={"Sales Rep"}
+                          activeField={sortBy}
+                          direction={sortDirection}
+                          onSort={changeSort}
+                        />
+                      </th>
+                      <th className="px-4 py-3">{"Products"}</th>
+                      <th className="px-4 py-3">
+                        <TableSortHeader
+                          field="date"
+                          title={"Submitted"}
+                          activeField={sortBy}
+                          direction={sortDirection}
+                          onSort={changeSort}
+                        />
+                      </th>
+                      <th className="px-4 py-3">
+                        <TableSortHeader
+                          field="status"
+                          title={"Status"}
+                          activeField={sortBy}
+                          direction={sortDirection}
+                          onSort={changeSort}
+                        />
+                      </th>
                       <th className="px-4 py-3 text-right">{"Action"}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-border divide-y">
-                    {returns.map((stockReturn) => (
-                      <tr key={stockReturn.id} className="hover:bg-muted/20">
+                  <tbody className="divide-y">
+                    {paginatedReturns.map((stockReturn) => (
+                      <tr key={stockReturn.id} className="hover:bg-muted/30">
                         <td className="px-4 py-3 font-mono font-semibold">
                           <Link
                             href={`/inventory/returns/${stockReturn.id}`}
@@ -512,24 +662,33 @@ export function IssuesReturnsClient({
                             </div>
                           </td>
                           <td className="px-4 py-3">
-                            {stockReturn.warehouse.name}
-                          </td>
-                          <td className="px-4 py-3">
                             <div className="space-y-1">
-                              {aggregateProductQuantities(
-                                stockReturn.items,
-                                (item) => item.declaredQty
-                              ).map(({ product, quantity }) => (
-                                <div key={product.id}>
-                                  <span className="font-medium">
-                                    {product.name}
-                                  </span>{" "}
-                                  <span className="text-muted-foreground">
-                                    {formatNumber(quantity)}{" "}
-                                    {product.baseUnitName}
-                                  </span>
-                                </div>
-                              ))}
+                              {(() => {
+                                const agg = aggregateProductQuantities(
+                                  stockReturn.items,
+                                  (item) => item.declaredQty
+                                );
+                                return (
+                                  <>
+                                    {agg.slice(0, 3).map(({ product, quantity }) => (
+                                      <div key={product.id}>
+                                        <span className="font-medium">
+                                          {product.name}
+                                        </span>{" "}
+                                        <span className="text-muted-foreground">
+                                          {formatNumber(quantity)}{" "}
+                                          {product.baseUnitName}
+                                        </span>
+                                      </div>
+                                    ))}
+                                    {agg.length > 3 && (
+                                      <div className="text-muted-foreground text-xs font-medium">
+                                        +{agg.length - 3} more
+                                      </div>
+                                    )}
+                                  </>
+                                );
+                              })()}
                             </div>
                           </td>
                           <td className="px-4 py-3">
@@ -583,7 +742,14 @@ export function IssuesReturnsClient({
                 </table>
               </div>
             )}
-          </div>
+          </section>
+          <TablePagination
+            page={page}
+            pageSize={pageSize}
+            totalCount={sortedReturns.length}
+            onPageChange={changePage}
+            onPageSizeChange={changePageSize}
+          />
         </div>
       )}
       <ConfirmDialog

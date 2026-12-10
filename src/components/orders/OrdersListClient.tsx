@@ -181,15 +181,6 @@ export function OrdersListClient({
                     </th>
                     <th className="px-4 py-3">
                       <TableSortHeader
-                        field="warehouse"
-                        title="Warehouse"
-                        activeField={sortBy}
-                        direction={sortDirection}
-                        onSort={changeSort}
-                      />
-                    </th>
-                    <th className="px-4 py-3">
-                      <TableSortHeader
                         field="paymentMethod"
                         title="Payment"
                         activeField={sortBy}
@@ -239,11 +230,6 @@ export function OrdersListClient({
                         <div className="text-xs text-muted-foreground">
                           {order.customer.phone}
                         </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        {order.warehouse
-                          ? `${order.warehouse.name} (${order.warehouse.code})`
-                          : "—"}
                       </td>
                       <td className="px-4 py-3">
                         <div className="text-xs">
