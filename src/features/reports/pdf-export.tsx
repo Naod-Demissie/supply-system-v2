@@ -1,8 +1,9 @@
 import React from "react";
-import { Document, Page, Text, View, StyleSheet, Image } from "@react-pdf/renderer";
+import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { formatEthiopian } from "@/lib/calendar/ethiopian";
 import { BRAND } from "@/config/brand";
-import { registerEthiopicPdfFonts, sanitizePdfLogoUrl } from "@/lib/pdf/fonts";
+import { registerEthiopicPdfFonts } from "@/lib/pdf/fonts";
+import { PdfBrandHeader } from "@/components/shared/PdfBrandHeader";
 
 registerEthiopicPdfFonts();
 
@@ -158,25 +159,17 @@ export function ReportPdfDocument({
 }: GenericReportPdfProps) {
   const gDate = generatedAt.toISOString().slice(0, 10);
   const ethDate = formatEthiopian(generatedAt);
-  const safeLogoUrl = sanitizePdfLogoUrl(logoUrl);
 
   return (
     <Document>
       <Page size="A4" orientation="landscape" style={styles.page}>
         {/* Header */}
         <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            {safeLogoUrl ? <Image src={safeLogoUrl} style={styles.headerLogo} /> : null}
-            <View style={styles.titleCol}>
-              {companyName ? (
-                <Text style={{ fontSize: 9, fontWeight: "bold", color: "#475569", marginBottom: 2 }}>
-                  {companyName}
-                </Text>
-              ) : null}
-              <Text style={styles.title}>{title}</Text>
-              {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
-            </View>
-          </View>
+          <PdfBrandHeader
+            companyName={companyName || BRAND.name}
+            logoUrl={logoUrl}
+            extraLines={[title, subtitle]}
+          />
           <View style={styles.metaCol}>
             <Text style={styles.metaText}>Generated: {gDate}</Text>
             <Text style={styles.metaText}>Ethiopian: {ethDate}</Text>

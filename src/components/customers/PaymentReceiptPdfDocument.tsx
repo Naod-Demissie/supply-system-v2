@@ -1,7 +1,8 @@
 import React from "react";
-import { Document, Page, Text, View, StyleSheet, Image } from "@react-pdf/renderer";
+import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { BRAND } from "@/config/brand";
-import { registerEthiopicPdfFonts, sanitizePdfLogoUrl } from "@/lib/pdf/fonts";
+import { registerEthiopicPdfFonts } from "@/lib/pdf/fonts";
+import { PdfBrandHeader } from "@/components/shared/PdfBrandHeader";
 
 registerEthiopicPdfFonts();
 
@@ -86,19 +87,15 @@ export interface PaymentReceiptPdfProps {
 }
 
 export function PaymentReceiptPdfDocument(props: PaymentReceiptPdfProps) {
-  const safeLogoUrl = sanitizePdfLogoUrl(props.logoUrl);
-
   return (
     <Document>
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            {safeLogoUrl ? <Image src={safeLogoUrl} style={styles.headerLogo} /> : null}
-            <View style={{ flex: 1 }}>
-              <Text style={styles.title}>{props.companyName}</Text>
-              <Text style={styles.subtitle}>CUSTOMER PAYMENT RECEIPT</Text>
-            </View>
-          </View>
+          <PdfBrandHeader
+            companyName={props.companyName}
+            logoUrl={props.logoUrl}
+            extraLines={["CUSTOMER PAYMENT RECEIPT"]}
+          />
           <View style={{ alignItems: "flex-end", width: "40%" }}>
             <Text style={{ fontWeight: "bold", color: BRAND.colors.primary }}>
               Receipt #: {props.receiptNumber}

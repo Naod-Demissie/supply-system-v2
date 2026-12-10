@@ -1,9 +1,10 @@
 import React from "react";
-import { Document, Page, Text, View, StyleSheet, Image } from "@react-pdf/renderer";
+import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { formatDateOnly } from "@/lib/calendar/date-utils";
 import { parseSupplierAddressAndAccounts } from "@/lib/constants/supplier-accounts";
 import { BRAND } from "@/config/brand";
-import { registerEthiopicPdfFonts, sanitizePdfLogoUrl } from "@/lib/pdf/fonts";
+import { registerEthiopicPdfFonts } from "@/lib/pdf/fonts";
+import { PdfBrandHeader } from "@/components/shared/PdfBrandHeader";
 
 registerEthiopicPdfFonts();
 
@@ -134,9 +135,11 @@ const styles = StyleSheet.create({
   },
   totalBox: {
     width: "40%",
-    borderTopWidth: 1.5,
-    borderTopColor: BRAND.colors.primary,
-    paddingTop: 8,
+    borderWidth: 0.75,
+    borderColor: "#cbd5e1",
+    backgroundColor: "#f8fafc",
+    borderRadius: 4,
+    padding: 8,
     flexDirection: "row",
     justifyContent: "space-between",
   },
@@ -259,7 +262,6 @@ export function PurchaseOrderPdfDocument({
   companyTin,
   calendarPref = "ETHIOPIAN",
 }: PurchaseOrderPdfProps) {
-  const safeLogoUrl = sanitizePdfLogoUrl(logoUrl);
   const primaryDate = (date: Date) =>
     formatDateOnly(date, { calendar: calendarPref, style: "short" });
   const secondaryDate = (date: Date) =>
@@ -275,23 +277,15 @@ export function PurchaseOrderPdfDocument({
       <Page size="A4" style={styles.page}>
         {/* Header */}
         <View style={styles.headerRow}>
-          <View style={styles.headerLeft}>
-            {safeLogoUrl ? (
-              <Image src={safeLogoUrl} style={styles.headerLogo} />
-            ) : null}
-            <View style={styles.titleCol}>
-              <Text style={styles.orgName}>{companyName}</Text>
-              <Text style={styles.orgSub}>
-                Warehouse: {order.warehouse.name} ({order.warehouse.code})
-              </Text>
-              {companyTin && (
-                <Text style={styles.orgSub}>TIN: {companyTin}</Text>
-              )}
-              {order.warehouse.phone && (
-                <Text style={styles.orgSub}>Phone: {order.warehouse.phone}</Text>
-              )}
-            </View>
-          </View>
+          <PdfBrandHeader
+            companyName={companyName}
+            logoUrl={logoUrl}
+            tin={companyTin}
+            phone={order.warehouse.phone}
+            extraLines={[
+              `Warehouse: ${order.warehouse.name} (${order.warehouse.code})`,
+            ]}
+          />
           <View style={styles.orderTitleCol}>
             <Text style={styles.orderTitle}>PURCHASE ORDER</Text>
             <Text style={styles.orderMeta}>PO #: {order.number}</Text>

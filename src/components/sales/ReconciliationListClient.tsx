@@ -97,7 +97,22 @@ export function ReconciliationListClient({
               value={filterRep}
               options={[
                 { value: "ALL", label: "All Sales Reps" },
-                ...salesReps.map((r) => ({ value: r.id, label: r.name })),
+                ...salesReps.map((r) => ({
+                  value: r.id,
+                  label: r.name,
+                  icon: (
+                    <Avatar className="size-4 shrink-0 rounded-full">
+                      <AvatarImage
+                        src={r.image ?? undefined}
+                        alt={r.name}
+                        className="rounded-full object-cover"
+                      />
+                      <AvatarFallback className="rounded-full text-[9px]">
+                        {r.name.trim().charAt(0).toUpperCase() || "S"}
+                      </AvatarFallback>
+                    </Avatar>
+                  ),
+                })),
               ]}
               onValueChange={(value) =>
                 updateFilters({ soldById: value === "ALL" ? null : value })

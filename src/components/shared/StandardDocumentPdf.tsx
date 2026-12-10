@@ -1,8 +1,9 @@
 import React from "react";
-import { Document, Page, Text, View, StyleSheet, Image } from "@react-pdf/renderer";
+import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { formatDateOnly } from "@/lib/calendar/date-utils";
-import { registerEthiopicPdfFonts, sanitizePdfLogoUrl } from "@/lib/pdf/fonts";
+import { registerEthiopicPdfFonts } from "@/lib/pdf/fonts";
 import { BRAND } from "@/config/brand";
+import { PdfBrandHeader } from "@/components/shared/PdfBrandHeader";
 
 registerEthiopicPdfFonts();
 
@@ -129,13 +130,12 @@ const styles = StyleSheet.create({
   },
   summaryCard: {
     width: "46%",
-    borderTopWidth: 1.5,
-    borderTopColor: BRAND.colors.primary,
+    borderWidth: 0.75,
+    borderColor: "#cbd5e1",
     backgroundColor: "#f8fafc",
     paddingVertical: 6,
     paddingHorizontal: 10,
-    borderBottomLeftRadius: 4,
-    borderBottomRightRadius: 4,
+    borderRadius: 4,
   },
   summaryRow: {
     flexDirection: "row",
@@ -264,24 +264,19 @@ export function StandardDocumentPdf({
   const primaryDate = formatDateOnly(date, { calendar: calendarPref, style: "short" });
   const secondaryCal = calendarPref === "ETHIOPIAN" ? "GREGORIAN" : "ETHIOPIAN";
   const secondaryDate = formatDateOnly(date, { calendar: secondaryCal, style: "short" });
-  const safeLogoUrl = sanitizePdfLogoUrl(logoUrl);
 
   return (
     <Document>
       <Page size="A4" style={styles.page}>
         <View style={styles.headerRow}>
-          <View style={styles.headerLeft}>
-            {safeLogoUrl ? <Image src={safeLogoUrl} style={styles.headerLogo} /> : null}
-            <View style={styles.headerLeftDetails}>
-              <Text style={styles.orgTitle}>{companyName}</Text>
-              {companyTin ? <Text style={styles.subText}>TIN: {companyTin}</Text> : null}
-              {vatRegistrationNo ? (
-                <Text style={styles.subText}>VAT Reg #: {vatRegistrationNo}</Text>
-              ) : null}
-              {companyPhone ? <Text style={styles.subText}>Phone: {companyPhone}</Text> : null}
-              {companyAddress ? <Text style={styles.subText}>{companyAddress}</Text> : null}
-            </View>
-          </View>
+          <PdfBrandHeader
+            companyName={companyName}
+            logoUrl={logoUrl}
+            tin={companyTin}
+            vatRegistrationNo={vatRegistrationNo}
+            phone={companyPhone}
+            address={companyAddress}
+          />
           <View style={styles.headerRight}>
             <Text style={styles.docTitle}>{title}</Text>
             <Text style={styles.docMeta}>No: {docNumber}</Text>

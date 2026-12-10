@@ -240,7 +240,7 @@ export function SalesSummaryDetailClient({
       {/* Tab 1: Sales by Type */}
       <TabsContent value="by-type" className="mt-0 space-y-4">
         <section className="bg-card overflow-hidden rounded-xl border">
-          <div className="border-b px-4 py-3">
+          <div className="bg-muted/40 border-b px-4 py-3">
             <h3 className="text-sm font-semibold">
               Cash Collected Invoices ({cashSales.length})
             </h3>
@@ -288,7 +288,7 @@ export function SalesSummaryDetailClient({
       {/* Tab 2: Bank Transfers per Bank Account (with Bank Logos) */}
       <TabsContent value="bank-transfers" className="mt-0 space-y-4">
         <section className="bg-card overflow-hidden rounded-xl border">
-          <div className="border-b px-4 py-3">
+          <div className="bg-muted/40 border-b px-4 py-3">
             <h3 className="text-sm font-semibold">
               Bank Transfer Summary by Bank Account
             </h3>
@@ -331,7 +331,7 @@ export function SalesSummaryDetailClient({
                     </tr>
                   ))}
                 </tbody>
-                <tfoot className="bg-muted/30 border-t font-bold">
+                <tfoot className="bg-muted/40 border-t font-bold">
                   <tr>
                     <td colSpan={3} className="px-4 py-2.5 text-xs">
                       Total Bank Transfers
@@ -351,7 +351,7 @@ export function SalesSummaryDetailClient({
 
         {bankSales.length > 0 && (
           <section className="bg-card overflow-hidden rounded-xl border">
-            <div className="border-b px-4 py-3">
+            <div className="bg-muted/40 border-b px-4 py-3">
               <h3 className="text-sm font-semibold">
                 Bank Transfer Invoices ({bankSales.length})
               </h3>
@@ -460,7 +460,7 @@ export function SalesSummaryDetailClient({
                     </tr>
                   ))}
                 </tbody>
-                <tfoot className="bg-muted/30 border-t font-bold">
+                <tfoot className="bg-muted/40 border-t font-bold">
                   <tr>
                     <td colSpan={5} className="px-4 py-3 text-xs">
                       Total Credit Sales ({creditSales.length})
@@ -532,7 +532,7 @@ export function SalesSummaryDetailClient({
                     </tr>
                   ))}
                 </tbody>
-                <tfoot className="bg-muted/30 border-t font-bold">
+                <tfoot className="bg-muted/40 border-t font-bold">
                   <tr>
                     <td className="px-4 py-3">Total (All Reps)</td>
                     <td className="px-4 py-3 text-center font-mono">

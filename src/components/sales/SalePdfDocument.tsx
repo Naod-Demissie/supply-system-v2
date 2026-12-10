@@ -1,10 +1,11 @@
 import React from "react";
-import { Document, Page, Text, View, StyleSheet, Image } from "@react-pdf/renderer";
+import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { formatEatDateTime } from "@/lib/calendar/date-utils";
-import { registerEthiopicPdfFonts, sanitizePdfLogoUrl } from "@/lib/pdf/fonts";
+import { registerEthiopicPdfFonts } from "@/lib/pdf/fonts";
 import { resolvePaymentMethodInfo } from "@/lib/constants/payment-methods";
 import { PaymentMethod } from "@prisma/client";
 import { BRAND } from "@/config/brand";
+import { PdfBrandHeader } from "@/components/shared/PdfBrandHeader";
 
 // Register custom Ethiopic TTF font so Amharic and English glyphs render perfectly
 registerEthiopicPdfFonts();
@@ -133,10 +134,12 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   totalsBox: {
-    width: "45%",
-    borderTopWidth: 1,
-    borderTopColor: BRAND.colors.primary,
-    paddingTop: 6,
+    width: "46%",
+    borderWidth: 0.75,
+    borderColor: "#cbd5e1",
+    backgroundColor: "#f8fafc",
+    borderRadius: 4,
+    padding: 8,
   },
   totalLine: {
     flexDirection: "row",
@@ -230,34 +233,21 @@ export function SalePdfDocument({
   const secondaryCalendarLabel =
     calendarPref === "ETHIOPIAN" ? "G.C." : "E.C.";
 
-  const safeLogoUrl = sanitizePdfLogoUrl(sale.logoUrl);
-
   return (
     <Document>
       <Page size="A4" style={styles.page}>
         {/* Header */}
         <View style={styles.headerRow}>
-          <View style={styles.headerLeft}>
-            {safeLogoUrl ? (
-              <Image
-                src={safeLogoUrl}
-                style={styles.headerLogo}
-              />
-            ) : null}
-            <View style={safeLogoUrl ? styles.headerLeftDetails : styles.headerLeftDetailsNoLogo}>
-              <Text style={styles.orgTitle}>{sale.companyName}</Text>
-              <Text style={styles.subText}>
-                Warehouse: {sale.warehouse.name} ({sale.warehouse.code})
-              </Text>
-              <Text style={styles.subText}>TIN: {sale.tin}</Text>
-              {sale.vatRegistrationNo && (
-                <Text style={styles.subText}>VAT Reg #: {sale.vatRegistrationNo}</Text>
-              )}
-              {sale.warehouse.phone && (
-                <Text style={styles.subText}>Tel: {sale.warehouse.phone}</Text>
-              )}
-            </View>
-          </View>
+          <PdfBrandHeader
+            companyName={sale.companyName}
+            logoUrl={sale.logoUrl}
+            tin={sale.tin}
+            vatRegistrationNo={sale.vatRegistrationNo}
+            phone={sale.warehouse.phone}
+            extraLines={[
+              `Warehouse: ${sale.warehouse.name} (${sale.warehouse.code})`,
+            ]}
+          />
           <View style={styles.metaRight}>
             <Text style={styles.receiptTitle}>SALES INVOICE</Text>
             <Text style={styles.receiptMeta}>Invoice #: {sale.receiptNo}</Text>

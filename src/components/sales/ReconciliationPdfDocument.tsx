@@ -1,7 +1,8 @@
 import React from "react";
-import { Document, Page, Text, View, StyleSheet, Image } from "@react-pdf/renderer";
-import { registerEthiopicPdfFonts, sanitizePdfLogoUrl } from "@/lib/pdf/fonts";
+import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
+import { registerEthiopicPdfFonts } from "@/lib/pdf/fonts";
 import { BRAND } from "@/config/brand";
+import { PdfBrandHeader } from "@/components/shared/PdfBrandHeader";
 
 registerEthiopicPdfFonts();
 
@@ -140,15 +141,16 @@ const styles = StyleSheet.create({
   totalsSection: {
     flexDirection: "row",
     justifyContent: "flex-end",
-    marginTop: 6,
-    marginBottom: 16,
+    marginTop: 4,
+    marginBottom: 12,
   },
   totalsBox: {
-    width: "52%",
-    borderTopWidth: 1.5,
-    borderTopColor: BRAND.colors.primary,
+    width: "54%",
+    borderWidth: 0.75,
+    borderColor: "#cbd5e1",
     backgroundColor: "#f8fafc",
-    padding: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
     borderRadius: 4,
   },
   totalLine: {
@@ -231,33 +233,18 @@ export function ReconciliationPdfDocument({
 }: ReconciliationPdfProps) {
   const totalCollection = cashCollected + bankTotal;
   const totalCashAndCredit = totalCollection + creditCollected;
-  const safeLogoUrl = sanitizePdfLogoUrl(companyLogo);
 
   return (
     <Document>
       <Page size="A4" style={styles.page}>
         {/* Header */}
         <View style={styles.headerRow}>
-          <View style={styles.headerLeft}>
-            {safeLogoUrl ? (
-              <Image src={safeLogoUrl} style={styles.headerLogo} />
-            ) : null}
-            <View
-              style={
-                safeLogoUrl
-                  ? styles.headerLeftDetails
-                  : styles.headerLeftDetailsNoLogo
-              }
-            >
-              <Text style={styles.orgTitle}>{companyName}</Text>
-              {companyTin ? (
-                <Text style={styles.subText}>TIN: {companyTin}</Text>
-              ) : null}
-              {companyPhone ? (
-                <Text style={styles.subText}>Tel: {companyPhone}</Text>
-              ) : null}
-            </View>
-          </View>
+          <PdfBrandHeader
+            companyName={companyName}
+            logoUrl={companyLogo}
+            tin={companyTin}
+            phone={companyPhone}
+          />
 
           <View style={styles.metaRight}>
             <Text style={styles.docTitle}>CASH RECONCILIATION</Text>
@@ -269,13 +256,11 @@ export function ReconciliationPdfDocument({
         {/* Metadata Grid */}
         <View style={styles.grid}>
           <View style={styles.col}>
-            <Text style={styles.colTitle}>Cash Handover Person (Salesman)</Text>
+            <Text style={styles.colTitle}>Cash Handover Person</Text>
             <Text style={styles.subText}>Name: {salesRepName}</Text>
           </View>
           <View style={styles.col}>
-            <Text style={styles.colTitle}>
-              Cash Takeover Person (Store Keeper)
-            </Text>
+            <Text style={styles.colTitle}>Cash Takeover Person</Text>
             <Text style={styles.subText}>
               Name: {storeKeeperName || "Warehouse Storekeeper"}
             </Text>
@@ -314,6 +299,14 @@ export function ReconciliationPdfDocument({
             ))
           )}
         </View>
+        <View style={styles.totalsSection} wrap={false}>
+          <View style={styles.totalsBox}>
+            <View style={[styles.totalLine, { marginBottom: 0, fontWeight: "bold" }]}>
+              <Text>Total Cash Collected</Text>
+              <Text>ETB {cashCollected.toFixed(2)}</Text>
+            </View>
+          </View>
+        </View>
 
         {/* Bank / Telebirr Transfer Details */}
         <Text style={styles.sectionTitle}>Bank / Telebirr Transfer Details</Text>
@@ -340,6 +333,18 @@ export function ReconciliationPdfDocument({
               </Text>
             </View>
           ))}
+        </View>
+        <View style={styles.totalsSection} wrap={false}>
+          <View style={styles.totalsBox}>
+            <View style={styles.totalLine}>
+              <Text>Total Bank Transfer</Text>
+              <Text>ETB {bankTotal.toFixed(2)}</Text>
+            </View>
+            <View style={[styles.grandTotal, { marginTop: 2, paddingTop: 4 }]}>
+              <Text>Total Collection (Cash + Bank Transfer)</Text>
+              <Text>ETB {totalCollection.toFixed(2)}</Text>
+            </View>
+          </View>
         </View>
 
         {/* Credit Sales */}
@@ -376,22 +381,8 @@ export function ReconciliationPdfDocument({
             ))
           )}
         </View>
-
-        {/* Summary Totals */}
         <View style={styles.totalsSection} wrap={false}>
           <View style={styles.totalsBox}>
-            <View style={styles.totalLine}>
-              <Text>Total Cash Collected</Text>
-              <Text>ETB {cashCollected.toFixed(2)}</Text>
-            </View>
-            <View style={styles.totalLine}>
-              <Text>Total Bank Transfer</Text>
-              <Text>ETB {bankTotal.toFixed(2)}</Text>
-            </View>
-            <View style={styles.totalLine}>
-              <Text>Total Collection (Cash + Bank Transfer)</Text>
-              <Text>ETB {totalCollection.toFixed(2)}</Text>
-            </View>
             <View style={styles.totalLine}>
               <Text>Total Credit Sales</Text>
               <Text>ETB {creditCollected.toFixed(2)}</Text>

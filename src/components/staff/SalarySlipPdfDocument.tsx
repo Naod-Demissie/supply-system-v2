@@ -1,7 +1,8 @@
-import { Document, Page, StyleSheet, Text, View, Image } from "@react-pdf/renderer";
+import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { formatDateOnly } from "@/lib/calendar/date-utils";
 import { BRAND } from "@/config/brand";
-import { registerEthiopicPdfFonts, sanitizePdfLogoUrl } from "@/lib/pdf/fonts";
+import { registerEthiopicPdfFonts } from "@/lib/pdf/fonts";
+import { PdfBrandHeader } from "@/components/shared/PdfBrandHeader";
 
 registerEthiopicPdfFonts();
 
@@ -50,8 +51,8 @@ const styles = StyleSheet.create({
   total: {
     marginTop: 8,
     paddingTop: 10,
-    borderTopWidth: 1.5,
-    borderTopColor: BRAND.colors.primary,
+    borderTopWidth: 1,
+    borderTopColor: "#cbd5e1",
     color: BRAND.colors.primary,
     fontSize: 11,
   },
@@ -113,7 +114,6 @@ export function SalarySlipPdfDocument({
   };
 }) {
   const period = `${formatDateOnly(data.periodStart, { calendar: data.calendar })} – ${formatDateOnly(data.periodEnd, { calendar: data.calendar })}`;
-  const safeLogoUrl = sanitizePdfLogoUrl(logoUrl);
   const rows = [
     [labels.basicSalary, `ETB ${data.basicSalary}`],
     [labels.allowances, `ETB ${data.allowances}`],
@@ -128,20 +128,14 @@ export function SalarySlipPdfDocument({
     <Document>
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            {safeLogoUrl ? <Image src={safeLogoUrl} style={styles.headerLogo} /> : null}
-            <View style={{ flex: 1 }}>
-              {companyName ? (
-                <Text style={{ fontSize: 10, fontWeight: "bold", color: "#334155", marginBottom: 2 }}>
-                  {companyName}
-                </Text>
-              ) : null}
-              <Text style={styles.title}>{labels.title}</Text>
-              <Text style={styles.subtitle}>
-                {labels.employee}: {data.employeeName} ({data.employeeNumber}) · {data.branchName}
-              </Text>
-            </View>
-          </View>
+          <PdfBrandHeader
+            companyName={companyName || BRAND.name}
+            logoUrl={logoUrl}
+            extraLines={[
+              labels.title,
+              `${labels.employee}: ${data.employeeName} (${data.employeeNumber}) · ${data.branchName}`,
+            ]}
+          />
           <View style={{ alignItems: "flex-end", width: "33%" }}>
             <Text style={{ fontSize: 8.5, color: "#475569" }}>{labels.period}</Text>
             <Text style={{ fontSize: 8.5, fontWeight: "bold" }}>{period}</Text>
