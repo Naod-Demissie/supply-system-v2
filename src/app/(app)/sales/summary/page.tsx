@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { BankAccountType, PaymentMethod, Role, SaleStatus } from "@prisma/client";
+import { PaymentMethod, Role, SaleStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireActiveUser } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/rbac/guards";
@@ -10,7 +10,6 @@ import { SalesNavTabs } from "@/components/sales/SalesNavTabs";
 import {
   SalesSummaryClient,
   type DailySummaryRow,
-  type DaySaleItem,
 } from "@/components/sales/SalesSummaryClient";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +23,6 @@ interface SalesSummaryPageProps {
     date?: string;
     dateFrom?: string;
     dateTo?: string;
-    view?: string;
   }>;
 }
 
@@ -82,19 +80,18 @@ export default async function SalesSummaryPage({
           }
         : {}),
     },
-    include: {
-      soldBy: { select: { id: true, name: true, image: true } },
-      customer: { select: { id: true, businessName: true, phone: true } },
-      bankAccount: {
-        select: { id: true, bankName: true, accountNumber: true, name: true },
-      },
+    select: {
+      soldAt: true,
+      paymentMethod: true,
+      total: true,
+      amountPaid: true,
+      amountDue: true,
     },
     orderBy: [{ soldAt: "desc" }],
-    take: 500,
+    take: 1000,
   });
 
   const dailyMap = new Map<string, DailySummaryRow>();
-  const sales: DaySaleItem[] = [];
 
   for (const s of rawSales) {
     const dateKey = toEatDateString(s.soldAt);
@@ -105,6 +102,7 @@ export default async function SalesSummaryPage({
     let dayRow = dailyMap.get(dateKey);
     if (!dayRow) {
       dayRow = {
+        summaryNumber: `SUM-${dateKey}-001`,
         date: dateKey,
         invoiceCount: 0,
         cash: 0,
@@ -119,58 +117,21 @@ export default async function SalesSummaryPage({
     if (s.paymentMethod === PaymentMethod.CASH) dayRow.cash += paid;
     else if (s.paymentMethod === PaymentMethod.BANK_TRANSFER) dayRow.bank += paid;
     else if (s.paymentMethod === PaymentMethod.CREDIT) dayRow.credit += due;
-
-    sales.push({
-      id: s.id,
-      date: dateKey,
-      number: s.number,
-      soldAtIso: s.soldAt.toISOString(),
-      soldById: s.soldBy.id,
-      soldByName: s.soldBy.name,
-      soldByImage: s.soldBy.image,
-      customerId: s.customer.id,
-      customerName: s.customer.businessName,
-      customerPhone: s.customer.phone ?? "",
-      paymentMethod: s.paymentMethod,
-      total: t,
-      amountPaid: paid,
-      amountDue: due,
-      dueDateIso: s.dueDate ? s.dueDate.toISOString() : null,
-      bankAccountId: s.bankAccount?.id ?? null,
-      bankName: s.bankAccount?.bankName || s.bankAccount?.name || "Bank Transfer",
-      accountNumber: s.bankAccount?.accountNumber || "—",
-      accountHolder: s.bankAccount?.name || "—",
-      reference: s.reference || "",
-    });
   }
 
   const dailyRows = Array.from(dailyMap.values()).sort((a, b) =>
     b.date.localeCompare(a.date)
   );
-  const initialSelectedDate =
-    dailyRows.find((row) => row.date === queryParams.date)?.date ??
-    dailyRows[0]?.date ??
-    "";
-  const bankAccounts = await db.bankAccount.findMany({
-    where: { isActive: true, type: BankAccountType.BANK },
-    select: { id: true, name: true, bankName: true, accountNumber: true },
-    orderBy: [{ bankName: "asc" }, { name: "asc" }],
-  });
+  const todayDate = toEatDateString(new Date());
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Sales Summary"
-        description="Daily sales summary with cash, bank transfers, credit invoices, and sales representative breakdown"
+        description="Daily sales summary records with cash, bank transfers, credit invoices, and sales representative breakdown"
       />
       <SalesNavTabs />
-      <SalesSummaryClient
-        dailyRows={dailyRows}
-        sales={sales}
-        initialSelectedDate={initialSelectedDate}
-        detailView={queryParams.view === "details"}
-        bankAccounts={bankAccounts}
-      />
+      <SalesSummaryClient dailyRows={dailyRows} todayDate={todayDate} />
     </div>
   );
 }

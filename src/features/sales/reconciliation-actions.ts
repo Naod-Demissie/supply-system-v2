@@ -121,8 +121,9 @@ export async function createSalesCashReconciliation(raw: unknown) {
     })
   );
 
+  let createdId = "";
   try {
-    await db.salesCashReconciliation.create({
+    const created = await db.salesCashReconciliation.create({
       data: {
         salesRepId: salesRep.id,
         createdById: actor.id,
@@ -133,7 +134,9 @@ export async function createSalesCashReconciliation(raw: unknown) {
         creditCollected,
         totalSales,
       },
+      select: { id: true },
     });
+    createdId = created.id;
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -145,5 +148,5 @@ export async function createSalesCashReconciliation(raw: unknown) {
   }
 
   revalidatePath("/sales/reconciliation");
-  return { success: true };
+  return { success: true, id: createdId };
 }

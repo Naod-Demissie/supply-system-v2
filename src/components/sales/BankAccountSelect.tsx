@@ -25,7 +25,7 @@ interface BankAccountSelectProps {
   placeholder?: string;
 }
 
-function matchBankOption(bankName: string | null) {
+export function matchBankOption(bankName: string | null) {
   if (!bankName) return undefined;
   const q = bankName.trim().toLowerCase();
   return SUPPLIER_BANK_OPTIONS.find(
@@ -37,28 +37,47 @@ function matchBankOption(bankName: string | null) {
   );
 }
 
+export function BankLogo({
+  bankName,
+  size = "sm",
+}: {
+  bankName: string | null;
+  size?: "sm" | "md";
+}) {
+  const bankOpt = matchBankOption(bankName);
+  const displayBank = bankName || bankOpt?.name || "Bank";
+  const boxSize = size === "md" ? "size-7" : "size-6";
+  const imgSize = size === "md" ? "size-5" : "size-4";
+
+  return (
+    <div
+      className={`bg-muted/40 flex ${boxSize} shrink-0 items-center justify-center rounded-md border`}
+    >
+      {bankOpt?.svg ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={bankOpt.svg}
+          alt={displayBank}
+          className={`${imgSize} object-contain`}
+        />
+      ) : bankOpt?.isWallet ? (
+        <Wallet className={`${imgSize} text-emerald-600`} />
+      ) : bankName ? (
+        <Landmark className={`text-muted-foreground ${imgSize}`} />
+      ) : (
+        <Building className={`text-muted-foreground ${imgSize}`} />
+      )}
+    </div>
+  );
+}
+
 function BankAccountOptionRow({ account }: { account: BankAccountSelectItem }) {
   const bankOpt = matchBankOption(account.bankName);
   const displayBank = account.bankName || bankOpt?.name || "Bank";
 
   return (
     <div className="flex items-center gap-2.5 text-left">
-      <div className="bg-muted/40 flex size-7 shrink-0 items-center justify-center rounded-md border">
-        {bankOpt?.svg ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={bankOpt.svg}
-            alt={displayBank}
-            className="size-5 object-contain"
-          />
-        ) : bankOpt?.isWallet ? (
-          <Wallet className="size-4 text-emerald-600" />
-        ) : account.bankName ? (
-          <Landmark className="text-muted-foreground size-4" />
-        ) : (
-          <Building className="text-muted-foreground size-4" />
-        )}
-      </div>
+      <BankLogo bankName={account.bankName} size="md" />
       <div className="min-w-0 leading-tight">
         <div className="truncate text-xs font-semibold text-foreground">
           {displayBank}
