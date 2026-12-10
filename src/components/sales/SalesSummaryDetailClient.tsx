@@ -262,7 +262,7 @@ export function SalesSummaryDetailClient({
               ) : (
                 <div className="bg-card overflow-x-auto">
                   <Table className="min-w-[640px]">
-                    <TableHeader className="bg-muted/40">
+                    <TableHeader className="bg-muted/40 text-muted-foreground">
                       <TableRow>
                         <TableHead className="px-4 py-2.5 text-xs font-semibold uppercase">
                           Invoice
@@ -334,7 +334,7 @@ export function SalesSummaryDetailClient({
               ) : (
                 <div className="bg-card overflow-x-auto">
                   <Table className="min-w-[640px]">
-                    <TableHeader className="bg-muted/40">
+                    <TableHeader className="bg-muted/40 text-muted-foreground">
                       <TableRow>
                         <TableHead className="px-4 py-2.5 text-xs font-semibold uppercase">
                           Bank Name
@@ -403,7 +403,7 @@ export function SalesSummaryDetailClient({
               <CardContent className="p-0">
                 <div className="bg-card overflow-x-auto">
                   <Table className="min-w-[720px]">
-                    <TableHeader className="bg-muted/40">
+                    <TableHeader className="bg-muted/40 text-muted-foreground">
                       <TableRow>
                         <TableHead className="px-4 py-2.5 text-xs font-semibold uppercase">
                           Invoice
@@ -486,7 +486,7 @@ export function SalesSummaryDetailClient({
               ) : (
                 <div className="bg-card overflow-x-auto">
                   <Table className="min-w-[780px]">
-                    <TableHeader className="bg-muted/40">
+                    <TableHeader className="bg-muted/40 text-muted-foreground">
                       <TableRow>
                         <TableHead className="px-4 py-2.5 text-xs font-semibold uppercase">
                           Invoice No.
@@ -576,7 +576,7 @@ export function SalesSummaryDetailClient({
               ) : (
                 <div className="bg-card overflow-x-auto">
                   <Table className="min-w-[720px]">
-                    <TableHeader className="bg-muted/40">
+                    <TableHeader className="bg-muted/40 text-muted-foreground">
                       <TableRow>
                         <TableHead className="px-4 py-2.5 text-xs font-semibold uppercase">
                           Sales Rep

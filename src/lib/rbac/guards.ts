@@ -58,7 +58,7 @@ export async function getWarehouseScope(user: AppUser): Promise<WarehouseScope> 
     return { all: true };
   }
 
-  const [assigned, employee] = await Promise.all([
+  const [assigned, employee, ownedVans] = await Promise.all([
     db.userWarehouse.findMany({
       where: { userId: user.id },
       select: { warehouseId: true },
@@ -67,13 +67,21 @@ export async function getWarehouseScope(user: AppUser): Promise<WarehouseScope> 
       where: { userId: user.id },
       select: { warehouseId: true },
     }),
+    db.warehouse.findMany({
+      where: { kind: "VAN", ownerUserId: user.id, isActive: true },
+      select: { id: true },
+    }),
   ]);
+
+  const effective = getEffectiveWarehouseIds(
+    assigned.map((uw) => uw.warehouseId),
+    employee?.warehouseId
+  );
 
   return {
     all: false,
-    warehouseIds: getEffectiveWarehouseIds(
-      assigned.map((uw) => uw.warehouseId),
-      employee?.warehouseId
+    warehouseIds: Array.from(
+      new Set([...effective, ...ownedVans.map((v) => v.id)])
     ),
   };
 }

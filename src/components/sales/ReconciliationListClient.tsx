@@ -6,14 +6,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { DateFilterDropdown } from "@/components/shared/DateFilterDropdown";
 import { TableSelectFilter } from "@/components/shared/TableSelectFilter";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
@@ -150,42 +142,30 @@ export function ReconciliationListClient({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <Table className="min-w-[780px]">
-              <TableHeader className="bg-muted/40">
-                <TableRow>
-                  <TableHead className="px-4 py-3 text-xs font-semibold uppercase">
-                    Reconciliation #
-                  </TableHead>
-                  <TableHead className="px-4 py-3 text-xs font-semibold uppercase">
-                    Date
-                  </TableHead>
-                  <TableHead className="px-4 py-3 text-xs font-semibold uppercase">
-                    Sales Rep
-                  </TableHead>
-                  <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase">
-                    Cash
-                  </TableHead>
-                  <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase">
-                    Bank Transfer
-                  </TableHead>
-                  <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase">
-                    Credit
-                  </TableHead>
-                  <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase">
-                    Total Sales
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <table className="w-full min-w-[780px] text-sm">
+              <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs font-semibold uppercase">
+                <tr>
+                  <th className="px-4 py-3">Reconciliation #</th>
+                  <th className="px-4 py-3">Date</th>
+                  <th className="px-4 py-3">Sales Rep</th>
+                  <th className="px-4 py-3 text-right">Cash</th>
+                  <th className="px-4 py-3 text-right">Bank Transfer</th>
+                  <th className="px-4 py-3 text-right">Credit</th>
+                  <th className="px-4 py-3 text-right">Total Sales</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
                 {rows.map((row) => (
-                  <TableRow
+                  <tr
                     key={row.id}
                     onClick={() =>
                       router.push(`/sales/reconciliation/${row.id}`)
                     }
-                    className={`cursor-pointer ${isPending ? "opacity-70" : ""}`}
+                    className={`cursor-pointer transition-colors hover:bg-muted/30 ${
+                      isPending ? "opacity-70" : ""
+                    }`}
                   >
-                    <TableCell className="px-4 py-3 font-mono font-semibold">
+                    <td className="px-4 py-3 font-mono font-semibold">
                       <Link
                         href={`/sales/reconciliation/${row.id}`}
                         className="text-primary hover:underline"
@@ -193,11 +173,11 @@ export function ReconciliationListClient({
                       >
                         {row.recNumber}
                       </Link>
-                    </TableCell>
-                    <TableCell className="px-4 py-3 font-mono text-xs">
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs">
                       {row.date}
-                    </TableCell>
-                    <TableCell className="px-4 py-3">
+                    </td>
+                    <td className="px-4 py-3">
                       <div className="flex items-center gap-2 font-medium">
                         <Avatar className="size-7 rounded-full">
                           <AvatarImage
@@ -212,23 +192,23 @@ export function ReconciliationListClient({
                         </Avatar>
                         <span>{row.salesRepName}</span>
                       </div>
-                    </TableCell>
-                    <TableCell className="px-4 py-3 text-right font-mono text-emerald-600 dark:text-emerald-400">
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-emerald-600 dark:text-emerald-400">
                       {formatETB(row.cashCollected)}
-                    </TableCell>
-                    <TableCell className="px-4 py-3 text-right font-mono text-blue-600 dark:text-blue-400">
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-blue-600 dark:text-blue-400">
                       {formatETB(row.bankTotal)}
-                    </TableCell>
-                    <TableCell className="px-4 py-3 text-right font-mono text-amber-600 dark:text-amber-400">
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-amber-600 dark:text-amber-400">
                       {formatETB(row.creditCollected)}
-                    </TableCell>
-                    <TableCell className="px-4 py-3 text-right font-mono font-bold">
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono font-bold">
                       {formatETB(row.totalSales)}
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
+              </tbody>
+            </table>
           </div>
         )}
       </section>

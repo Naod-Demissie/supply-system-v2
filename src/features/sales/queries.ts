@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { requireActiveUser } from "@/lib/auth/session";
 import { assertWarehouseAccess, requirePermission } from "@/lib/rbac/guards";
-import { Prisma, PaymentMethod, Role } from "@prisma/client";
+import { Prisma, PaymentMethod, Role, SaleStatus } from "@prisma/client";
 import { parseSortDirection, parseSortField } from "@/lib/table-sorting";
 import { can } from "@/lib/rbac/permissions";
 
@@ -32,6 +32,7 @@ export async function getSales(
     search?: string;
     soldById?: string;
     paymentMethod?: string;
+    status?: string;
     dateFrom?: Date;
     dateTo?: Date;
     sortBy?: string;
@@ -58,6 +59,9 @@ export async function getSales(
   if (params.paymentMethod && Object.values(PaymentMethod).includes(params.paymentMethod as PaymentMethod)) {
     where.paymentMethod = params.paymentMethod as PaymentMethod;
   }
+  if (params.status && Object.values(SaleStatus).includes(params.status as SaleStatus)) {
+    where.status = params.status as SaleStatus;
+  }
   if (params.dateFrom || params.dateTo) {
     where.soldAt = {
       ...(params.dateFrom ? { gte: params.dateFrom } : {}),
@@ -80,13 +84,19 @@ export async function getSales(
   const sortBy = sortField === "receiptNo" ? "number" : sortField;
   const sortDirection = parseSortDirection(params.sortDirection, "desc");
 
-  const [rows, total, agg, cashAgg, bankAgg] = await Promise.all([
+  const summaryWhere: Prisma.SaleWhereInput = {
+    ...where,
+    status: SaleStatus.COMPLETED,
+  };
+
+  const [rows, total, completedCount, agg, cashAgg, bankAgg] = await Promise.all([
     db.sale.findMany({
       where,
       include: {
         warehouse: { select: { id: true, name: true, code: true } },
         soldBy: { select: { id: true, name: true } },
         customer: { select: { id: true, businessName: true, phone: true } },
+        salesOrder: { select: { id: true, number: true } },
         _count: { select: { items: true } },
       },
       orderBy: [{ [sortBy]: sortDirection }, { id: "asc" }],
@@ -94,16 +104,17 @@ export async function getSales(
       skip: params.skip,
     }),
     db.sale.count({ where }),
+    db.sale.count({ where: summaryWhere }),
     db.sale.aggregate({
-      where,
+      where: summaryWhere,
       _sum: { total: true, vatAmount: true, amountPaid: true, amountDue: true },
     }),
     db.sale.aggregate({
-      where: { ...where, paymentMethod: PaymentMethod.CASH },
+      where: { ...summaryWhere, paymentMethod: PaymentMethod.CASH },
       _sum: { amountPaid: true },
     }),
     db.sale.aggregate({
-      where: { ...where, paymentMethod: PaymentMethod.BANK_TRANSFER },
+      where: { ...summaryWhere, paymentMethod: PaymentMethod.BANK_TRANSFER },
       _sum: { amountPaid: true },
     }),
   ]);
@@ -134,7 +145,7 @@ export async function getSales(
       creditDue: (agg._sum.amountDue ?? new Prisma.Decimal(0)).toFixed(2),
       cashAmount: (cashAgg._sum.amountPaid ?? new Prisma.Decimal(0)).toFixed(2),
       digitalAmount: (bankAgg._sum.amountPaid ?? new Prisma.Decimal(0)).toFixed(2),
-      totalCount: total,
+      totalCount: completedCount,
     },
   };
 }
@@ -148,7 +159,18 @@ export async function getSaleById(id: string) {
     include: {
       warehouse: true,
       soldBy: { select: { id: true, name: true, role: true } },
-      customer: { select: { id: true, businessName: true, phone: true } },
+      customer: {
+        select: { id: true, businessName: true, phone: true, creditEnabled: true },
+      },
+      salesOrder: {
+        select: {
+          id: true,
+          number: true,
+          status: true,
+          paymentVerification: true,
+          paymentProofUrl: true,
+        },
+      },
       items: {
         include: {
           product: {

@@ -23,6 +23,7 @@ interface SalesPageProps {
     soldById?: string;
     search?: string;
     method?: string;
+    status?: string;
     date?: string;
     dateFrom?: string;
     dateTo?: string;
@@ -45,9 +46,17 @@ export default async function SalesPage({ searchParams,
   let targetWarehouseId: string | undefined = undefined;
   if (queryParams.warehouseId) {
     targetWarehouseId = queryParams.warehouseId;
-  } else if (headerWarehouseCookie) {
+  } else if (
+    user.role !== Role.SALES &&
+    headerWarehouseCookie
+  ) {
     targetWarehouseId = headerWarehouseCookie;
-  } else if (user.role !== Role.SYSTEM_ADMIN && user.role !== Role.ADMIN && user.role !== Role.ACCOUNTANT) {
+  } else if (
+    user.role !== Role.SYSTEM_ADMIN &&
+    user.role !== Role.ADMIN &&
+    user.role !== Role.ACCOUNTANT &&
+    user.role !== Role.SALES
+  ) {
     targetWarehouseId = await getActiveWarehouseId(user);
     if (!targetWarehouseId) {
       redirect("/dashboard");
@@ -59,6 +68,10 @@ export default async function SalesPage({ searchParams,
   const paymentMethod =
     queryParams.method && queryParams.method !== "ALL"
       ? queryParams.method
+      : undefined;
+  const status =
+    queryParams.status && queryParams.status !== "ALL"
+      ? queryParams.status
       : undefined;
 
   let parsedDateFrom: Date | undefined = undefined;
@@ -83,6 +96,7 @@ export default async function SalesPage({ searchParams,
         ? queryParams.soldById
         : undefined,
     paymentMethod,
+    status,
     dateFrom: parsedDateFrom,
     dateTo: parsedDateTo,
     sortBy: queryParams.sortBy,

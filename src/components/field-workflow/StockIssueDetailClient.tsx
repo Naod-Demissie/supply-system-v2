@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Package, RefreshCw, Save } from "lucide-react";
+import { ClipboardList, Package, RefreshCw, Save } from "lucide-react";
 import { toast } from "sonner";
 import { reloadStockIssueAction } from "@/features/field-workflow/actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -344,11 +344,12 @@ export function StockIssueDetailClient({
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b pb-4">
+      <Card className="gap-0 overflow-hidden py-0">
+        <CardHeader className="bg-muted/40 flex flex-row flex-wrap items-center justify-between gap-3 border-b px-6 py-4">
           <div className="flex items-center gap-2">
-            <CardTitle className="text-base">
-              Stock Loaded Voucher Items
+            <CardTitle className="flex items-center gap-2 text-base">
+              <ClipboardList className="text-primary size-4" />
+              <span>Stock Loaded Voucher Items</span>
             </CardTitle>
             {draftReloadItems.length > 0 && (
               <Badge variant="secondary">Reload Draft Saved</Badge>
@@ -574,7 +575,7 @@ export function StockIssueDetailClient({
                   );
                 })}
               </tbody>
-              <tfoot className="bg-muted/30 border-t font-semibold">
+              <tfoot className="bg-muted/40 border-t font-semibold">
                 <tr>
                   <td
                     colSpan={reloadMode ? 6 : 4}

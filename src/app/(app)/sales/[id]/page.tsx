@@ -41,17 +41,30 @@ export default async function SaleDetailPage({ params }: SaleDetailPageProps) {
     notFound();
   }
 
-  const setting = await db.setting.findFirst({
-    select: {
-      companyName: true,
-      tin: true,
-      vatRegistrationNo: true,
-      receiptFooter: true,
-      vatRate: true,
-    },
-  });
+  const [setting, bankAccounts] = await Promise.all([
+    db.setting.findFirst({
+      select: {
+        companyName: true,
+        tin: true,
+        vatRegistrationNo: true,
+        receiptFooter: true,
+        vatRate: true,
+      },
+    }),
+    sale.status === "PENDING"
+      ? db.bankAccount.findMany({
+          where: { isActive: true, type: "BANK" },
+          orderBy: [{ bankName: "asc" }, { name: "asc" }],
+          select: { id: true, name: true, bankName: true, accountNumber: true },
+        })
+      : Promise.resolve([]),
+  ]);
 
   const canViewCost = can(user.role, "stock:read") && (user.role === Role.SYSTEM_ADMIN || user.role === Role.ADMIN);
+  const canCompletePendingSale =
+    sale.status === "PENDING" &&
+    can(user.role, "sale:create") &&
+    (user.role !== Role.SALES || sale.soldById === user.id);
 
   return (
     <SaleDetailView
@@ -87,6 +100,8 @@ export default async function SaleDetailPage({ params }: SaleDetailPageProps) {
       }
       locale={locale}
       canViewCost={canViewCost}
+      canCompletePendingSale={canCompletePendingSale}
+      bankAccounts={bankAccounts}
     />
   );
 }

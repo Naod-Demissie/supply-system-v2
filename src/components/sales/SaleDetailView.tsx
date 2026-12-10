@@ -3,13 +3,16 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
+  CheckCircle2,
   Download,
   User,
   Clock,
   Building,
   CreditCard,
   Eye,
+  XCircle,
   ZoomIn,
   ExternalLink,
   ImageIcon,
@@ -18,8 +21,21 @@ import { PdfActions } from "@/components/shared/PdfActions";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { updateFiscalReceiptNumberAction } from "@/features/field-workflow/actions";
+import {
+  cancelPendingSaleAction,
+  completePendingSaleAction,
+} from "@/features/orders/actions";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
@@ -71,6 +87,19 @@ export interface SaleDetailProps {
       name: string;
       phone: string | null;
     } | null;
+    customer?: {
+      id: string;
+      businessName: string;
+      phone: string | null;
+      creditEnabled?: boolean;
+    } | null;
+    salesOrder?: {
+      id: string;
+      number: string;
+      status: string;
+      paymentVerification: string;
+      paymentProofUrl: string | null;
+    } | null;
     payments: Array<{
       id: string;
       method: "CASH" | "BANK_TRANSFER" | "CREDIT";
@@ -113,6 +142,13 @@ export interface SaleDetailProps {
   } | null;
   locale?: "en" | "am";
   canViewCost?: boolean;
+  canCompletePendingSale?: boolean;
+  bankAccounts?: Array<{
+    id: string;
+    name: string;
+    bankName: string | null;
+    accountNumber: string | null;
+  }>;
 }
 
 export function SaleDetailView({
@@ -120,7 +156,10 @@ export function SaleDetailView({
   companySetting,
   locale = "en",
   canViewCost = false,
+  canCompletePendingSale = false,
+  bankAccounts = [],
 }: SaleDetailProps) {
+  const router = useRouter();
   const [selectedProof, setSelectedProof] = useState<{
     url: string;
     method: string;
@@ -146,6 +185,70 @@ export function SaleDetailView({
   const grossMarginPercent = revenueExVat > 0 ? (grossProfit / revenueExVat) * 100 : 0;
   const [fiscalInput, setFiscalInput] = useState(sale.fiscalReceiptNumber ?? "");
   const [savingFiscal, setSavingFiscal] = useState(false);
+  const initialMethod = sale.payments[0]?.method ?? "CASH";
+  const [pendingMethod, setPendingMethod] = useState<"CASH" | "BANK_TRANSFER" | "CREDIT">(
+    initialMethod
+  );
+  const [codCollected, setCodCollected] = useState(initialMethod === "CASH");
+  const [bankAccountId, setBankAccountId] = useState(bankAccounts[0]?.id ?? "");
+  const [bankReference, setBankReference] = useState(sale.payments[0]?.reference ?? "");
+  const [cancelReason, setCancelReason] = useState("");
+  const [pendingBusy, setPendingBusy] = useState(false);
+
+  const isPreVerifiedBankOrder =
+    sale.salesOrder?.paymentVerification === "VERIFIED" &&
+    pendingMethod === "BANK_TRANSFER";
+
+  async function handleCompletePendingSale() {
+    setPendingBusy(true);
+    try {
+      const res = await completePendingSaleAction({
+        saleId: sale.id,
+        paymentMethod: pendingMethod,
+        bankAccountId:
+          pendingMethod === "BANK_TRANSFER" && !isPreVerifiedBankOrder
+            ? bankAccountId || null
+            : null,
+        reference:
+          pendingMethod === "BANK_TRANSFER" ? bankReference || null : null,
+        proofUrl:
+          pendingMethod === "BANK_TRANSFER"
+            ? sale.payments[0]?.proofUrl ?? sale.salesOrder?.paymentProofUrl ?? null
+            : null,
+        codCollected: pendingMethod === "CASH" ? codCollected : undefined,
+      });
+      if (res?.serverError) {
+        toast.error(res.serverError);
+        return;
+      }
+      toast.success("Sale completed and van stock deducted");
+      router.refresh();
+    } finally {
+      setPendingBusy(false);
+    }
+  }
+
+  async function handleCancelPendingSale() {
+    if (cancelReason.trim().length < 3) {
+      toast.error("Please enter a cancellation reason (at least 3 characters)");
+      return;
+    }
+    setPendingBusy(true);
+    try {
+      const res = await cancelPendingSaleAction({
+        saleId: sale.id,
+        reason: cancelReason.trim(),
+      });
+      if (res?.serverError) {
+        toast.error(res.serverError);
+        return;
+      }
+      toast.success("Pending sale cancelled");
+      router.refresh();
+    } finally {
+      setPendingBusy(false);
+    }
+  }
 
   async function handleSaveFiscal() {
     setSavingFiscal(true);
@@ -185,6 +288,13 @@ export function SaleDetailView({
                   className="border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
                 >
                   {"Completed"}
+                </Badge>
+              ) : sale.status === "PENDING" ? (
+                <Badge
+                  variant="outline"
+                  className="border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                >
+                  {"Pending"}
                 </Badge>
               ) : (
                 <Badge
@@ -236,6 +346,122 @@ export function SaleDetailView({
           </div>
         </div>
       </RecordPageHeader>
+
+      {sale.status === "PENDING" && canCompletePendingSale && (
+        <Card className="border-amber-300/70 bg-amber-50/40 dark:bg-amber-950/10">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">
+              Complete Pending Delivery Sale
+              {sale.salesOrder ? ` (Order ${sale.salesOrder.number})` : ""}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label>Payment Method</Label>
+                <Select
+                  value={pendingMethod}
+                  onValueChange={(v) =>
+                    setPendingMethod(v as "CASH" | "BANK_TRANSFER" | "CREDIT")
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="CASH">Cash</SelectItem>
+                    <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
+                    {sale.customer?.creditEnabled && (
+                      <SelectItem value="CREDIT">Credit</SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {pendingMethod === "CASH" && (
+                <div className="flex items-center gap-2 pt-6">
+                  <Checkbox
+                    id="pendingCodCollected"
+                    checked={codCollected}
+                    onCheckedChange={(v) => setCodCollected(v === true)}
+                  />
+                  <Label htmlFor="pendingCodCollected">
+                    Cash collected (ETB {Number(sale.total).toFixed(2)})
+                  </Label>
+                </div>
+              )}
+
+              {pendingMethod === "BANK_TRANSFER" && !isPreVerifiedBankOrder && (
+                <>
+                  <div className="space-y-1.5">
+                    <Label>Receiving Bank Account</Label>
+                    <Select
+                      value={bankAccountId}
+                      onValueChange={(v) => setBankAccountId(v ?? "")}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select bank account" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {bankAccounts.map((acc) => (
+                          <SelectItem key={acc.id} value={acc.id}>
+                            {(acc.bankName || acc.name) +
+                              (acc.accountNumber ? ` (${acc.accountNumber})` : "")}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Transfer Reference (Optional)</Label>
+                    <Input
+                      value={bankReference}
+                      onChange={(e) => setBankReference(e.target.value)}
+                      placeholder="Reference / TT #"
+                    />
+                  </div>
+                </>
+              )}
+
+              {isPreVerifiedBankOrder && (
+                <div className="flex items-center pt-6 text-sm text-emerald-700 dark:text-emerald-400">
+                  Bank transfer already verified on online order.
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+              <Button
+                type="button"
+                disabled={pendingBusy || (pendingMethod === "CASH" && !codCollected)}
+                onClick={handleCompletePendingSale}
+              >
+                <CheckCircle2 className="mr-1.5 h-4 w-4" />
+                {pendingBusy ? "Completing..." : "Complete Sale"}
+              </Button>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  placeholder="Cancellation reason..."
+                  className="h-9 w-56"
+                />
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  disabled={pendingBusy}
+                  onClick={handleCancelPendingSale}
+                >
+                  <XCircle className="mr-1.5 h-4 w-4" />
+                  Cancel Sale
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Items Table */}
       <Card>

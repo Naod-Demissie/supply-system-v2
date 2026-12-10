@@ -42,16 +42,6 @@ import {
 
 type FieldPaymentMethod = "CASH" | "BANK_TRANSFER" | "CREDIT";
 
-interface DispatchedOrderSummary {
-  id: string;
-  number: string;
-  items: Array<{
-    productId: string;
-    productUnitId: string;
-    quantity: number;
-  }>;
-}
-
 interface FieldCustomer {
   id: string;
   businessName: string;
@@ -61,7 +51,6 @@ interface FieldCustomer {
   creditLimit: string;
   balance: string;
   hasOverdueInvoices: boolean;
-  dispatchedOrder: DispatchedOrderSummary | null;
 }
 
 interface FieldProduct {
@@ -92,45 +81,6 @@ function availableInUnit(
   unit: FieldProduct["units"][number]
 ) {
   return Math.floor(product.availableBaseQuantity / unit.factor);
-}
-
-function buildVanLinesFromDispatchedOrder(
-  customer: FieldCustomer | undefined,
-  products: FieldProduct[]
-): { lines: SaleLine[]; missingCount: number } | null {
-  if (
-    !customer ||
-    customer.source !== "ONLINE" ||
-    !customer.dispatchedOrder?.items.length
-  ) {
-    return null;
-  }
-
-  const populated: SaleLine[] = [];
-  let missingCount = 0;
-
-  for (const item of customer.dispatchedOrder.items) {
-    const product = products.find((p) => p.id === item.productId);
-    if (!product || !product.units.length) {
-      missingCount++;
-      continue;
-    }
-    const unit =
-      product.units.find((u) => u.id === item.productUnitId) ??
-      product.units[0];
-    const maxQty = availableInUnit(product, unit);
-    if (maxQty < 1) {
-      missingCount++;
-      continue;
-    }
-    populated.push({
-      productId: product.id,
-      productUnitId: unit.id,
-      quantity: Math.min(Math.max(1, item.quantity), maxQty),
-    });
-  }
-
-  return { lines: populated, missingCount };
 }
 
 function getDefaultVanLines(products: FieldProduct[]): SaleLine[] {
@@ -173,16 +123,9 @@ export function SalesVanSaleClient({
   const initialCustomer = customers.find((c) => c.id === initialCustomerId);
 
   const [customerId, setCustomerId] = useState(initialCustomer?.id ?? "");
-  const [lines, setLines] = useState<SaleLine[]>(() => {
-    const orderResult = buildVanLinesFromDispatchedOrder(
-      initialCustomer,
-      products
-    );
-    if (orderResult && orderResult.lines.length > 0) {
-      return orderResult.lines;
-    }
-    return getDefaultVanLines(products);
-  });
+  const [lines, setLines] = useState<SaleLine[]>(() =>
+    getDefaultVanLines(products)
+  );
   const [paymentMethod, setPaymentMethod] =
     useState<FieldPaymentMethod>("CASH");
   const [bankAccountId, setBankAccountId] = useState(bankAccounts[0]?.id ?? "");
@@ -259,24 +202,6 @@ export function SalesVanSaleClient({
   const handleCustomerChange = (nextCustomerId: string) => {
     setCustomerId(nextCustomerId);
     invalidateRequest();
-    const nextCustomer = customers.find((c) => c.id === nextCustomerId);
-    const orderResult = buildVanLinesFromDispatchedOrder(
-      nextCustomer,
-      products
-    );
-    if (orderResult && nextCustomer?.dispatchedOrder) {
-      if (orderResult.lines.length > 0) {
-        setLines(orderResult.lines);
-        toast.info(
-          `Pre-populated ${orderResult.lines.length} item(s) from dispatched order ${nextCustomer.dispatchedOrder.number}`
-        );
-      }
-      if (orderResult.missingCount > 0) {
-        toast.warning(
-          `${orderResult.missingCount} item(s) from order ${nextCustomer.dispatchedOrder.number} are not available in your van stock.`
-        );
-      }
-    }
   };
 
   const addLine = () => {
@@ -565,17 +490,6 @@ export function SalesVanSaleClient({
               </Select>
             </div>
           </div>
-
-          {selectedCustomer?.source === "ONLINE" &&
-            selectedCustomer.dispatchedOrder && (
-              <div className="border-primary/20 bg-primary/5 rounded-lg border px-3 py-2 text-sm">
-                Pre-populated from dispatched online order{" "}
-                <span className="font-mono font-semibold">
-                  {selectedCustomer.dispatchedOrder.number}
-                </span>
-                .
-              </div>
-            )}
 
           {selectedCustomer && paymentMethod === "CREDIT" && (
             <div

@@ -132,6 +132,7 @@ enum SaleChannel {
 }
 
 enum SaleStatus {
+  PENDING
   COMPLETED
   VOIDED
 }
@@ -242,6 +243,7 @@ model User {
   confirmedOrders         SalesOrder[]       @relation("OrderConfirmedBy")
   dispatchedOrders        SalesOrder[]       @relation("OrderDispatchedBy")
   deliveredOrders         SalesOrder[]       @relation("OrderDeliveredBy")
+  assignedSalesOrders     SalesOrder[]       @relation("OrderAssignedSales")
   verifiedOrderPayments   SalesOrder[]       @relation("OrderPaymentVerifiedBy")
   receivedPayments        CustomerPayment[]  @relation("PaymentReceivedBy")
   verifiedPayments        CustomerPayment[]  @relation("PaymentVerifiedBy")
@@ -1070,6 +1072,7 @@ model SalesOrder {
   dispatchedAt          DateTime?
   deliveredById         String?
   deliveredAt           DateTime?
+  assignedSalesUserId   String?
   deliveryPersonName    String?
   cancelReason          String?
   saleId                String?            @unique
@@ -1082,6 +1085,7 @@ model SalesOrder {
   confirmedBy       User?            @relation("OrderConfirmedBy", fields: [confirmedById], references: [id], onDelete: SetNull)
   dispatchedBy      User?            @relation("OrderDispatchedBy", fields: [dispatchedById], references: [id], onDelete: SetNull)
   deliveredBy       User?            @relation("OrderDeliveredBy", fields: [deliveredById], references: [id], onDelete: SetNull)
+  assignedSalesUser User?            @relation("OrderAssignedSales", fields: [assignedSalesUserId], references: [id], onDelete: SetNull)
   paymentVerifiedBy User?            @relation("OrderPaymentVerifiedBy", fields: [paymentVerifiedById], references: [id], onDelete: SetNull)
   sale              Sale?            @relation("OrderSale")
   items             SalesOrderItem[]

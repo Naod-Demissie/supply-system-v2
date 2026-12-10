@@ -31,6 +31,11 @@ interface OrderDetailProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   order: any;
   warehouses: Array<{ id: string; name: string; code: string }>;
+  salesReps: Array<{
+    id: string;
+    name: string;
+    ownedVanWarehouse: { id: string; name: string; code: string } | null;
+  }>;
   stockMap: Record<string, Record<string, number>>;
   permissions: {
     canConfirm: boolean;
@@ -43,12 +48,16 @@ interface OrderDetailProps {
 export function OrderDetailClient({
   order,
   warehouses,
+  salesReps,
   stockMap,
   permissions,
 }: OrderDetailProps) {
   const router = useRouter();
   const [warehouseId, setWarehouseId] = useState<string>(
     order.warehouseId || warehouses[0]?.id || ""
+  );
+  const [salesUserId, setSalesUserId] = useState<string>(
+    order.assignedSalesUserId || salesReps[0]?.id || ""
   );
   const [qtys, setQtys] = useState<Record<string, number>>(() => {
     const map: Record<string, number> = {};
@@ -94,19 +103,46 @@ export function OrderDetailClient({
           <div className="flex flex-wrap gap-2">
             <PdfActions pdfHref={`/api/orders/${order.id}/delivery-note`} />
             {order.status === "CONFIRMED" && permissions.canDispatch && (
-              <Button
-                size="sm"
-                disabled={busy}
-                onClick={() =>
-                  runAction(
-                    () => dispatchOnlineOrderAction({ orderId: order.id }),
-                    "Order dispatched and stock deducted via FEFO"
-                  )
-                }
-              >
-                <Truck className="mr-1.5 h-4 w-4" />
-                Dispatch Order
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Select
+                  value={salesUserId}
+                  onValueChange={(v) => setSalesUserId(v ?? "")}
+                >
+                  <SelectTrigger className="h-9 w-56">
+                    <SelectValue placeholder="Assign salesperson">
+                      {salesReps.find((rep) => rep.id === salesUserId)?.name ||
+                        "Assign salesperson"}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {salesReps.map((rep) => (
+                      <SelectItem key={rep.id} value={rep.id}>
+                        {rep.name}
+                        {rep.ownedVanWarehouse
+                          ? ` (${rep.ownedVanWarehouse.code})`
+                          : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  size="sm"
+                  disabled={busy || !salesUserId}
+                  onClick={() =>
+                    runAction(
+                      () =>
+                        dispatchOnlineOrderAction({
+                          orderId: order.id,
+                          salesUserId,
+                        }),
+                      "Order dispatched to van and pending sale created"
+                    )
+                  }
+                >
+                  <Truck className="mr-1.5 h-4 w-4" />
+                  Dispatch Order
+                </Button>
+              </div>
             )}
           </div>
         }
@@ -352,6 +388,12 @@ export function OrderDetailClient({
                   <span className="text-muted-foreground">Method:</span>{" "}
                   {order.paymentMethod.replace("_", " ")}
                 </p>
+                {order.assignedSalesUser && (
+                  <p>
+                    <span className="text-muted-foreground">Sales Rep:</span>{" "}
+                    {order.assignedSalesUser.name}
+                  </p>
+                )}
                 {order.sale && (
                   <p>
                     <span className="text-muted-foreground">Sale Invoice:</span>{" "}

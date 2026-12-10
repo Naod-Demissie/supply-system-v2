@@ -90,7 +90,6 @@ export async function GET(
         String(row.reloaded),
         String(totalItems),
         `ETB ${row.amount.toFixed(2)}`,
-        row.remark || "—",
       ];
     });
 
@@ -116,13 +115,12 @@ export async function GET(
         ],
         columns: [
           { label: "S.N.", width: "6%" },
-          { label: "Item Description", width: "26%" },
+          { label: "Item Description", width: "38%" },
           { label: "Unit", width: "10%" },
           { label: "Issue", width: "10%", align: "right" },
           { label: "Reload", width: "10%", align: "right" },
           { label: "Total Items", width: "12%", align: "right" },
           { label: "Total Amount", width: "14%", align: "right" },
-          { label: "Remark", width: "12%" },
         ],
         rows: voucherRows,
         signatures: [

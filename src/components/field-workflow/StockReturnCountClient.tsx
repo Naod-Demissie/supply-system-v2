@@ -3,7 +3,7 @@
 import { useMemo, useTransition } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Package } from "lucide-react";
+import { CheckCircle2, Package, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -131,9 +131,12 @@ export function StockReturnCountClient({
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b pb-4">
-          <CardTitle className="text-base">Returned Items</CardTitle>
+      <Card className="gap-0 overflow-hidden py-0">
+        <CardHeader className="bg-muted/40 flex flex-row flex-wrap items-center justify-between gap-3 border-b px-6 py-4">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <RotateCcw className="text-primary size-4" />
+            <span>Returned Items</span>
+          </CardTitle>
           {stockReturn.status === "SUBMITTED" && canApprove && (
             <Button
               type="button"
@@ -219,7 +222,7 @@ export function StockReturnCountClient({
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="bg-muted/30 border-t font-semibold">
+              <tfoot className="bg-muted/40 border-t font-semibold">
                 <tr>
                   <td
                     colSpan={2}

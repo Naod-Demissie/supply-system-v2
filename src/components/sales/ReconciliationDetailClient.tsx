@@ -377,7 +377,7 @@ export function ReconciliationDetailClient({
           ) : (
             <div className="bg-card overflow-x-auto">
               <Table>
-                <TableHeader className="bg-muted/40">
+                <TableHeader className="bg-muted/40 text-muted-foreground">
                   <TableRow>
                     <TableHead className="w-12 px-4 py-2.5 text-xs font-semibold uppercase">
                       #
@@ -490,7 +490,7 @@ export function ReconciliationDetailClient({
               </div>
               <div className="bg-card overflow-x-auto">
                 <Table>
-                  <TableHeader className="bg-muted/40">
+                  <TableHeader className="bg-muted/40 text-muted-foreground">
                     <TableRow>
                       <TableHead className="px-4 py-2.5 text-xs font-semibold uppercase">
                         Invoice
@@ -586,7 +586,7 @@ export function ReconciliationDetailClient({
           ) : (
             <div className="bg-card overflow-x-auto">
               <Table>
-                <TableHeader className="bg-muted/40">
+                <TableHeader className="bg-muted/40 text-muted-foreground">
                   <TableRow>
                     <TableHead className="w-12 px-4 py-2.5 text-xs font-semibold uppercase">
                       No

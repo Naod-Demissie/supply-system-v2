@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Banknote,
+  CheckCircle2,
   CreditCard,
   Download,
   Eye,
@@ -85,6 +86,7 @@ export function SalesRegisterList({
   const filterWarehouse = searchParams.get("warehouseId") ?? "ALL";
   const filterSoldBy = searchParams.get("soldById") ?? "ALL";
   const filterMethod = searchParams.get("method") ?? "ALL";
+  const filterStatus = searchParams.get("status") ?? "ALL";
   const filterDate = searchParams.get("date") ?? "";
   const filterDateFrom = searchParams.get("dateFrom") ?? "";
   const filterDateTo = searchParams.get("dateTo") ?? "";
@@ -108,6 +110,7 @@ export function SalesRegisterList({
       "warehouseId",
       "soldById",
       "method",
+      "status",
       "date",
       "dateFrom",
       "dateTo",
@@ -190,6 +193,7 @@ export function SalesRegisterList({
           filterWarehouse !== "ALL" ||
           filterSoldBy !== "ALL" ||
           filterMethod !== "ALL" ||
+          filterStatus !== "ALL" ||
           filterDate ||
           filterDateFrom ||
           filterDateTo
@@ -252,6 +256,19 @@ export function SalesRegisterList({
           ]}
           onValueChange={(value) =>
             updateFilters({ method: value === "ALL" ? null : value })
+          }
+        />
+        <TableSelectFilter
+          label={"Status"}
+          value={filterStatus}
+          options={[
+            { value: "ALL", label: "All Statuses" },
+            { value: "PENDING", label: "Pending" },
+            { value: "COMPLETED", label: "Completed" },
+            { value: "VOIDED", label: "Cancelled" },
+          ]}
+          onValueChange={(value) =>
+            updateFilters({ status: value === "ALL" ? null : value })
           }
         />
         <DateFilterDropdown
@@ -360,16 +377,33 @@ export function SalesRegisterList({
                           variant={
                             sale.status === "COMPLETED"
                               ? "secondary"
-                              : "destructive"
+                              : sale.status === "PENDING"
+                                ? "outline"
+                                : "destructive"
+                          }
+                          className={
+                            sale.status === "PENDING"
+                              ? "border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                              : undefined
                           }
                         >
                           {sale.status === "COMPLETED"
                             ? "Completed"
-                            : "Cancelled"}
+                            : sale.status === "PENDING"
+                              ? "Pending"
+                              : "Cancelled"}
                         </Badge>
                       </td>
                       <td className="px-4 py-3 text-right">
                         <TableRowActions>
+                          {sale.status === "PENDING" && (
+                            <DropdownMenuItem
+                              onClick={() => router.push(`/sales/${sale.id}`)}
+                            >
+                              <CheckCircle2 className="mr-2 h-4 w-4" />
+                              <span>Complete Sale</span>
+                            </DropdownMenuItem>
+                          )}
                           <DropdownMenuItem
                             onClick={() => router.push(`/sales/${sale.id}`)}
                           >
@@ -422,12 +456,21 @@ export function SalesRegisterList({
                           variant={
                             sale.status === "COMPLETED"
                               ? "secondary"
-                              : "destructive"
+                              : sale.status === "PENDING"
+                                ? "outline"
+                                : "destructive"
+                          }
+                          className={
+                            sale.status === "PENDING"
+                              ? "border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                              : undefined
                           }
                         >
                           {sale.status === "COMPLETED"
                             ? "Completed"
-                            : "Cancelled"}
+                            : sale.status === "PENDING"
+                              ? "Pending"
+                              : "Cancelled"}
                         </Badge>
                       </div>
                       <div className="text-muted-foreground mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
@@ -477,11 +520,11 @@ export function SalesRegisterList({
                       <Link
                         href={`/sales/${sale.id}`}
                         className={buttonVariants({
-                          variant: "outline",
+                          variant: sale.status === "PENDING" ? "default" : "outline",
                           className: "h-11 flex-1 sm:flex-none",
                         })}
                       >
-                        {"View"}
+                        {sale.status === "PENDING" ? "Complete Sale" : "View"}
                       </Link>
                       <a
                         href={`/api/sales/${sale.id}/pdf`}

@@ -22,6 +22,7 @@ export default async function OrderDetailPage({
     <OrderDetailClient
       order={serializeForClient(data.order)}
       warehouses={data.warehouses}
+      salesReps={data.salesReps}
       stockMap={data.stockMap}
       permissions={{
         canConfirm: can(user.role, "order:confirm"),

@@ -38,22 +38,11 @@ interface ProductOption {
   units: Array<{ id: string; name: string; defaultPrice: string }>;
 }
 
-interface DispatchedOrderSummary {
-  id: string;
-  number: string;
-  items: Array<{
-    productId: string;
-    productUnitId: string;
-    quantity: number;
-  }>;
-}
-
 interface CustomerOption {
   id: string;
   businessName: string;
   code: string;
   source: CustomerSource;
-  dispatchedOrder: DispatchedOrderSummary | null;
 }
 
 interface BankAccountOption {
@@ -67,35 +56,6 @@ interface SaleLine {
   productId: string;
   productUnitId: string;
   quantity: number;
-}
-
-function buildLinesFromDispatchedOrder(
-  customer: CustomerOption | undefined,
-  products: ProductOption[]
-): SaleLine[] | null {
-  if (
-    !customer ||
-    customer.source !== "ONLINE" ||
-    !customer.dispatchedOrder?.items.length
-  ) {
-    return null;
-  }
-
-  const populated: SaleLine[] = [];
-  for (const item of customer.dispatchedOrder.items) {
-    const product = products.find((p) => p.id === item.productId);
-    if (!product || !product.units.length) continue;
-    const unit =
-      product.units.find((u) => u.id === item.productUnitId) ??
-      product.units[0];
-    populated.push({
-      productId: product.id,
-      productUnitId: unit.id,
-      quantity: Math.max(1, item.quantity),
-    });
-  }
-
-  return populated.length > 0 ? populated : null;
 }
 
 function getDefaultLines(products: ProductOption[]): SaleLine[] {
@@ -132,15 +92,8 @@ export function NewOfficeSaleClient({
   const [proofName, setProofName] = useState("");
   const [uploading, setUploading] = useState(false);
   const [notes, setNotes] = useState("");
-  const [lines, setLines] = useState<SaleLine[]>(() => {
-    return (
-      buildLinesFromDispatchedOrder(initialCustomer, products) ??
-      getDefaultLines(products)
-    );
-  });
+  const [lines, setLines] = useState<SaleLine[]>(() => getDefaultLines(products));
   const [busy, setBusy] = useState(false);
-
-  const selectedCustomer = customers.find((c) => c.id === customerId);
 
   const warehouseOptions = warehouses.map((w) => ({
     value: w.id,
@@ -159,14 +112,6 @@ export function NewOfficeSaleClient({
 
   const handleCustomerChange = (nextCustomerId: string) => {
     setCustomerId(nextCustomerId);
-    const nextCustomer = customers.find((c) => c.id === nextCustomerId);
-    const orderLines = buildLinesFromDispatchedOrder(nextCustomer, products);
-    if (orderLines && nextCustomer?.dispatchedOrder) {
-      setLines(orderLines);
-      toast.info(
-        `Pre-populated ${orderLines.length} item(s) from dispatched order ${nextCustomer.dispatchedOrder.number}`
-      );
-    }
   };
 
   const addLine = () => {
@@ -374,17 +319,6 @@ export function NewOfficeSaleClient({
               </Select>
             </div>
           </div>
-
-          {selectedCustomer?.source === "ONLINE" &&
-            selectedCustomer.dispatchedOrder && (
-              <div className="border-primary/20 bg-primary/5 rounded-lg border px-3 py-2 text-sm">
-                Pre-populated from dispatched online order{" "}
-                <span className="font-mono font-semibold">
-                  {selectedCustomer.dispatchedOrder.number}
-                </span>
-                .
-              </div>
-            )}
 
           {paymentMethod === "BANK_TRANSFER" && (
             <div className="grid gap-4 rounded-lg border p-4 sm:grid-cols-3">

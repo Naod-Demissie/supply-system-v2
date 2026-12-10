@@ -97,6 +97,7 @@ export async function getOnlineOrderDetail(id: string) {
       confirmedBy: { select: { id: true, name: true } },
       dispatchedBy: { select: { id: true, name: true } },
       deliveredBy: { select: { id: true, name: true } },
+      assignedSalesUser: { select: { id: true, name: true } },
       paymentVerifiedBy: { select: { id: true, name: true } },
       sale: { select: { id: true, number: true } },
       items: {
@@ -121,11 +122,26 @@ export async function getOnlineOrderDetail(id: string) {
 
   if (!order) return null;
 
-  const warehouses = await db.warehouse.findMany({
-    where: { kind: "WAREHOUSE", isActive: true },
-    orderBy: { name: "asc" },
-    select: { id: true, name: true, code: true },
-  });
+  const [warehouses, salesReps] = await Promise.all([
+    db.warehouse.findMany({
+      where: { kind: "WAREHOUSE", isActive: true },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, code: true },
+    }),
+    db.user.findMany({
+      where: {
+        role: "SALES",
+        isActive: true,
+        ownedVanWarehouse: { is: { isActive: true, kind: "VAN" } },
+      },
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        name: true,
+        ownedVanWarehouse: { select: { id: true, name: true, code: true } },
+      },
+    }),
+  ]);
 
   const productIds = order.items.map((i) => i.productId);
   const stockRows = await db.stockBatch.groupBy({
@@ -144,5 +160,5 @@ export async function getOnlineOrderDetail(id: string) {
     stockMap[r.warehouseId][r.productId] = r._sum.quantityOnHand ?? 0;
   }
 
-  return { order, warehouses, stockMap };
+  return { order, warehouses, salesReps, stockMap };
 }

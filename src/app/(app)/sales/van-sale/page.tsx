@@ -55,23 +55,6 @@ export default async function SalesVanSalePage({
           },
           select: { id: true },
         },
-        salesOrders: {
-          where: { status: "DISPATCHED" },
-          orderBy: { dispatchedAt: "desc" },
-          take: 1,
-          select: {
-            id: true,
-            number: true,
-            items: {
-              select: {
-                productId: true,
-                productUnitId: true,
-                quantity: true,
-                confirmedQuantity: true,
-              },
-            },
-          },
-        },
       },
     }),
     db.warehouse.findFirst({
@@ -142,17 +125,6 @@ export default async function SalesVanSalePage({
           balance: customer.balance.toString(),
           hasOverdueInvoices:
             (setting?.blockSaleOnOverdue ?? true) && customer.sales.length > 0,
-          dispatchedOrder: customer.salesOrders[0]
-            ? {
-                id: customer.salesOrders[0].id,
-                number: customer.salesOrders[0].number,
-                items: customer.salesOrders[0].items.map((item) => ({
-                  productId: item.productId,
-                  productUnitId: item.productUnitId,
-                  quantity: item.confirmedQuantity ?? item.quantity,
-                })),
-              }
-            : null,
         }))}
         products={products.map((p) => ({
           id: p.id,
