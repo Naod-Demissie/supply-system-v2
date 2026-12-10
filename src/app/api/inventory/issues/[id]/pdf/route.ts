@@ -50,6 +50,7 @@ export async function GET(
         unit: string;
         issued: number;
         reloaded: number;
+        unitPrice: number;
         amount: number;
         remark: string;
       }
@@ -67,6 +68,7 @@ export async function GET(
           existing.reloaded += item.quantity;
         }
         existing.amount += lineAmount;
+        if (existing.unitPrice === 0 && price > 0) existing.unitPrice = price;
         if (item.remark && !existing.remark) existing.remark = item.remark;
       } else {
         grouped.set(item.productId, {
@@ -74,6 +76,7 @@ export async function GET(
           unit: item.product.baseUnitName,
           issued: item.reloadNumber === 0 ? item.quantity : 0,
           reloaded: item.reloadNumber > 0 ? item.quantity : 0,
+          unitPrice: price,
           amount: lineAmount,
           remark: item.remark ?? "",
         });
@@ -82,6 +85,8 @@ export async function GET(
 
     const voucherRows = Array.from(grouped.values()).map((row, idx) => {
       const totalItems = row.issued + row.reloaded;
+      const effectiveUnitPrice =
+        totalItems > 0 ? row.amount / totalItems : row.unitPrice;
       return [
         String(idx + 1),
         row.name,
@@ -89,6 +94,7 @@ export async function GET(
         String(row.issued),
         String(row.reloaded),
         String(totalItems),
+        `ETB ${effectiveUnitPrice.toFixed(2)}`,
         `ETB ${row.amount.toFixed(2)}`,
       ];
     });
@@ -114,12 +120,13 @@ export async function GET(
           { label: "Status", value: issue.status.replace("_", " ") },
         ],
         columns: [
-          { label: "S.N.", width: "6%" },
-          { label: "Item Description", width: "38%" },
-          { label: "Unit", width: "10%" },
-          { label: "Issue", width: "10%", align: "right" },
-          { label: "Reload", width: "10%", align: "right" },
-          { label: "Total Items", width: "12%", align: "right" },
+          { label: "S.N.", width: "5%" },
+          { label: "Item Description", width: "31%" },
+          { label: "Unit", width: "9%" },
+          { label: "Issue", width: "9%", align: "right" },
+          { label: "Reload", width: "9%", align: "right" },
+          { label: "Total Items", width: "11%", align: "right" },
+          { label: "Unit Price", width: "12%", align: "right" },
           { label: "Total Amount", width: "14%", align: "right" },
         ],
         rows: voucherRows,

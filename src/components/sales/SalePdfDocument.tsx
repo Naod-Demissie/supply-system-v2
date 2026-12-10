@@ -202,8 +202,6 @@ export interface SalePdfProps {
       quantity: number;
       unitPrice: string;
       lineTotal: string;
-      batchNumber?: string | null;
-      expiryDate?: Date | string | null;
     }>;
     payments: Array<{
       method: string;
@@ -211,7 +209,6 @@ export interface SalePdfProps {
       reference?: string | null;
     }>;
     customerName?: string | null;
-    fiscalReceiptNumber?: string | null;
   };
 }
 
@@ -258,11 +255,6 @@ export function SalePdfDocument({
               Date ({secondaryCalendarLabel}): {secondaryDate}
             </Text>
             <Text style={styles.receiptMeta}>Sales Rep: {sale.soldByName}</Text>
-            {sale.fiscalReceiptNumber ? (
-              <Text style={styles.receiptMeta}>
-                Fiscal Receipt #: {sale.fiscalReceiptNumber}
-              </Text>
-            ) : null}
           </View>
         </View>
 
@@ -295,16 +287,6 @@ export function SalePdfDocument({
               <Text style={[styles.tableCell, { width: "8%" }]}>{idx + 1}</Text>
               <View style={[styles.tableCell, { width: "47%" }]}>
                 <Text>{it.productName}</Text>
-                {it.batchNumber ? (
-                  <Text style={{ fontSize: 7, color: "#64748b", marginTop: 1.5 }}>
-                    Batch: {it.batchNumber}
-                    {it.expiryDate
-                      ? ` • Exp: ${formatEatDateTime(new Date(it.expiryDate), false, {
-                          calendar: calendarPref,
-                        })}`
-                      : ""}
-                  </Text>
-                ) : null}
               </View>
               <Text style={[styles.tableCell, { width: "15%" }]}>{it.unitName}</Text>
               <Text style={[styles.tableCell, { width: "10%", textAlign: "right" }]}>{it.quantity}</Text>

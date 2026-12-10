@@ -94,7 +94,7 @@ export async function getSales(
       where,
       include: {
         warehouse: { select: { id: true, name: true, code: true } },
-        soldBy: { select: { id: true, name: true } },
+        soldBy: { select: { id: true, name: true, image: true } },
         customer: { select: { id: true, businessName: true, phone: true } },
         salesOrder: { select: { id: true, number: true } },
         _count: { select: { items: true } },
@@ -180,6 +180,7 @@ export async function getSaleById(id: string) {
               brandName: true,
               size: true,
               baseUnitName: true,
+              imageUrl: true,
             },
           },
           productUnit: { select: { id: true, name: true, factor: true } },

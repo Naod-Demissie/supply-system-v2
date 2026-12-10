@@ -8,6 +8,8 @@ import { can } from "@/lib/rbac/permissions";
 import { getActiveWarehouseId } from "@/features/inventory/warehouse-helper";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SalesNavTabs } from "@/components/sales/SalesNavTabs";
+import { parseTablePagination } from "@/lib/table-pagination";
+import { parseSortDirection, parseSortField } from "@/lib/table-sorting";
 import {
   ReconciliationListClient,
   type ReconciliationListRow,
@@ -25,6 +27,10 @@ interface ReconciliationPageProps {
     dateFrom?: string;
     dateTo?: string;
     soldById?: string;
+    page?: string;
+    pageSize?: string;
+    sortBy?: string;
+    sortDirection?: string;
   }>;
 }
 
@@ -99,7 +105,7 @@ export default async function CashReconciliationPage({
         salesRep: { select: { id: true, name: true, image: true } },
       },
       orderBy: [{ date: "desc" }, { createdAt: "asc" }],
-      take: 200,
+      take: 1000,
     }),
   ]);
 
@@ -132,6 +138,37 @@ export default async function CashReconciliationPage({
     };
   });
 
+  const sortBy = parseSortField(
+    queryParams.sortBy,
+    [
+      "recNumber",
+      "date",
+      "salesRepName",
+      "cashCollected",
+      "bankTotal",
+      "creditCollected",
+      "totalSales",
+    ] as const,
+    "date"
+  );
+  const sortDirection = parseSortDirection(queryParams.sortDirection, "desc");
+  const { page, pageSize } = parseTablePagination(queryParams);
+
+  const sortedRows = [...rows].sort((a, b) => {
+    const dir = sortDirection === "asc" ? 1 : -1;
+    if (
+      sortBy === "recNumber" ||
+      sortBy === "date" ||
+      sortBy === "salesRepName"
+    ) {
+      return a[sortBy].localeCompare(b[sortBy]) * dir;
+    }
+    return (a[sortBy] - b[sortBy]) * dir;
+  });
+
+  const totalCount = sortedRows.length;
+  const pagedRows = sortedRows.slice((page - 1) * pageSize, page * pageSize);
+
   const repOptions = salesReps.map((r) => ({
     id: r.id,
     name: r.name,
@@ -146,7 +183,10 @@ export default async function CashReconciliationPage({
       />
       <SalesNavTabs />
       <ReconciliationListClient
-        rows={rows}
+        rows={pagedRows}
+        totalCount={totalCount}
+        page={page}
+        pageSize={pageSize}
         salesReps={repOptions}
         canSwitchRep={canSwitchRep}
         canCreateReconciliation={canCreateReconciliation}

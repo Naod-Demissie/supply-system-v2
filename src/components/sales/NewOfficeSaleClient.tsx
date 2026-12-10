@@ -11,6 +11,7 @@ import { Label, RequiredMark } from "@/components/ui/label";
 import { BankAccountSelect } from "./BankAccountSelect";
 import { formatETB, formatNumber } from "@/lib/money";
 import { Combobox } from "@/components/ui/combobox";
+import { CreateCustomerDialog } from "@/components/sales/CreateCustomerDialog";
 import { RecordPageHeader } from "@/components/shared/RecordPageHeader";
 import {
   Select,
@@ -83,6 +84,9 @@ export function NewOfficeSaleClient({
 }) {
   const router = useRouter();
   const initialCustomer = customers[0];
+  const [customerList, setCustomerList] = useState<CustomerOption[]>(customers);
+  const [createCustomerOpen, setCreateCustomerOpen] = useState(false);
+  const [createCustomerQuery, setCreateCustomerQuery] = useState("");
   const [warehouseId, setWarehouseId] = useState(warehouses[0]?.id ?? "");
   const [customerId, setCustomerId] = useState(initialCustomer?.id ?? "");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("CASH");
@@ -100,7 +104,7 @@ export function NewOfficeSaleClient({
     label: `${w.name} (${w.code})`,
   }));
 
-  const customerOptions = customers.map((c) => ({
+  const customerOptions = customerList.map((c) => ({
     value: c.id,
     label: `${c.businessName} (${c.code})`,
   }));
@@ -194,6 +198,7 @@ export function NewOfficeSaleClient({
   };
 
   return (
+    <>
     <form id="office-sale-form" onSubmit={handleSubmit} className="space-y-6">
       <RecordPageHeader
         backHref="/sales"
@@ -267,6 +272,11 @@ export function NewOfficeSaleClient({
                 onChange={handleCustomerChange}
                 placeholder="Select customer"
                 searchPlaceholder="Search customers..."
+                onCreate={(q) => {
+                  setCreateCustomerQuery(q);
+                  setCreateCustomerOpen(true);
+                }}
+                createLabel="Create Customer"
               />
             </div>
 
@@ -533,5 +543,25 @@ export function NewOfficeSaleClient({
         </CardContent>
       </Card>
     </form>
+
+    <CreateCustomerDialog
+      open={createCustomerOpen}
+      onOpenChange={setCreateCustomerOpen}
+      initialName={createCustomerQuery}
+      mode="office"
+      onCreated={(created) => {
+        setCustomerList((prev) => [
+          {
+            id: created.id,
+            businessName: created.businessName,
+            code: created.code,
+            source: "OFFICE",
+          },
+          ...prev,
+        ]);
+        setCustomerId(created.id);
+      }}
+    />
+    </>
   );
 }

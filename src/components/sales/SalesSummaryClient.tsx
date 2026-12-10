@@ -17,6 +17,8 @@ import {
 } from "@/components/ui/dialog";
 import { DateFilterDropdown } from "@/components/shared/DateFilterDropdown";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
+import { TablePagination } from "@/components/shared/TablePagination";
+import { TableSortHeader } from "@/components/shared/TableSortHeader";
 import { formatETB } from "@/lib/money";
 
 export interface DailySummaryRow {
@@ -31,11 +33,17 @@ export interface DailySummaryRow {
 
 interface SalesSummaryClientProps {
   dailyRows: DailySummaryRow[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
   todayDate: string;
 }
 
 export function SalesSummaryClient({
   dailyRows,
+  totalCount,
+  page,
+  pageSize,
   todayDate,
 }: SalesSummaryClientProps) {
   const router = useRouter();
@@ -48,6 +56,8 @@ export function SalesSummaryClient({
   const filterDate = searchParams.get("date") ?? "";
   const filterDateFrom = searchParams.get("dateFrom") ?? "";
   const filterDateTo = searchParams.get("dateTo") ?? "";
+  const sortBy = searchParams.get("sortBy") ?? "date";
+  const sortDirection = searchParams.get("sortDirection") ?? "desc";
   const hasActiveFilter = Boolean(filterDate || filterDateFrom || filterDateTo);
 
   const updateFilters = (updates: Record<string, string | null>) => {
@@ -56,15 +66,37 @@ export function SalesSummaryClient({
       if (value) params.set(key, value);
       else params.delete(key);
     });
+    params.set("page", "1");
     startTransition(() => router.replace(`${pathname}?${params.toString()}`));
   };
 
   const resetFilters = () => {
     const params = new URLSearchParams(searchParams.toString());
-    ["date", "dateFrom", "dateTo"].forEach((k) => params.delete(k));
+    ["date", "dateFrom", "dateTo", "page", "sortBy", "sortDirection"].forEach(
+      (k) => params.delete(k)
+    );
     startTransition(() =>
       router.replace(params.size ? `${pathname}?${params.toString()}` : pathname)
     );
+  };
+
+  const changeSort = (field: string) => {
+    const direction =
+      sortBy === field && sortDirection === "asc" ? "desc" : "asc";
+    updateFilters({ sortBy: field, sortDirection: direction });
+  };
+
+  const changePage = (nextPage: number) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("page", String(nextPage));
+    startTransition(() => router.replace(`${pathname}?${params.toString()}`));
+  };
+
+  const changePageSize = (nextPageSize: number) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("pageSize", String(nextPageSize));
+    params.set("page", "1");
+    startTransition(() => router.replace(`${pathname}?${params.toString()}`));
   };
 
   const handleCreate = (e: React.FormEvent) => {
@@ -118,13 +150,74 @@ export function SalesSummaryClient({
             <table className="w-full min-w-[780px] text-sm">
               <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs font-semibold uppercase">
                 <tr>
-                  <th className="px-4 py-3">Summary #</th>
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3 text-center">Invoices</th>
-                  <th className="px-4 py-3 text-right">Cash</th>
-                  <th className="px-4 py-3 text-right">Bank Transfer</th>
-                  <th className="px-4 py-3 text-right">Credit</th>
-                  <th className="px-4 py-3 text-right">Total Sales</th>
+                  <th className="px-4 py-3">
+                    <TableSortHeader
+                      field="summaryNumber"
+                      title="Summary #"
+                      activeField={sortBy}
+                      direction={sortDirection === "asc" ? "asc" : "desc"}
+                      onSort={changeSort}
+                    />
+                  </th>
+                  <th className="px-4 py-3">
+                    <TableSortHeader
+                      field="date"
+                      title="Date"
+                      activeField={sortBy}
+                      direction={sortDirection === "asc" ? "asc" : "desc"}
+                      onSort={changeSort}
+                    />
+                  </th>
+                  <th className="px-4 py-3 text-center">
+                    <TableSortHeader
+                      field="invoiceCount"
+                      title="Invoices"
+                      activeField={sortBy}
+                      direction={sortDirection === "asc" ? "asc" : "desc"}
+                      onSort={changeSort}
+                      className="mx-auto"
+                    />
+                  </th>
+                  <th className="px-4 py-3 text-right">
+                    <TableSortHeader
+                      field="cash"
+                      title="Cash"
+                      activeField={sortBy}
+                      direction={sortDirection === "asc" ? "asc" : "desc"}
+                      onSort={changeSort}
+                      className="ml-auto"
+                    />
+                  </th>
+                  <th className="px-4 py-3 text-right">
+                    <TableSortHeader
+                      field="bank"
+                      title="Bank Transfer"
+                      activeField={sortBy}
+                      direction={sortDirection === "asc" ? "asc" : "desc"}
+                      onSort={changeSort}
+                      className="ml-auto"
+                    />
+                  </th>
+                  <th className="px-4 py-3 text-right">
+                    <TableSortHeader
+                      field="credit"
+                      title="Credit"
+                      activeField={sortBy}
+                      direction={sortDirection === "asc" ? "asc" : "desc"}
+                      onSort={changeSort}
+                      className="ml-auto"
+                    />
+                  </th>
+                  <th className="px-4 py-3 text-right">
+                    <TableSortHeader
+                      field="total"
+                      title="Total Sales"
+                      activeField={sortBy}
+                      direction={sortDirection === "asc" ? "asc" : "desc"}
+                      onSort={changeSort}
+                      className="ml-auto"
+                    />
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -168,6 +261,15 @@ export function SalesSummaryClient({
           </div>
         )}
       </section>
+
+      <TablePagination
+        page={page}
+        pageSize={pageSize}
+        totalCount={totalCount}
+        isLoading={isPending}
+        onPageChange={changePage}
+        onPageSizeChange={changePageSize}
+      />
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="sm:max-w-md">

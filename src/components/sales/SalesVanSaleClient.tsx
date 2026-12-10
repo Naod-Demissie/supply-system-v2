@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
 import { RecordPageHeader } from "@/components/shared/RecordPageHeader";
 import { Combobox } from "@/components/ui/combobox";
+import { CreateCustomerDialog } from "@/components/sales/CreateCustomerDialog";
 import {
   Select,
   SelectContent,
@@ -120,7 +121,10 @@ export function SalesVanSaleClient({
   visitId?: string;
 }) {
   const locale = "en";
-  const initialCustomer = customers.find((c) => c.id === initialCustomerId);
+  const [customerList, setCustomerList] = useState<FieldCustomer[]>(customers);
+  const [createCustomerOpen, setCreateCustomerOpen] = useState(false);
+  const [createCustomerQuery, setCreateCustomerQuery] = useState("");
+  const initialCustomer = customerList.find((c) => c.id === initialCustomerId);
 
   const [customerId, setCustomerId] = useState(initialCustomer?.id ?? "");
   const [lines, setLines] = useState<SaleLine[]>(() =>
@@ -141,11 +145,11 @@ export function SalesVanSaleClient({
     number: string;
   } | null>(null);
 
-  const selectedCustomer = customers.find(
+  const selectedCustomer = customerList.find(
     (customer) => customer.id === customerId
   );
 
-  const customerOptions = customers.map((customer) => ({
+  const customerOptions = customerList.map((customer) => ({
     value: customer.id,
     label:
       customer.balance !== "0"
@@ -369,6 +373,7 @@ export function SalesVanSaleClient({
   }
 
   return (
+    <>
     <form id="van-sale-form" onSubmit={handleSubmit} className="space-y-6">
       <RecordPageHeader
         backHref="/sales"
@@ -432,8 +437,13 @@ export function SalesVanSaleClient({
                 onChange={handleCustomerChange}
                 placeholder="Select customer"
                 searchPlaceholder="Search your customers..."
+                onCreate={(q) => {
+                  setCreateCustomerQuery(q);
+                  setCreateCustomerOpen(true);
+                }}
+                createLabel="Create Customer"
               />
-              {!customers.length && (
+              {!customerList.length && (
                 <p className="text-muted-foreground text-xs">
                   No customers found for your route.
                 </p>
@@ -809,5 +819,30 @@ export function SalesVanSaleClient({
         </CardContent>
       </Card>
     </form>
+
+    <CreateCustomerDialog
+      open={createCustomerOpen}
+      onOpenChange={setCreateCustomerOpen}
+      initialName={createCustomerQuery}
+      mode="field"
+      onCreated={(created) => {
+        setCustomerList((prev) => [
+          {
+            id: created.id,
+            businessName: created.businessName,
+            email: null,
+            source: "FIELD",
+            creditEnabled: false,
+            creditLimit: "0",
+            balance: "0",
+            hasOverdueInvoices: false,
+          },
+          ...prev,
+        ]);
+        setCustomerId(created.id);
+        invalidateRequest();
+      }}
+    />
+    </>
   );
 }

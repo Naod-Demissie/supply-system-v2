@@ -54,7 +54,6 @@ export async function GET(
               },
             },
             productUnit: { select: { name: true } },
-            batch: { select: { batchNumber: true, expiryDate: true } },
           },
         },
       },
@@ -114,8 +113,6 @@ export async function GET(
           quantity: it.quantity,
           unitPrice: it.unitPrice.toFixed(2),
           lineTotal: it.lineTotal.toFixed(2),
-          batchNumber: it.batch?.batchNumber || null,
-          expiryDate: it.batch?.expiryDate || null,
         })),
         payments: [
           {
@@ -124,7 +121,6 @@ export async function GET(
             reference: sale.reference,
           },
         ],
-        fiscalReceiptNumber: sale.fiscalReceiptNumber,
       },
     });
 

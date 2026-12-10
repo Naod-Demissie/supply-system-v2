@@ -7,6 +7,8 @@ import { requirePermission } from "@/lib/rbac/guards";
 import { getActiveWarehouseId } from "@/features/inventory/warehouse-helper";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SalesNavTabs } from "@/components/sales/SalesNavTabs";
+import { parseTablePagination } from "@/lib/table-pagination";
+import { parseSortDirection, parseSortField } from "@/lib/table-sorting";
 import {
   SalesSummaryClient,
   type DailySummaryRow,
@@ -23,6 +25,10 @@ interface SalesSummaryPageProps {
     date?: string;
     dateFrom?: string;
     dateTo?: string;
+    page?: string;
+    pageSize?: string;
+    sortBy?: string;
+    sortDirection?: string;
   }>;
 }
 
@@ -119,9 +125,32 @@ export default async function SalesSummaryPage({
     else if (s.paymentMethod === PaymentMethod.CREDIT) dayRow.credit += due;
   }
 
-  const dailyRows = Array.from(dailyMap.values()).sort((a, b) =>
-    b.date.localeCompare(a.date)
+  const sortBy = parseSortField(
+    queryParams.sortBy,
+    [
+      "summaryNumber",
+      "date",
+      "invoiceCount",
+      "cash",
+      "bank",
+      "credit",
+      "total",
+    ] as const,
+    "date"
   );
+  const sortDirection = parseSortDirection(queryParams.sortDirection, "desc");
+  const { page, pageSize } = parseTablePagination(queryParams);
+
+  const dailyRows = Array.from(dailyMap.values()).sort((a, b) => {
+    const dir = sortDirection === "asc" ? 1 : -1;
+    if (sortBy === "date" || sortBy === "summaryNumber") {
+      return a[sortBy].localeCompare(b[sortBy]) * dir;
+    }
+    return (a[sortBy] - b[sortBy]) * dir;
+  });
+
+  const totalCount = dailyRows.length;
+  const pagedRows = dailyRows.slice((page - 1) * pageSize, page * pageSize);
   const todayDate = toEatDateString(new Date());
 
   return (
@@ -131,7 +160,13 @@ export default async function SalesSummaryPage({
         description="Daily sales summary records with cash, bank transfers, credit invoices, and sales representative breakdown"
       />
       <SalesNavTabs />
-      <SalesSummaryClient dailyRows={dailyRows} todayDate={todayDate} />
+      <SalesSummaryClient
+        dailyRows={pagedRows}
+        totalCount={totalCount}
+        page={page}
+        pageSize={pageSize}
+        todayDate={todayDate}
+      />
     </div>
   );
 }

@@ -15,6 +15,7 @@ import {
   Receipt,
   TrendingUp,
 } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { TableRowActions } from "@/components/shared/TableRowActions";
@@ -37,7 +38,8 @@ interface SaleRow {
   total: string | number;
   amountDue: string | number;
   warehouse: { id: string; name: string; code: string };
-  soldBy: { id: string; name: string };
+  soldBy: { id: string; name: string; image?: string | null };
+  customer?: { id: string; businessName: string; phone: string | null } | null;
   payments: Array<{ id: string; method: PaymentMethod }>;
   _count: { items: number };
 }
@@ -311,8 +313,8 @@ export function SalesRegisterList({
                         onSort={changeSort}
                       />
                     </th>
+                    <th className="px-4 py-3">{"Customer"}</th>
                     <th className="px-4 py-3">{"Sold By"}</th>
-                    <th className="px-4 py-3">{"Warehouse"}</th>
                     <th className="px-4 py-3 text-center">{"Items"}</th>
                     <th className="px-4 py-3">{"Payments"}</th>
                     <th className="px-4 py-3 text-right">
@@ -348,8 +350,34 @@ export function SalesRegisterList({
                           style: "short",
                         })}
                       </td>
-                      <td className="px-4 py-3">{sale.soldBy.name}</td>
-                      <td className="px-4 py-3">{sale.warehouse.name}</td>
+                      <td className="px-4 py-3">
+                        {sale.customer ? (
+                          <Link
+                            href={`/customers/${sale.customer.id}`}
+                            className="font-medium hover:underline"
+                          >
+                            {sale.customer.businessName}
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <Avatar className="size-7 rounded-full">
+                            <AvatarImage
+                              src={sale.soldBy.image ?? undefined}
+                              alt={sale.soldBy.name}
+                              className="rounded-full object-cover"
+                            />
+                            <AvatarFallback className="rounded-full text-xs">
+                              {sale.soldBy.name.trim().charAt(0).toUpperCase() ||
+                                "S"}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span>{sale.soldBy.name}</span>
+                        </div>
+                      </td>
                       <td className="px-4 py-3 text-center">
                         {sale._count.items}
                       </td>
@@ -449,9 +477,6 @@ export function SalesRegisterList({
                           <Receipt className="h-4 w-4" />
                           {sale.receiptNo}
                         </span>
-                        {accessibleWarehouses.length > 1 && (
-                          <Badge variant="outline">{sale.warehouse.code}</Badge>
-                        )}
                         <Badge
                           variant={
                             sale.status === "COMPLETED"
@@ -481,7 +506,25 @@ export function SalesRegisterList({
                           })}
                         </span>
                         <span>{soldAt.toLocaleTimeString()}</span>
-                        <span>{sale.soldBy.name}</span>
+                        {sale.customer && (
+                          <span className="font-medium text-foreground">
+                            {sale.customer.businessName}
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1.5">
+                          <Avatar className="size-4 rounded-full">
+                            <AvatarImage
+                              src={sale.soldBy.image ?? undefined}
+                              alt={sale.soldBy.name}
+                              className="rounded-full object-cover"
+                            />
+                            <AvatarFallback className="rounded-full text-[9px]">
+                              {sale.soldBy.name.trim().charAt(0).toUpperCase() ||
+                                "S"}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span>{sale.soldBy.name}</span>
+                        </span>
                         <span>
                           {sale._count.items} {"Items"}
                         </span>

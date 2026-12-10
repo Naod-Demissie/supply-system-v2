@@ -9,6 +9,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { DateFilterDropdown } from "@/components/shared/DateFilterDropdown";
 import { TableSelectFilter } from "@/components/shared/TableSelectFilter";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
+import { TablePagination } from "@/components/shared/TablePagination";
+import { TableSortHeader } from "@/components/shared/TableSortHeader";
 import { formatETB } from "@/lib/money";
 
 export interface ReconciliationListRow {
@@ -32,6 +34,9 @@ export interface SalesRepOption {
 
 interface ReconciliationListClientProps {
   rows: ReconciliationListRow[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
   salesReps: SalesRepOption[];
   canSwitchRep: boolean;
   canCreateReconciliation: boolean;
@@ -39,6 +44,9 @@ interface ReconciliationListClientProps {
 
 export function ReconciliationListClient({
   rows,
+  totalCount,
+  page,
+  pageSize,
   salesReps,
   canSwitchRep,
   canCreateReconciliation,
@@ -52,6 +60,8 @@ export function ReconciliationListClient({
   const filterDateFrom = searchParams.get("dateFrom") ?? "";
   const filterDateTo = searchParams.get("dateTo") ?? "";
   const filterRep = searchParams.get("soldById") ?? "ALL";
+  const sortBy = searchParams.get("sortBy") ?? "date";
+  const sortDirection = searchParams.get("sortDirection") ?? "desc";
   const hasActiveFilter = Boolean(
     filterDate || filterDateFrom || filterDateTo || filterRep !== "ALL"
   );
@@ -62,15 +72,43 @@ export function ReconciliationListClient({
       if (value) params.set(key, value);
       else params.delete(key);
     });
+    params.set("page", "1");
     startTransition(() => router.replace(`${pathname}?${params.toString()}`));
   };
 
   const resetFilters = () => {
     const params = new URLSearchParams(searchParams.toString());
-    ["date", "dateFrom", "dateTo", "soldById"].forEach((k) => params.delete(k));
+    [
+      "date",
+      "dateFrom",
+      "dateTo",
+      "soldById",
+      "page",
+      "sortBy",
+      "sortDirection",
+    ].forEach((k) => params.delete(k));
     startTransition(() =>
       router.replace(params.size ? `${pathname}?${params.toString()}` : pathname)
     );
+  };
+
+  const changeSort = (field: string) => {
+    const direction =
+      sortBy === field && sortDirection === "asc" ? "desc" : "asc";
+    updateFilters({ sortBy: field, sortDirection: direction });
+  };
+
+  const changePage = (nextPage: number) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("page", String(nextPage));
+    startTransition(() => router.replace(`${pathname}?${params.toString()}`));
+  };
+
+  const changePageSize = (nextPageSize: number) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("pageSize", String(nextPageSize));
+    params.set("page", "1");
+    startTransition(() => router.replace(`${pathname}?${params.toString()}`));
   };
 
   return (
@@ -145,13 +183,73 @@ export function ReconciliationListClient({
             <table className="w-full min-w-[780px] text-sm">
               <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs font-semibold uppercase">
                 <tr>
-                  <th className="px-4 py-3">Reconciliation #</th>
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Sales Rep</th>
-                  <th className="px-4 py-3 text-right">Cash</th>
-                  <th className="px-4 py-3 text-right">Bank Transfer</th>
-                  <th className="px-4 py-3 text-right">Credit</th>
-                  <th className="px-4 py-3 text-right">Total Sales</th>
+                  <th className="px-4 py-3">
+                    <TableSortHeader
+                      field="recNumber"
+                      title="Reconciliation #"
+                      activeField={sortBy}
+                      direction={sortDirection === "asc" ? "asc" : "desc"}
+                      onSort={changeSort}
+                    />
+                  </th>
+                  <th className="px-4 py-3">
+                    <TableSortHeader
+                      field="date"
+                      title="Date"
+                      activeField={sortBy}
+                      direction={sortDirection === "asc" ? "asc" : "desc"}
+                      onSort={changeSort}
+                    />
+                  </th>
+                  <th className="px-4 py-3">
+                    <TableSortHeader
+                      field="salesRepName"
+                      title="Sales Rep"
+                      activeField={sortBy}
+                      direction={sortDirection === "asc" ? "asc" : "desc"}
+                      onSort={changeSort}
+                    />
+                  </th>
+                  <th className="px-4 py-3 text-right">
+                    <TableSortHeader
+                      field="cashCollected"
+                      title="Cash"
+                      activeField={sortBy}
+                      direction={sortDirection === "asc" ? "asc" : "desc"}
+                      onSort={changeSort}
+                      className="ml-auto"
+                    />
+                  </th>
+                  <th className="px-4 py-3 text-right">
+                    <TableSortHeader
+                      field="bankTotal"
+                      title="Bank Transfer"
+                      activeField={sortBy}
+                      direction={sortDirection === "asc" ? "asc" : "desc"}
+                      onSort={changeSort}
+                      className="ml-auto"
+                    />
+                  </th>
+                  <th className="px-4 py-3 text-right">
+                    <TableSortHeader
+                      field="creditCollected"
+                      title="Credit"
+                      activeField={sortBy}
+                      direction={sortDirection === "asc" ? "asc" : "desc"}
+                      onSort={changeSort}
+                      className="ml-auto"
+                    />
+                  </th>
+                  <th className="px-4 py-3 text-right">
+                    <TableSortHeader
+                      field="totalSales"
+                      title="Total Sales"
+                      activeField={sortBy}
+                      direction={sortDirection === "asc" ? "asc" : "desc"}
+                      onSort={changeSort}
+                      className="ml-auto"
+                    />
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -212,6 +310,15 @@ export function ReconciliationListClient({
           </div>
         )}
       </section>
+
+      <TablePagination
+        page={page}
+        pageSize={pageSize}
+        totalCount={totalCount}
+        isLoading={isPending}
+        onPageChange={changePage}
+        onPageSizeChange={changePageSize}
+      />
     </div>
   );
 }

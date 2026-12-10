@@ -418,6 +418,7 @@ export function StockIssueDetailClient({
                     </>
                   )}
                   <th className="px-3 py-3 text-right">Total Items</th>
+                  <th className="px-3 py-3 text-right">Unit Price</th>
                   <th className="px-4 py-3 text-right">Total Amount</th>
                   <th className="px-4 py-3 text-left">Remark</th>
                 </tr>
@@ -546,6 +547,14 @@ export function StockIssueDetailClient({
                           {rowProd.baseUnitName}
                         </span>
                       </td>
+                      <td className="px-3 py-3 text-right font-mono">
+                        {formatETB(
+                          totalItems > 0
+                            ? totalAmt / totalItems
+                            : (r?.unitPrice ?? rowProd.defaultUnitPrice) /
+                                (activeUnit?.factor || 1)
+                        )}
+                      </td>
                       <td className="px-4 py-3 text-right font-mono font-semibold">
                         {formatETB(totalAmt)}
                       </td>
@@ -586,6 +595,7 @@ export function StockIssueDetailClient({
                   <td className="px-3 py-3 text-right font-mono">
                     {formatNumber(grandTotalItems)}
                   </td>
+                  <td />
                   <td className="text-primary px-4 py-3 text-right font-mono">
                     {formatETB(grandTotalAmount)}
                   </td>

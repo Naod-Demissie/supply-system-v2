@@ -12,6 +12,7 @@ import {
   Building,
   CreditCard,
   Eye,
+  Package,
   XCircle,
   ZoomIn,
   ExternalLink,
@@ -31,7 +32,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { updateFiscalReceiptNumberAction } from "@/features/field-workflow/actions";
 import {
   cancelPendingSaleAction,
   completePendingSaleAction,
@@ -120,6 +120,7 @@ export interface SaleDetailProps {
         brandName?: string | null;
         size?: string | null;
         baseUnitName: string;
+        imageUrl?: string | null;
       };
       productUnit: {
         id: string;
@@ -183,8 +184,6 @@ export function SaleDetailView({
   const revenueExVat = parseFloat(String(sale.subtotal));
   const grossProfit = revenueExVat - totalCogs;
   const grossMarginPercent = revenueExVat > 0 ? (grossProfit / revenueExVat) * 100 : 0;
-  const [fiscalInput, setFiscalInput] = useState(sale.fiscalReceiptNumber ?? "");
-  const [savingFiscal, setSavingFiscal] = useState(false);
   const initialMethod = sale.payments[0]?.method ?? "CASH";
   const [pendingMethod, setPendingMethod] = useState<"CASH" | "BANK_TRANSFER" | "CREDIT">(
     initialMethod
@@ -250,23 +249,6 @@ export function SaleDetailView({
     }
   }
 
-  async function handleSaveFiscal() {
-    setSavingFiscal(true);
-    try {
-      const res = await updateFiscalReceiptNumberAction({
-        saleId: sale.id,
-        fiscalReceiptNumber: fiscalInput,
-      });
-      if (res?.serverError) {
-        toast.error(res.serverError);
-      } else {
-        toast.success("Fiscal receipt number saved");
-      }
-    } finally {
-      setSavingFiscal(false);
-    }
-  }
-
   return (
     <div className="w-full space-y-6">
       <RecordPageHeader
@@ -304,26 +286,6 @@ export function SaleDetailView({
                   {"Cancelled"}
                 </Badge>
               )}
-
-              <div className="flex items-center gap-1.5">
-                <Input
-                  value={fiscalInput}
-                  onChange={(e) => setFiscalInput(e.target.value)}
-                  placeholder="ERCA Fiscal #"
-                  className="h-7 w-36 font-mono text-xs"
-                  aria-label="ERCA Fiscal Receipt Number"
-                />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-7 px-2 text-xs"
-                  disabled={savingFiscal}
-                  onClick={handleSaveFiscal}
-                >
-                  {savingFiscal ? "..." : "Save"}
-                </Button>
-              </div>
             </div>
 
             <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
@@ -476,32 +438,42 @@ export function SaleDetailView({
             {sale.items.map((item) => (
               <div key={item.id} className="p-3 space-y-1.5 text-xs">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="font-semibold text-foreground">
-                        {item.product.name}
-                      </span>
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <div className="bg-muted/40 relative size-10 shrink-0 overflow-hidden rounded-md">
+                      {item.product.imageUrl ? (
+                        <Image
+                          src={item.product.imageUrl}
+                          alt={item.product.name ?? "Product"}
+                          fill
+                          unoptimized
+                          sizes="40px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="text-muted-foreground flex h-full w-full items-center justify-center">
+                          <Package className="size-4 opacity-40" />
+                        </div>
+                      )}
                     </div>
-                    {item.product.brandName && (
-                      <div className="text-[11px] text-muted-foreground">
-                        {item.product.brandName}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-semibold text-foreground">
+                          {item.product.name}
+                        </span>
                       </div>
-                    )}
+                      {item.product.brandName && (
+                        <div className="text-[11px] text-muted-foreground">
+                          {item.product.brandName}
+                        </div>
+                      )}
+                    </div>
                   </div>
                   <div className="text-right font-mono font-bold text-sm text-foreground">
                     ETB {typeof item.lineTotal === "number" ? item.lineTotal.toFixed(2) : item.lineTotal}
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-0.5">
-                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
-                    <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-mono bg-stone-50 dark:bg-zinc-800">
-                      {item.batch.batchNumber}
-                    </Badge>
-                    <span>
-                      {"Exp"}: {formatDateOnly(item.batch.expiryDate, { calendar: calendarPreference, locale, style: "short" })}
-                    </span>
-                  </div>
+                <div className="flex items-center justify-end text-[11px] text-muted-foreground pt-0.5">
                   <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-5">
                     {item.quantity} {item.productUnit.name}
                   </Badge>
@@ -525,7 +497,6 @@ export function SaleDetailView({
               <TableHeader>
                 <TableRow>
                   <TableHead className="text-xs">{"Product"}</TableHead>
-                  <TableHead className="text-xs">{"Batch"}</TableHead>
                   <TableHead className="text-center text-xs">
                     {"Quantity"}
                   </TableHead>
@@ -547,29 +518,33 @@ export function SaleDetailView({
                 {sale.items.map((item) => (
                   <TableRow key={item.id} className="text-xs">
                     <TableCell>
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-medium text-foreground">
-                          {item.product.name}
-                        </span>
-                      </div>
-                      {item.product.brandName && (
-                        <div className="text-muted-foreground text-[10px]">
-                          {item.product.brandName}
+                      <div className="flex items-center gap-3">
+                        <div className="bg-muted/40 relative size-10 shrink-0 overflow-hidden rounded-md">
+                          {item.product.imageUrl ? (
+                            <Image
+                              src={item.product.imageUrl}
+                              alt={item.product.name ?? "Product"}
+                              fill
+                              unoptimized
+                              sizes="40px"
+                              className="object-cover"
+                            />
+                          ) : (
+                            <div className="text-muted-foreground flex h-full w-full items-center justify-center">
+                              <Package className="size-4 opacity-40" />
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs">
-                      <div className="flex flex-col gap-0.5">
-                        <Badge variant="outline" className="w-fit font-mono text-[10px] bg-stone-50 dark:bg-zinc-800/80 px-1.5 py-0 border-stone-200 dark:border-zinc-700">
-                          {item.batch.batchNumber}
-                        </Badge>
-                        <span className="text-muted-foreground text-[10px]">
-                          {"Exp"}:{" "}
-                          {formatDateOnly(item.batch.expiryDate, {
-                            calendar: calendarPreference,
-                            locale,
-                          })}
-                        </span>
+                        <div>
+                          <div className="font-medium text-foreground">
+                            {item.product.name}
+                          </div>
+                          {item.product.brandName && (
+                            <div className="text-muted-foreground text-[10px]">
+                              {item.product.brandName}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </TableCell>
                     <TableCell className="text-center font-medium">
