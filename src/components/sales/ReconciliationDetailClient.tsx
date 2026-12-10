@@ -3,7 +3,16 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, CheckCircle2, Save } from "lucide-react";
+import {
+  AlertTriangle,
+  Banknote,
+  CheckCircle2,
+  ClipboardCheck,
+  CreditCard,
+  Landmark,
+  Save,
+  UserCheck,
+} from "lucide-react";
 import { toast } from "sonner";
 import { createSalesCashReconciliation } from "@/features/sales/reconciliation-actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -199,8 +208,9 @@ export function ReconciliationDetailClient({
       {/* Card 1: Reconciliation & Salesperson Details (2 fields per row) */}
       <Card className="gap-0 overflow-hidden py-0">
         <CardHeader className="bg-muted/40 border-b px-6 py-4">
-          <CardTitle className="text-base">
-            Reconciliation &amp; Salesperson Details
+          <CardTitle className="flex items-center gap-2 text-base">
+            <UserCheck className="text-primary size-4" />
+            <span>Reconciliation &amp; Salesperson Details</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-2">
@@ -215,10 +225,10 @@ export function ReconciliationDetailClient({
                 value={selectedDate}
                 onChange={(nextDate) => updateQuery("date", nextDate)}
                 disabled={isPending || isSaving}
-                triggerClassName="h-9 rounded-md border border-input bg-transparent shadow-2xs"
+                triggerClassName="h-11 rounded-full border border-input bg-transparent px-4 shadow-2xs"
               />
             ) : (
-              <div className="border-input flex h-9 items-center rounded-md border bg-transparent px-3 font-mono text-sm shadow-2xs">
+              <div className="border-input flex h-11 items-center rounded-full border bg-transparent px-4 font-mono text-sm shadow-2xs">
                 {selectedDate}
               </div>
             )}
@@ -235,7 +245,7 @@ export function ReconciliationDetailClient({
                   if (v) updateQuery("soldById", v);
                 }}
               >
-                <SelectTrigger id="recon-rep" className="border-input !h-9 w-full rounded-md bg-transparent shadow-2xs">
+                <SelectTrigger id="recon-rep" className="border-input !h-11 w-full rounded-full bg-transparent px-4 shadow-2xs">
                   <SelectValue placeholder="Select sales rep">
                     <div className="flex items-center gap-2">
                       <StaffCircularAvatar
@@ -261,7 +271,7 @@ export function ReconciliationDetailClient({
                 </SelectContent>
               </Select>
             ) : (
-              <div className="border-input flex h-9 items-center gap-2 rounded-md border bg-transparent px-3 text-sm font-medium shadow-2xs">
+              <div className="border-input flex h-11 items-center gap-2 rounded-full border bg-transparent px-4 text-sm font-medium shadow-2xs">
                 <StaffCircularAvatar
                   name={salesRepName}
                   image={salesRepImage}
@@ -281,7 +291,6 @@ export function ReconciliationDetailClient({
               value={docRefNo}
               onChange={(e) => setDocRefNo(e.target.value)}
               placeholder="e.g. Z-0042 / Summary Ref"
-              className="h-9"
             />
           </div>
 
@@ -294,14 +303,13 @@ export function ReconciliationDetailClient({
               value={machineNo}
               onChange={(e) => setMachineNo(e.target.value)}
               placeholder="e.g. REG-001"
-              className="h-9"
             />
           </div>
 
           {/* Row 3: Cash Handover Person | Cash Takeover Person */}
           <div className="space-y-1.5">
             <Label className="text-xs">Cash Handover Person</Label>
-            <div className="border-input flex h-9 items-center gap-2 rounded-md border bg-transparent px-3 text-sm font-medium shadow-2xs">
+            <div className="border-input flex h-11 items-center gap-2 rounded-full border bg-transparent px-4 text-sm font-medium shadow-2xs">
               <StaffCircularAvatar name={salesRepName} image={salesRepImage} />
               <span>{salesRepName}</span>
             </div>
@@ -316,7 +324,7 @@ export function ReconciliationDetailClient({
                 value={selectedStoreKeeper?.id ?? ""}
                 onValueChange={(v) => setStoreKeeperId(v ?? "")}
               >
-                <SelectTrigger id="recon-storekeeper" className="border-input !h-9 w-full rounded-md bg-transparent shadow-2xs">
+                <SelectTrigger id="recon-storekeeper" className="border-input !h-11 w-full rounded-full bg-transparent px-4 shadow-2xs">
                   <SelectValue placeholder="Select store keeper">
                     {selectedStoreKeeper ? (
                       <div className="flex items-center gap-2">
@@ -345,7 +353,7 @@ export function ReconciliationDetailClient({
                 </SelectContent>
               </Select>
             ) : (
-              <div className="bg-background text-muted-foreground flex h-9 items-center rounded-md border px-3 text-sm">
+              <div className="border-input text-muted-foreground flex h-11 items-center rounded-full border bg-transparent px-4 text-sm shadow-2xs">
                 Warehouse Storekeeper
               </div>
             )}
@@ -356,7 +364,10 @@ export function ReconciliationDetailClient({
       {/* Card 2: Cash Collection Details */}
       <Card className="gap-0 overflow-hidden py-0">
         <CardHeader className="bg-muted/40 border-b px-6 py-4">
-          <CardTitle className="text-base">Cash Collection Details</CardTitle>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Banknote className="size-4 text-emerald-600" />
+            <span>Cash Collection Details</span>
+          </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           {cashRows.length === 0 ? (
@@ -424,8 +435,9 @@ export function ReconciliationDetailClient({
       {/* Card 3: Bank / Telebirr Transfer Details */}
       <Card className="gap-0 overflow-hidden py-0">
         <CardHeader className="bg-muted/40 border-b px-6 py-4">
-          <CardTitle className="text-base">
-            Bank / Telebirr Transfer Details
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Landmark className="size-4 text-blue-600" />
+            <span>Bank / Telebirr Transfer Details</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
@@ -561,7 +573,10 @@ export function ReconciliationDetailClient({
       {/* Card 4: Credit Sales */}
       <Card className="gap-0 overflow-hidden py-0">
         <CardHeader className="bg-muted/40 border-b px-6 py-4">
-          <CardTitle className="text-base">Credit Sales</CardTitle>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <CreditCard className="size-4 text-amber-600" />
+            <span>Credit Sales</span>
+          </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           {creditRows.length === 0 ? (
@@ -640,8 +655,9 @@ export function ReconciliationDetailClient({
       {/* Card 5: Reconciliation Summary & Verification (No Signatures) */}
       <Card className="gap-0 overflow-hidden py-0">
         <CardHeader className="bg-muted/40 border-b px-6 py-4">
-          <CardTitle className="text-base">
-            Reconciliation Summary &amp; Verification
+          <CardTitle className="flex items-center gap-2 text-base">
+            <ClipboardCheck className="text-primary size-4" />
+            <span>Reconciliation Summary &amp; Verification</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-5 p-6 pb-0">
