@@ -46,29 +46,25 @@ export function BankLogo({
 }) {
   const bankOpt = matchBankOption(bankName);
   const displayBank = bankName || bankOpt?.name || "Bank";
-  const boxSize = size === "md" ? "size-7" : "size-6";
-  const imgSize = size === "md" ? "size-5" : "size-4";
+  const imgSize = size === "md" ? "size-6" : "size-5";
 
-  return (
-    <div
-      className={`bg-muted/40 flex ${boxSize} shrink-0 items-center justify-center rounded-md border`}
-    >
-      {bankOpt?.svg ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={bankOpt.svg}
-          alt={displayBank}
-          className={`${imgSize} object-contain`}
-        />
-      ) : bankOpt?.isWallet ? (
-        <Wallet className={`${imgSize} text-emerald-600`} />
-      ) : bankName ? (
-        <Landmark className={`text-muted-foreground ${imgSize}`} />
-      ) : (
-        <Building className={`text-muted-foreground ${imgSize}`} />
-      )}
-    </div>
-  );
+  if (bankOpt?.svg) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={bankOpt.svg}
+        alt={displayBank}
+        className={`${imgSize} shrink-0 object-contain`}
+      />
+    );
+  }
+  if (bankOpt?.isWallet) {
+    return <Wallet className={`${imgSize} shrink-0 text-emerald-600`} />;
+  }
+  if (bankName) {
+    return <Landmark className={`${imgSize} text-muted-foreground shrink-0`} />;
+  }
+  return <Building className={`${imgSize} text-muted-foreground shrink-0`} />;
 }
 
 function BankAccountOptionRow({ account }: { account: BankAccountSelectItem }) {

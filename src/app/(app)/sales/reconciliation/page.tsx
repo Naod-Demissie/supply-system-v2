@@ -28,12 +28,6 @@ interface ReconciliationPageProps {
   }>;
 }
 
-function getTodayDateString() {
-  const now = new Date();
-  const eatMs = now.getTime() + 3 * 60 * 60 * 1000;
-  return new Date(eatMs).toISOString().slice(0, 10);
-}
-
 export default async function CashReconciliationPage({
   searchParams,
 }: ReconciliationPageProps) {
@@ -156,8 +150,6 @@ export default async function CashReconciliationPage({
         salesReps={repOptions}
         canSwitchRep={canSwitchRep}
         canCreateReconciliation={canCreateReconciliation}
-        todayDate={getTodayDateString()}
-        defaultRepId={repOptions[0]?.id ?? user.id}
       />
     </div>
   );

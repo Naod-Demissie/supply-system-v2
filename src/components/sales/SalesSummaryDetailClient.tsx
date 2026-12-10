@@ -144,7 +144,51 @@ export function SalesSummaryDetailClient({
   );
 
   return (
-    <Tabs defaultValue="by-type" className="w-full space-y-6">
+    <div className="space-y-6">
+      {/* KPI Cards above tab switchers */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="bg-card rounded-xl border p-4">
+          <div className="text-muted-foreground flex items-center justify-between text-xs font-medium uppercase">
+            <span>Cash Collected ({cashSales.length})</span>
+            <Banknote className="h-4 w-4 text-emerald-600" />
+          </div>
+          <p className="mt-1 font-mono text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+            {formatETB(dayCashTotal)}
+          </p>
+        </div>
+
+        <div className="bg-card rounded-xl border p-4">
+          <div className="text-muted-foreground flex items-center justify-between text-xs font-medium uppercase">
+            <span>Bank Transfers ({bankSales.length})</span>
+            <Landmark className="h-4 w-4 text-blue-600" />
+          </div>
+          <p className="mt-1 font-mono text-2xl font-bold text-blue-600 dark:text-blue-400">
+            {formatETB(dayBankTotal)}
+          </p>
+        </div>
+
+        <div className="bg-card rounded-xl border p-4">
+          <div className="text-muted-foreground flex items-center justify-between text-xs font-medium uppercase">
+            <span>Credit Sales ({creditSales.length})</span>
+            <CreditCard className="h-4 w-4 text-amber-600" />
+          </div>
+          <p className="mt-1 font-mono text-2xl font-bold text-amber-600 dark:text-amber-400">
+            {formatETB(dayCreditTotal)}
+          </p>
+        </div>
+
+        <div className="bg-card rounded-xl border p-4">
+          <div className="text-muted-foreground flex items-center justify-between text-xs font-medium uppercase">
+            <span>Total Sales ({sales.length})</span>
+            <FileText className="h-4 w-4" />
+          </div>
+          <p className="mt-1 font-mono text-2xl font-bold">
+            {formatETB(dayTotal)}
+          </p>
+        </div>
+      </div>
+
+      <Tabs defaultValue="by-type" className="w-full space-y-6">
       <div className="max-w-full overflow-x-auto overflow-y-hidden">
         <TabsList className="!h-10 w-max rounded-xl border-0 bg-stone-100/90 p-1 dark:border-0 dark:bg-zinc-800/80">
           <TabsTrigger
@@ -195,48 +239,6 @@ export function SalesSummaryDetailClient({
 
       {/* Tab 1: Sales by Type */}
       <TabsContent value="by-type" className="mt-0 space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="bg-card rounded-xl border p-4">
-            <div className="text-muted-foreground flex items-center justify-between text-xs font-medium uppercase">
-              <span>Cash Collected ({cashSales.length})</span>
-              <Banknote className="h-4 w-4 text-emerald-600" />
-            </div>
-            <p className="mt-1 font-mono text-2xl font-bold text-emerald-600 dark:text-emerald-400">
-              {formatETB(dayCashTotal)}
-            </p>
-          </div>
-
-          <div className="bg-card rounded-xl border p-4">
-            <div className="text-muted-foreground flex items-center justify-between text-xs font-medium uppercase">
-              <span>Bank Transfers ({bankSales.length})</span>
-              <Landmark className="h-4 w-4 text-blue-600" />
-            </div>
-            <p className="mt-1 font-mono text-2xl font-bold text-blue-600 dark:text-blue-400">
-              {formatETB(dayBankTotal)}
-            </p>
-          </div>
-
-          <div className="bg-card rounded-xl border p-4">
-            <div className="text-muted-foreground flex items-center justify-between text-xs font-medium uppercase">
-              <span>Credit Sales ({creditSales.length})</span>
-              <CreditCard className="h-4 w-4 text-amber-600" />
-            </div>
-            <p className="mt-1 font-mono text-2xl font-bold text-amber-600 dark:text-amber-400">
-              {formatETB(dayCreditTotal)}
-            </p>
-          </div>
-
-          <div className="bg-card rounded-xl border p-4">
-            <div className="text-muted-foreground flex items-center justify-between text-xs font-medium uppercase">
-              <span>Total Sales ({sales.length})</span>
-              <FileText className="h-4 w-4" />
-            </div>
-            <p className="mt-1 font-mono text-2xl font-bold">
-              {formatETB(dayTotal)}
-            </p>
-          </div>
-        </div>
-
         <section className="bg-card overflow-hidden rounded-xl border">
           <div className="border-b px-4 py-3">
             <h3 className="text-sm font-semibold">
@@ -559,5 +561,6 @@ export function SalesSummaryDetailClient({
         </section>
       </TabsContent>
     </Tabs>
+    </div>
   );
 }

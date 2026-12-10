@@ -1,30 +1,19 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
-import { toast } from "sonner";
-import { createSalesCashReconciliation } from "@/features/sales/reconciliation-actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { DateFilterDropdown } from "@/components/shared/DateFilterDropdown";
 import { TableSelectFilter } from "@/components/shared/TableSelectFilter";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
@@ -54,8 +43,6 @@ interface ReconciliationListClientProps {
   salesReps: SalesRepOption[];
   canSwitchRep: boolean;
   canCreateReconciliation: boolean;
-  todayDate: string;
-  defaultRepId: string;
 }
 
 export function ReconciliationListClient({
@@ -63,18 +50,11 @@ export function ReconciliationListClient({
   salesReps,
   canSwitchRep,
   canCreateReconciliation,
-  todayDate,
-  defaultRepId,
 }: ReconciliationListClientProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
-
-  const [createOpen, setCreateOpen] = useState(false);
-  const [createDate, setCreateDate] = useState(todayDate);
-  const [createRepId, setCreateRepId] = useState(defaultRepId);
-  const [isSaving, setIsSaving] = useState(false);
 
   const filterDate = searchParams.get("date") ?? "";
   const filterDateFrom = searchParams.get("dateFrom") ?? "";
@@ -99,37 +79,6 @@ export function ReconciliationListClient({
     startTransition(() =>
       router.replace(params.size ? `${pathname}?${params.toString()}` : pathname)
     );
-  };
-
-  const selectedCreateRep = salesReps.find((r) => r.id === createRepId);
-
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!createRepId || !createDate) return;
-    setIsSaving(true);
-    try {
-      const res = await createSalesCashReconciliation({
-        salesRepId: createRepId,
-        date: createDate,
-      });
-      if (res && "error" in res && res.error) {
-        toast.error(res.error);
-        return;
-      }
-      toast.success("Cash reconciliation created");
-      setCreateOpen(false);
-      if (res && "id" in res && res.id) {
-        router.push(`/sales/reconciliation/${res.id}`);
-      } else {
-        router.refresh();
-      }
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to create reconciliation"
-      );
-    } finally {
-      setIsSaving(false);
-    }
   };
 
   return (
@@ -169,15 +118,13 @@ export function ReconciliationListClient({
         </div>
 
         {canCreateReconciliation && salesReps.length > 0 && (
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => setCreateOpen(true)}
-            className="gap-1.5"
+          <Link
+            href="/sales/reconciliation/new"
+            className={buttonVariants({ size: "sm", className: "gap-1.5" })}
           >
             <Plus className="size-4" />
             Create Reconciliation
-          </Button>
+          </Link>
         )}
       </div>
 
@@ -188,30 +135,42 @@ export function ReconciliationListClient({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[780px] text-sm">
-              <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs font-semibold uppercase">
-                <tr>
-                  <th className="px-4 py-3">Reconciliation #</th>
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Sales Rep</th>
-                  <th className="px-4 py-3 text-right">Cash</th>
-                  <th className="px-4 py-3 text-right">Bank Transfer</th>
-                  <th className="px-4 py-3 text-right">Credit</th>
-                  <th className="px-4 py-3 text-right">Total Sales</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
+            <Table className="min-w-[780px]">
+              <TableHeader className="bg-muted/40">
+                <TableRow>
+                  <TableHead className="px-4 py-3 text-xs font-semibold uppercase">
+                    Reconciliation #
+                  </TableHead>
+                  <TableHead className="px-4 py-3 text-xs font-semibold uppercase">
+                    Date
+                  </TableHead>
+                  <TableHead className="px-4 py-3 text-xs font-semibold uppercase">
+                    Sales Rep
+                  </TableHead>
+                  <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase">
+                    Cash
+                  </TableHead>
+                  <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase">
+                    Bank Transfer
+                  </TableHead>
+                  <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase">
+                    Credit
+                  </TableHead>
+                  <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase">
+                    Total Sales
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {rows.map((row) => (
-                  <tr
+                  <TableRow
                     key={row.id}
                     onClick={() =>
                       router.push(`/sales/reconciliation/${row.id}`)
                     }
-                    className={`cursor-pointer transition-colors hover:bg-muted/30 ${
-                      isPending ? "opacity-70" : ""
-                    }`}
+                    className={`cursor-pointer ${isPending ? "opacity-70" : ""}`}
                   >
-                    <td className="px-4 py-3 font-mono font-semibold">
+                    <TableCell className="px-4 py-3 font-mono font-semibold">
                       <Link
                         href={`/sales/reconciliation/${row.id}`}
                         className="text-primary hover:underline"
@@ -219,101 +178,45 @@ export function ReconciliationListClient({
                       >
                         {row.recNumber}
                       </Link>
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs">{row.date}</td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 font-mono text-xs">
+                      {row.date}
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
                       <div className="flex items-center gap-2 font-medium">
-                        <Avatar size="sm" className="size-7">
+                        <Avatar className="size-7 rounded-full">
                           <AvatarImage
                             src={row.salesRepImage ?? undefined}
-                            alt=""
+                            alt={row.salesRepName}
+                            className="rounded-full object-cover"
                           />
-                          <AvatarFallback>
+                          <AvatarFallback className="rounded-full text-xs">
                             {row.salesRepName.trim().charAt(0).toUpperCase() ||
                               "S"}
                           </AvatarFallback>
                         </Avatar>
                         <span>{row.salesRepName}</span>
                       </div>
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-emerald-600 dark:text-emerald-400">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-right font-mono text-emerald-600 dark:text-emerald-400">
                       {formatETB(row.cashCollected)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-blue-600 dark:text-blue-400">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-right font-mono text-blue-600 dark:text-blue-400">
                       {formatETB(row.bankTotal)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-amber-600 dark:text-amber-400">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-right font-mono text-amber-600 dark:text-amber-400">
                       {formatETB(row.creditCollected)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono font-bold">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-right font-mono font-bold">
                       {formatETB(row.totalSales)}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
       </section>
-
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Create Cash Reconciliation</DialogTitle>
-            <DialogDescription>
-              Select a sales representative and date to populate their daily
-              cash reconciliation record.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleCreate} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="rec-create-date">Date</Label>
-              <Input
-                id="rec-create-date"
-                type="date"
-                value={createDate}
-                onChange={(e) => setCreateDate(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="rec-create-rep">Sales Representative</Label>
-              <Select
-                value={createRepId}
-                onValueChange={(v) => setCreateRepId(v ?? "")}
-              >
-                <SelectTrigger id="rec-create-rep" className="w-full">
-                  <SelectValue placeholder="Select sales rep">
-                    <span>{selectedCreateRep?.name ?? "Select sales rep"}</span>
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {salesReps.map((rep) => (
-                    <SelectItem key={rep.id} value={rep.id}>
-                      {rep.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setCreateOpen(false)}
-                disabled={isSaving}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={isSaving}>
-                {isSaving ? "Creating..." : "Create Reconciliation"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

@@ -433,7 +433,7 @@ export function CreditAccountDetailView({
                       <TableCell>
                         {item.type === "SALE" ? (
                           <Link
-                            href={`/${locale}/sales/${item.saleId}`}
+                            href={`/sales/${item.saleId}`}
                             className="text-primary font-medium hover:underline"
                           >
                             {item.description}
@@ -478,7 +478,7 @@ export function CreditAccountDetailView({
                       <div className="font-semibold text-foreground">
                         {item.type === "SALE" ? (
                           <Link
-                            href={`/${locale}/sales/${item.saleId}`}
+                            href={`/sales/${item.saleId}`}
                             className="text-primary hover:underline"
                           >
                             {item.description}

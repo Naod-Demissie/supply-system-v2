@@ -238,7 +238,7 @@ export function CreditAccountListView({
                   >
                     <TableCell className="text-xs font-medium">
                       <Link
-                        href={`/${locale}/customers/${account.id}`}
+                        href={`/customers/${account.id}`}
                         className="text-primary font-semibold hover:underline"
                       >
                         {account.name}
@@ -283,7 +283,7 @@ export function CreditAccountListView({
                           {"Edit Customer"}
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() => router.push(`/${locale}/customers/${account.id}`)}
+                          onClick={() => router.push(`/customers/${account.id}`)}
                         >
                           <Eye />
                           {"View"}
@@ -313,7 +313,7 @@ export function CreditAccountListView({
                 <div className="flex items-start justify-between gap-2 pr-9">
                   <div>
                     <Link
-                      href={`/${locale}/customers/${account.id}`}
+                      href={`/customers/${account.id}`}
                       className="font-bold text-base hover:text-primary transition-colors block"
                     >
                       {account.name}
@@ -339,7 +339,7 @@ export function CreditAccountListView({
                       <Pencil />
                       {"Edit Customer"}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => router.push(`/${locale}/customers/${account.id}`)}>
+                    <DropdownMenuItem onClick={() => router.push(`/customers/${account.id}`)}>
                       <Eye />
                       {"View"}
                     </DropdownMenuItem>
@@ -360,7 +360,7 @@ export function CreditAccountListView({
                 </div>
 
                 <div className="flex flex-col gap-2 border-t pt-2 sm:flex-row">
-                  <Link href={`/${locale}/customers/${account.id}`} className="flex-1">
+                  <Link href={`/customers/${account.id}`} className="flex-1">
                     <Button variant="outline" size="sm" className="w-full text-xs font-semibold gap-1">
                       <Eye className="h-3.5 w-3.5" />
                       {"View"}

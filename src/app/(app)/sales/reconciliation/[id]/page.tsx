@@ -25,7 +25,7 @@ export default async function CashReconciliationDetailPage({
   const rec = await db.salesCashReconciliation.findUnique({
     where: { id },
     include: {
-      salesRep: { select: { id: true, name: true } },
+      salesRep: { select: { id: true, name: true, image: true } },
     },
   });
   if (!rec) return notFound();
@@ -134,7 +134,11 @@ export default async function CashReconciliationDetailPage({
       </RecordPageHeader>
 
       <ReconciliationDetailClient
+        mode="view"
+        selectedDate={dateStr}
+        salesRepId={rec.salesRep.id}
         salesRepName={rec.salesRep.name}
+        salesRepImage={rec.salesRep.image ?? null}
         cashCollected={Number(rec.cashCollected)}
         creditCollected={Number(rec.creditCollected)}
         totalSales={Number(rec.totalSales)}
