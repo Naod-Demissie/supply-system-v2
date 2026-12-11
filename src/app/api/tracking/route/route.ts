@@ -3,7 +3,10 @@ import { getSession, AppUser } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/rbac/guards";
 import { db } from "@/lib/db";
 import { Role } from "@prisma/client";
-import { computeFilteredDistanceMeters } from "@/server/services/tracking.service";
+import {
+  computeFilteredDistanceMeters,
+  kalmanSmoothPings,
+} from "@/server/services/tracking.service";
 
 export async function GET(request: NextRequest) {
   const session = await getSession();
@@ -71,7 +74,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ fieldDay: null });
     }
 
-    const { accepted: cleanPings } = computeFilteredDistanceMeters(fieldDay.pings);
+    const { accepted: filteredPings } = computeFilteredDistanceMeters(fieldDay.pings);
+    const cleanPings = kalmanSmoothPings(filteredPings);
 
     return NextResponse.json({
       fieldDay: {

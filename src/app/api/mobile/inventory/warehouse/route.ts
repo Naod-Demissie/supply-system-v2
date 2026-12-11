@@ -36,7 +36,18 @@ export async function GET(request: NextRequest) {
     take: 100,
     include: {
       product: {
-        select: { id: true, name: true, sku: true, baseUnitName: true, imageUrl: true },
+        select: {
+          id: true,
+          name: true,
+          sku: true,
+          baseUnitName: true,
+          imageUrl: true,
+          images: {
+            orderBy: { sortOrder: "asc" },
+            take: 1,
+            select: { url: true },
+          },
+        },
       },
     },
   });
@@ -48,7 +59,7 @@ export async function GET(request: NextRequest) {
       id: b.id,
       productId: b.productId,
       productName: b.product.name,
-      productImageUrl: b.product.imageUrl,
+      productImageUrl: b.product.imageUrl ?? b.product.images[0]?.url ?? null,
       sku: b.product.sku,
       baseUnitName: b.product.baseUnitName,
       batchNumber: b.batchNumber,

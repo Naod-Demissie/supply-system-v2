@@ -15,7 +15,18 @@ export async function GET() {
           where: { quantityOnHand: { gt: 0 } },
           include: {
             product: {
-              select: { id: true, name: true, sku: true, baseUnitName: true, imageUrl: true },
+              select: {
+                id: true,
+                name: true,
+                sku: true,
+                baseUnitName: true,
+                imageUrl: true,
+                images: {
+                  orderBy: { sortOrder: "asc" },
+                  take: 1,
+                  select: { url: true },
+                },
+              },
             },
           },
           orderBy: { expiryDate: "asc" },
@@ -43,6 +54,12 @@ export async function GET() {
       include: {
         warehouse: { select: { id: true, name: true } },
         _count: { select: { items: true } },
+        items: {
+          include: {
+            product: { select: { id: true, name: true, baseUnitName: true } },
+            batch: { select: { batchNumber: true, expiryDate: true } },
+          },
+        },
       },
     }),
     db.stockRequest.findMany({
@@ -75,7 +92,7 @@ export async function GET() {
             id: b.id,
             productId: b.productId,
             productName: b.product.name,
-            productImageUrl: b.product.imageUrl,
+            productImageUrl: b.product.imageUrl ?? b.product.images[0]?.url ?? null,
             sku: b.product.sku,
             baseUnitName: b.product.baseUnitName,
             batchNumber: b.batchNumber,
@@ -111,7 +128,20 @@ export async function GET() {
       warehouseName: ret.warehouse.name,
       itemCount: ret._count.items,
       createdAt: ret.createdAt.toISOString(),
+      countedAt: ret.countedAt?.toISOString() ?? null,
+      acknowledgedAt: ret.acknowledgedAt?.toISOString() ?? null,
       notes: ret.notes,
+      items: ret.items.map((item) => ({
+        id: item.id,
+        productId: item.productId,
+        productName: item.product.name,
+        baseUnitName: item.product.baseUnitName,
+        batchNumber: item.batch.batchNumber,
+        declaredQty: item.declaredQty,
+        goodQty: item.goodQty,
+        damagedQty: item.damagedQty,
+        expiredQty: item.expiredQty,
+      })),
     })),
     requests: requests.map((req) => ({
       id: req.id,

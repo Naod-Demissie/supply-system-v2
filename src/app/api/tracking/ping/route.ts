@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
     }
 
     const candidatePings = validPings
-      .filter((p) => p.accuracy == null || p.accuracy <= 45)
+      .filter((p) => p.accuracy == null || p.accuracy <= 30)
       .map((p) => ({
         fieldDayId: activeDay.id,
         userId: user.id,
@@ -123,7 +123,7 @@ export async function POST(request: NextRequest) {
     const lastStoredPing = await db.locationPing.findFirst({
       where: {
         fieldDayId: activeDay.id,
-        OR: [{ accuracy: null }, { accuracy: { lte: 45 } }],
+        OR: [{ accuracy: null }, { accuracy: { lte: 30 } }],
       },
       select: { lat: true, lng: true, accuracy: true, recordedAt: true },
       orderBy: { recordedAt: "desc" },

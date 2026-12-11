@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireMobileSalesUser } from "@/lib/auth/mobile";
-import { computeFilteredDistanceMeters } from "@/server/services/tracking.service";
+import {
+  computeFilteredDistanceMeters,
+  kalmanSmoothPings,
+} from "@/server/services/tracking.service";
 
 export async function GET(request: NextRequest) {
   const authResult = await requireMobileSalesUser("field:access");
@@ -58,7 +61,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ fieldDay: null });
   }
 
-  const { accepted: cleanPings } = computeFilteredDistanceMeters(fieldDay.pings);
+  const { accepted: filteredPings } = computeFilteredDistanceMeters(fieldDay.pings);
+  const cleanPings = kalmanSmoothPings(filteredPings);
 
   return NextResponse.json({
     fieldDay: {

@@ -42,7 +42,7 @@ export async function GET() {
           include: {
             pings: {
               where: {
-                OR: [{ accuracy: null }, { accuracy: { lte: 45 } }],
+                OR: [{ accuracy: null }, { accuracy: { lte: 30 } }],
               },
               orderBy: { recordedAt: "desc" },
               take: 1,

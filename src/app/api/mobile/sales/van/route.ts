@@ -100,6 +100,11 @@ export async function GET() {
           id: true,
           name: true,
           imageUrl: true,
+          images: {
+            orderBy: { sortOrder: "asc" },
+            take: 1,
+            select: { url: true },
+          },
           baseUnitName: true,
           vatApplicable: true,
           chargeDelivery: true,
@@ -126,7 +131,7 @@ export async function GET() {
     products: products.map((p) => ({
       id: p.id,
       name: p.name,
-      imageUrl: p.imageUrl,
+      imageUrl: p.imageUrl ?? p.images[0]?.url ?? null,
       baseUnitName: p.baseUnitName,
       vatApplicable: p.vatApplicable,
       chargeDelivery: p.chargeDelivery,
