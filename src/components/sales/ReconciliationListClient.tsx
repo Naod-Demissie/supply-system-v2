@@ -3,10 +3,8 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Plus } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
 import { DateFilterDropdown } from "@/components/shared/DateFilterDropdown";
 import { TableFilterToolbar } from "@/components/shared/TableFilterToolbar";
 import { TableSelectFilter } from "@/components/shared/TableSelectFilter";
@@ -44,7 +42,6 @@ interface ReconciliationListClientProps {
   pageSize: number;
   salesReps: SalesRepOption[];
   canSwitchRep: boolean;
-  canCreateReconciliation: boolean;
 }
 
 export function ReconciliationListClient({
@@ -54,7 +51,6 @@ export function ReconciliationListClient({
   pageSize,
   salesReps,
   canSwitchRep,
-  canCreateReconciliation,
 }: ReconciliationListClientProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -139,20 +135,6 @@ export function ReconciliationListClient({
         isFiltered={hasActiveFilter}
         onReset={resetFilters}
         isLoading={isPending}
-        actionComponent={
-          canCreateReconciliation && salesReps.length > 0 ? (
-            <Link
-              href="/sales/reconciliation/new"
-              className={buttonVariants({
-                size: "sm",
-                className: "w-full gap-1.5 sm:w-auto",
-              })}
-            >
-              <Plus className="size-4" />
-              Create Reconciliation
-            </Link>
-          ) : undefined
-        }
       >
         <DateFilterDropdown
           date={filterDate}

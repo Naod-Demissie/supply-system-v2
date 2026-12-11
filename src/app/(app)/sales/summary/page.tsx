@@ -204,7 +204,6 @@ export default async function SalesSummaryPage({
 
   const totalCount = dailyRows.length;
   const pagedRows = dailyRows.slice((page - 1) * pageSize, page * pageSize);
-  const todayDate = toEatDateString(new Date());
 
   return (
     <div className="space-y-6">
@@ -218,7 +217,6 @@ export default async function SalesSummaryPage({
         totalCount={totalCount}
         page={page}
         pageSize={pageSize}
-        todayDate={todayDate}
       />
     </div>
   );

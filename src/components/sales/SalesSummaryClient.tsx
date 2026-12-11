@@ -3,19 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { DateFilterDropdown } from "@/components/shared/DateFilterDropdown";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
 import { TableFilterToolbar } from "@/components/shared/TableFilterToolbar";
@@ -39,7 +27,6 @@ interface SalesSummaryClientProps {
   totalCount: number;
   page: number;
   pageSize: number;
-  todayDate: string;
 }
 
 export function SalesSummaryClient({
@@ -47,14 +34,11 @@ export function SalesSummaryClient({
   totalCount,
   page,
   pageSize,
-  todayDate,
 }: SalesSummaryClientProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
-  const [createOpen, setCreateOpen] = useState(false);
-  const [createDate, setCreateDate] = useState(todayDate);
 
   const [searchText, setSearchText] = useState("");
   const filterDate = searchParams.get("date") ?? "";
@@ -113,13 +97,6 @@ export function SalesSummaryClient({
     startTransition(() => router.replace(`${pathname}?${params.toString()}`));
   };
 
-  const handleCreate = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!createDate) return;
-    setCreateOpen(false);
-    router.push(`/sales/summary/${createDate}`);
-  };
-
   return (
     <div className="space-y-4">
       <TableFilterToolbar
@@ -129,17 +106,6 @@ export function SalesSummaryClient({
         isFiltered={hasActiveFilter}
         onReset={resetFilters}
         isLoading={isPending}
-        actionComponent={
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => setCreateOpen(true)}
-            className="w-full gap-1.5 sm:w-auto"
-          >
-            <Plus className="size-4" />
-            Create Sales Summary
-          </Button>
-        }
       >
         <DateFilterDropdown
           date={filterDate}
@@ -344,39 +310,6 @@ export function SalesSummaryClient({
         onPageChange={changePage}
         onPageSizeChange={changePageSize}
       />
-
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Create Sales Summary</DialogTitle>
-            <DialogDescription>
-              Select a date to populate and open its daily sales summary.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleCreate} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="summary-create-date">Date</Label>
-              <Input
-                id="summary-create-date"
-                type="date"
-                value={createDate}
-                onChange={(e) => setCreateDate(e.target.value)}
-                required
-              />
-            </div>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setCreateOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit">Populate Summary</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

@@ -4,7 +4,6 @@ import { Role } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireActiveUser } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/rbac/guards";
-import { can } from "@/lib/rbac/permissions";
 import { getActiveWarehouseId } from "@/features/inventory/warehouse-helper";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SalesNavTabs } from "@/components/sales/SalesNavTabs";
@@ -60,10 +59,6 @@ export default async function CashReconciliationPage({
     user.role === Role.ADMIN ||
     user.role === Role.SYSTEM_ADMIN ||
     user.role === Role.ACCOUNTANT;
-  const canCreateReconciliation =
-    can(user.role, "sale:create") ||
-    user.role === Role.ADMIN ||
-    user.role === Role.SYSTEM_ADMIN;
 
   let dateFrom: Date | undefined;
   let dateTo: Date | undefined;
@@ -195,7 +190,6 @@ export default async function CashReconciliationPage({
         pageSize={pageSize}
         salesReps={repOptions}
         canSwitchRep={canSwitchRep}
-        canCreateReconciliation={canCreateReconciliation}
       />
     </div>
   );
