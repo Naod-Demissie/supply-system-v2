@@ -162,7 +162,7 @@ export function LiveTrackingClient({ tileUrl }: { tileUrl: string }) {
         onReset={resetFilters}
         isLoading={refreshing}
         actionComponent={
-          <div className="flex items-center gap-3">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
             {lastUpdatedAt ? (
               <span className="text-muted-foreground text-xs whitespace-nowrap">
                 {`Updated ${lastUpdatedAt.toLocaleTimeString()}`}
@@ -174,6 +174,7 @@ export function LiveTrackingClient({ tileUrl }: { tileUrl: string }) {
               variant="outline"
               disabled={refreshing}
               onClick={handleManualRefresh}
+              className="w-full sm:w-auto"
             >
               <RefreshCw
                 className={`mr-1.5 size-3.5 ${refreshing ? "animate-spin" : ""}`}
@@ -232,37 +233,37 @@ export function LiveTrackingClient({ tileUrl }: { tileUrl: string }) {
                 return (
                   <div
                     key={r.userId}
-                    className={`flex flex-wrap items-center justify-between gap-3 py-3 transition-colors ${
+                    className={`flex flex-col gap-3 py-3 transition-colors sm:flex-row sm:items-center sm:justify-between ${
                       isSelected ? "bg-muted/40 -mx-2 rounded-md px-2" : ""
                     }`}
                   >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <Avatar className="size-10 shrink-0">
-                        <AvatarImage src={r.photoUrl ?? undefined} alt={r.name} />
-                        <AvatarFallback>{getInitials(r.name)}</AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0">
-                        <p className="font-medium">
-                          {r.name}
-                          {r.vanName ? (
-                            <span className="ml-2 text-xs font-normal text-muted-foreground">
-                              • {r.vanName}
-                            </span>
-                          ) : null}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {"Visits"}: {r.visitsCount} • {"Sales"}: {r.salesCount} •{" "}
-                          {(r.distanceMeters / 1000).toFixed(1)} km
-                          {r.lastPingAt
-                            ? ` • ${"Last ping"}: ${formatRelativePing(r.lastPingAt)}`
-                            : ` • ${"No GPS location yet"}`}
-                        </p>
+                    <div className="flex min-w-0 items-start justify-between gap-3 sm:items-center">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Avatar className="size-10 shrink-0">
+                          <AvatarImage src={r.photoUrl ?? undefined} alt={r.name} />
+                          <AvatarFallback>{getInitials(r.name)}</AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0">
+                          <p className="font-medium">
+                            {r.name}
+                            {r.vanName ? (
+                              <span className="ml-2 text-xs font-normal text-muted-foreground">
+                                • {r.vanName}
+                              </span>
+                            ) : null}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {"Visits"}: {r.visitsCount} • {"Sales"}: {r.salesCount} •{" "}
+                            {(r.distanceMeters / 1000).toFixed(1)} km
+                            {r.lastPingAt
+                              ? ` • ${"Last ping"}: ${formatRelativePing(r.lastPingAt)}`
+                              : ` • ${"No GPS location yet"}`}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
                       <Badge
                         variant={r.status === "ACTIVE" ? "default" : "outline"}
-                        className={
+                        className={`shrink-0 sm:hidden ${
                           r.status === "ACTIVE"
                             ? stale
                               ? "bg-amber-500 text-white hover:bg-amber-500"
@@ -270,7 +271,29 @@ export function LiveTrackingClient({ tileUrl }: { tileUrl: string }) {
                             : r.status === "COMPLETED"
                             ? "border-blue-500/40 text-blue-600 dark:text-blue-400"
                             : "text-muted-foreground"
-                        }
+                        }`}
+                      >
+                        {r.status === "ACTIVE"
+                          ? stale
+                            ? "Stale GPS"
+                            : "Active"
+                          : r.status === "COMPLETED"
+                          ? "Completed"
+                          : "Off Duty"}
+                      </Badge>
+                    </div>
+                    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+                      <Badge
+                        variant={r.status === "ACTIVE" ? "default" : "outline"}
+                        className={`hidden sm:inline-flex ${
+                          r.status === "ACTIVE"
+                            ? stale
+                              ? "bg-amber-500 text-white hover:bg-amber-500"
+                              : "bg-emerald-600 text-white hover:bg-emerald-600"
+                            : r.status === "COMPLETED"
+                            ? "border-blue-500/40 text-blue-600 dark:text-blue-400"
+                            : "text-muted-foreground"
+                        }`}
                       >
                         {r.status === "ACTIVE"
                           ? stale
@@ -286,6 +309,7 @@ export function LiveTrackingClient({ tileUrl }: { tileUrl: string }) {
                           size="sm"
                           variant="outline"
                           onClick={() => handleFocusRep(r.userId)}
+                          className="w-full sm:w-auto"
                         >
                           <MapPin className="mr-1 size-3.5" />
                           {"Locate on map"}
@@ -293,7 +317,11 @@ export function LiveTrackingClient({ tileUrl }: { tileUrl: string }) {
                       ) : null}
                       <Link
                         href={`/tracking/${r.userId}`}
-                        className={buttonVariants({ size: "sm", variant: "outline" })}
+                        className={buttonVariants({
+                          size: "sm",
+                          variant: "outline",
+                          className: "w-full sm:w-auto",
+                        })}
                       >
                         {"Route Playback"}
                       </Link>
