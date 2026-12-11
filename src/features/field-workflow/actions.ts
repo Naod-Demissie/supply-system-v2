@@ -12,6 +12,10 @@ import {
   ValidationError,
 } from "@/lib/rbac/guards";
 import { getNextSequenceNumber } from "@/lib/sequences";
+import {
+  getAddisAbabaDateOnly,
+  getAddisAbabaTodayDateOnly,
+} from "@/lib/calendar/date-utils";
 import { allocateFefoForLocation } from "@/server/services/fefo.service";
 import { applyStockMovement } from "@/server/services/stock.service";
 import { createSale, voidSale } from "@/server/services/sale.service";
@@ -523,17 +527,6 @@ export const createStockIssueAction = permissionAction("issue:create")
         });
 
         for (const alloc of allocations) {
-          await applyStockMovement(tx, {
-            warehouseId: sourceWh.id,
-            productId: item.productId,
-            batchId: alloc.batchId,
-            type: "ISSUE_OUT",
-            quantityDelta: -alloc.quantity,
-            unitCost: alloc.unitCost,
-            refType: "STOCK_ISSUE",
-            refId: number,
-            createdById: ctx.user.id,
-          });
           issueItems.push({
             productId: item.productId,
             productUnitId: unit.id,
@@ -630,6 +623,13 @@ export const reloadStockIssueAction = permissionAction("issue:create")
         "Only finalized stock issues can be reloaded"
       );
     }
+    if (
+      getAddisAbabaDateOnly(issue.createdAt) !== getAddisAbabaTodayDateOnly()
+    ) {
+      throw new ValidationError(
+        "Reload is only allowed for today's stock issues"
+      );
+    }
     await assertWarehouseAccess(ctx.user, issue.warehouseId);
 
     const maxCompletedReload = issue.items
@@ -714,17 +714,6 @@ export const reloadStockIssueAction = permissionAction("issue:create")
         });
 
         for (const alloc of allocations) {
-          await applyStockMovement(tx, {
-            warehouseId: issue.warehouseId,
-            productId: item.productId,
-            batchId: alloc.batchId,
-            type: "ISSUE_OUT",
-            quantityDelta: -alloc.quantity,
-            unitCost: alloc.unitCost,
-            refType: "STOCK_ISSUE",
-            refId: `${issue.number}-R${nextReloadNumber}`,
-            createdById: ctx.user.id,
-          });
           reloadItemsToCreate.push({
             issueId: issue.id,
             productId: item.productId,
@@ -811,6 +800,20 @@ export const confirmStockIssueReceiptAction = permissionAction(
         });
 
         if (receivedQty > 0) {
+          await applyStockMovement(tx, {
+            warehouseId: issue.warehouseId,
+            productId: item.productId,
+            batchId: item.batch.id,
+            type: "ISSUE_OUT",
+            quantityDelta: -receivedQty,
+            unitCost: item.unitCost,
+            refType: "STOCK_ISSUE",
+            refId:
+              item.reloadNumber > 0
+                ? `${issue.number}-R${item.reloadNumber}`
+                : issue.number,
+            createdById: ctx.user.id,
+          });
           const vanBatch = await findOrCreateDestBatch(
             tx,
             issue.vanWarehouseId,
@@ -857,9 +860,9 @@ export const confirmStockIssueReceiptAction = permissionAction(
       });
     });
 
+    revalidatePath("/inventory");
     revalidatePath("/inventory/issues");
     revalidatePath(`/inventory/issues/${issue.id}`);
-    revalidatePath("/inventory/van-stock");
     revalidatePath("/inventory/van-stock");
     return { success: true };
   });
@@ -891,34 +894,22 @@ export const resolveStockIssueDiscrepancyAction = permissionAction(
         const shortage = item.quantity - received;
         if (
           shortage > 0 &&
-          parsedInput.resolution === "RETURNED_TO_WAREHOUSE"
+          parsedInput.resolution !== "RETURNED_TO_WAREHOUSE"
         ) {
           await applyStockMovement(tx, {
             warehouseId: issue.warehouseId,
             productId: item.productId,
             batchId: item.batchId,
-            type: "ADJUSTMENT_IN",
-            quantityDelta: shortage,
+            type:
+              parsedInput.resolution === "WRITTEN_OFF"
+                ? "WRITE_OFF_DAMAGED"
+                : "ADJUSTMENT_OUT",
+            quantityDelta: -shortage,
             unitCost: item.unitCost,
             refType: "ISSUE_RESOLUTION",
             refId: issue.id,
-            reason: parsedInput.note,
+            reason: `${parsedInput.resolution} (${shortage} units): ${parsedInput.note}`,
             createdById: ctx.user.id,
-          });
-        } else if (shortage > 0) {
-          await tx.stockMovement.create({
-            data: {
-              warehouseId: issue.warehouseId,
-              productId: item.productId,
-              batchId: item.batchId,
-              type: "WRITE_OFF_DAMAGED",
-              quantityDelta: 0,
-              unitCost: item.unitCost,
-              refType: "ISSUE_RESOLUTION",
-              refId: issue.id,
-              reason: `${parsedInput.resolution} (${shortage} units): ${parsedInput.note}`,
-              createdById: ctx.user.id,
-            },
           });
         }
         await tx.stockIssueItem.update({
@@ -1121,23 +1112,52 @@ export const createInventoryStockReturnAction = permissionAction(
       return { productId: item.productId, baseQuantity };
     });
 
+    const targetStatus = parsedInput.isDraft ? "DRAFT" : "SUBMITTED";
+
     const stockReturn = await db.$transaction(async (tx) => {
-      const number = await getNextSequenceNumber(tx, {
-        warehouseId: van.id,
-        branchCode: van.code,
-        docType: "RET",
-      });
-      const created = await tx.stockReturn.create({
-        data: {
-          number,
-          vanWarehouseId: van.id,
-          warehouseId: warehouse.id,
-          salesUserId: salesRep.id,
-          status: "SUBMITTED",
-          notes: parsedInput.notes || null,
-        },
-        select: { id: true, number: true },
-      });
+      const created = parsedInput.returnId
+        ? await (async () => {
+            const existing = await tx.stockReturn.findUnique({
+              where: { id: parsedInput.returnId },
+              select: { id: true, number: true, status: true },
+            });
+            if (!existing || existing.status !== "DRAFT") {
+              throw new ValidationError("Only draft returns can be updated");
+            }
+            await tx.stockReturnItem.deleteMany({
+              where: { returnId: existing.id },
+            });
+            return tx.stockReturn.update({
+              where: { id: existing.id },
+              data: {
+                vanWarehouseId: van.id,
+                warehouseId: warehouse.id,
+                salesUserId: salesRep.id,
+                status: targetStatus,
+                submittedAt: new Date(),
+                notes: parsedInput.notes || null,
+              },
+              select: { id: true, number: true },
+            });
+          })()
+        : await (async () => {
+            const number = await getNextSequenceNumber(tx, {
+              warehouseId: van.id,
+              branchCode: van.code,
+              docType: "RET",
+            });
+            return tx.stockReturn.create({
+              data: {
+                number,
+                vanWarehouseId: van.id,
+                warehouseId: warehouse.id,
+                salesUserId: salesRep.id,
+                status: targetStatus,
+                notes: parsedInput.notes || null,
+              },
+              select: { id: true, number: true },
+            });
+          })();
 
       for (const item of returnItems) {
         const allocations = await allocateFefoForLocation(tx, {

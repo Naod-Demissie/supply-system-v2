@@ -228,8 +228,10 @@ export function IssuesReturnsClient({
 
   const getStatusLabel = (status: string) => {
     switch (status) {
+      case "DRAFT":
+        return "Draft";
       case "PENDING_RECEIPT":
-        return "Pending Receipt";
+        return "Pending Approval";
       case "RECEIVED":
         return "Received";
       case "DISCREPANCY":

@@ -172,6 +172,7 @@ enum RequestStatus {
 }
 
 enum ReturnStatus {
+  DRAFT
   SUBMITTED
   COUNTED
   DISCREPANCY

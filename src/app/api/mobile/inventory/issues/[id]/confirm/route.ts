@@ -74,6 +74,21 @@ export async function POST(
       });
 
       if (receivedQty > 0) {
+        await applyStockMovement(tx, {
+          warehouseId: issue.warehouseId,
+          productId: item.productId,
+          batchId: item.batch.id,
+          type: "ISSUE_OUT",
+          quantityDelta: -receivedQty,
+          unitCost: item.unitCost,
+          refType: "STOCK_ISSUE",
+          refId:
+            item.reloadNumber > 0
+              ? `${issue.number}-R${item.reloadNumber}`
+              : issue.number,
+          createdById: user.id,
+        });
+
         let vanBatch = await tx.stockBatch.findUnique({
           where: {
             warehouseId_productId_batchNumber_expiryDate: {

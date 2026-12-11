@@ -68,9 +68,11 @@ export type CreateStockRequestFormValues = z.input<
 >;
 
 export const createInventoryStockReturnSchema = z.object({
+  returnId: z.string().min(1).optional(),
   warehouseId: z.string().min(1),
   salesUserId: z.string().min(1),
   notes: z.string().trim().optional(),
+  isDraft: z.boolean().optional(),
   items: z
     .array(
       z.object({

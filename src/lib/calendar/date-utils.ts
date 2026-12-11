@@ -12,6 +12,19 @@ export interface FormatEatDateTimeOptions {
   locale?: "en" | "am";
 }
 
+export function getAddisAbabaDateOnly(date: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Addis_Ababa",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const value = (type: "year" | "month" | "day") =>
+    parts.find((part) => part.type === type)?.value;
+
+  return `${value("year")}-${value("month")}-${value("day")}`;
+}
+
 export function getAddisAbabaToday(): Date {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Africa/Addis_Ababa",
@@ -28,7 +41,7 @@ export function getAddisAbabaToday(): Date {
 }
 
 export function getAddisAbabaTodayDateOnly(): string {
-  return getAddisAbabaToday().toISOString().slice(0, 10);
+  return getAddisAbabaDateOnly(new Date());
 }
 
 /**

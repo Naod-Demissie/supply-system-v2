@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Package, RotateCcw } from "lucide-react";
+import { Package, RotateCcw, Save } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -64,18 +64,48 @@ interface InventoryStockReturnFormClientProps {
   vans: ReturnVanOption[];
   isAdmin?: boolean;
   hideSalesRepSelector?: boolean;
+  initialDraft?: {
+    id: string;
+    number: string;
+    warehouseId: string;
+    salesUserId: string;
+    notes: string | null;
+    items: Array<{
+      productId: string;
+      declaredQty: number;
+    }>;
+  } | null;
 }
 
-function buildRowsForVan(van?: ReturnVanOption): ReturnRowState[] {
+function buildRowsForVan(
+  van?: ReturnVanOption,
+  draftItems?: Array<{ productId: string; declaredQty: number }>
+): ReturnRowState[] {
   if (!van) return [];
   const items = buildInventoryReturnItems(van.stockBatches);
+  const draftQtyByProduct = new Map<string, number>();
+  if (draftItems) {
+    for (const item of draftItems) {
+      draftQtyByProduct.set(
+        item.productId,
+        (draftQtyByProduct.get(item.productId) ?? 0) + item.declaredQty
+      );
+    }
+  }
   return items.map((item) => {
     const batch = van.stockBatches.find((b) => b.product.id === item.productId);
     const unit = batch?.product.units.find((u) => u.id === item.productUnitId);
+    const factor = unit?.factor || 1;
+    const qty = draftItems
+      ? Math.max(
+          0,
+          Math.round((draftQtyByProduct.get(item.productId) ?? 0) / factor)
+        )
+      : item.quantity;
     return {
       productId: item.productId,
       productUnitId: item.productUnitId,
-      quantity: String(item.quantity),
+      quantity: String(qty),
       unitPrice: String(unit?.defaultPrice ?? 0),
     };
   });
@@ -86,17 +116,21 @@ export function InventoryStockReturnFormClient({
   vans,
   isAdmin = false,
   hideSalesRepSelector = false,
+  initialDraft = null,
 }: InventoryStockReturnFormClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const warehouseId = warehouses[0]?.id ?? "";
+  const warehouseId = initialDraft?.warehouseId ?? warehouses[0]?.id ?? "";
   const [salesUserId, setSalesUserId] = useState(
-    vans[0]?.ownerUser.id ?? ""
+    initialDraft?.salesUserId ?? vans[0]?.ownerUser.id ?? ""
   );
-  const [notes, setNotes] = useState("");
-  const [rows, setRows] = useState<ReturnRowState[]>(() =>
-    buildRowsForVan(vans[0])
-  );
+  const [notes, setNotes] = useState(initialDraft?.notes ?? "");
+  const [rows, setRows] = useState<ReturnRowState[]>(() => {
+    const targetVan = initialDraft
+      ? vans.find((v) => v.ownerUser.id === initialDraft.salesUserId)
+      : vans[0];
+    return buildRowsForVan(targetVan, initialDraft?.items);
+  });
 
   const selectedVan = vans.find((van) => van.ownerUser.id === salesUserId);
   const products = Array.from(
@@ -157,8 +191,7 @@ export function InventoryStockReturnFormClient({
     return sum + (qty > 0 ? qty * price : 0);
   }, 0);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitReturn = (asDraft: boolean) => {
     if (!warehouseId) {
       toast.error("No accessible warehouses are available.");
       return;
@@ -204,14 +237,24 @@ export function InventoryStockReturnFormClient({
     startTransition(async () => {
       try {
         const result = await createInventoryStockReturnAction({
+          returnId: initialDraft?.id,
           warehouseId,
           salesUserId,
           notes: notes.trim() || undefined,
+          isDraft: asDraft,
           items: selectedItems,
         });
         if (result?.data?.success) {
-          toast.success("Return submitted for store keeper approval");
-          router.push("/inventory/returns");
+          toast.success(
+            asDraft
+              ? "Return draft saved"
+              : "Return submitted for store keeper approval"
+          );
+          router.push(
+            asDraft
+              ? `/inventory/returns/${result.data.id}`
+              : "/inventory/returns"
+          );
           router.refresh();
         } else if (result?.serverError) {
           toast.error(result.serverError);
@@ -224,6 +267,11 @@ export function InventoryStockReturnFormClient({
         );
       }
     });
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    submitReturn(false);
   };
 
   return (
@@ -622,6 +670,18 @@ export function InventoryStockReturnFormClient({
               className="w-full sm:w-auto"
             >
               {"Cancel"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={
+                isPending || warehouses.length === 0 || rows.length === 0
+              }
+              onClick={() => submitReturn(true)}
+              className="w-full sm:w-auto"
+            >
+              <Save className="mr-2 h-4 w-4" />
+              {isPending ? "Saving Draft..." : "Save Draft"}
             </Button>
             <Button
               type="submit"

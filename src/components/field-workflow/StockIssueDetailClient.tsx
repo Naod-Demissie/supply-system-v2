@@ -76,14 +76,22 @@ interface ReloadInputRow {
 
 export function StockIssueDetailClient({
   issueId,
+  warehouseId,
   issueStatus,
   canReload,
+  stockAvailability,
   items,
   catalogProducts,
 }: {
   issueId: string;
+  warehouseId: string;
   issueStatus: string;
   canReload: boolean;
+  stockAvailability: Array<{
+    warehouseId: string;
+    productId: string;
+    quantity: number;
+  }>;
   items: IssueDetailItem[];
   catalogProducts: IssueProductCatalogOption[];
 }) {
@@ -99,7 +107,15 @@ export function StockIssueDetailClient({
     [items]
   );
 
-  const [reloadMode, setReloadMode] = useState(draftReloadItems.length > 0);
+  const [reloadMode, setReloadMode] = useState(
+    canReload && draftReloadItems.length > 0
+  );
+
+  const getProductAvailability = (productId: string) =>
+    stockAvailability.find(
+      (stock) =>
+        stock.warehouseId === warehouseId && stock.productId === productId
+    )?.quantity ?? 0;
 
   // Build product summary map from finalized items
   const summaryByProduct = useMemo(() => {
@@ -415,6 +431,7 @@ export function StockIssueDetailClient({
                     <>
                       <th className="px-3 py-3 text-left">Unit</th>
                       <th className="px-3 py-3 text-right">Reload Qty</th>
+                      <th className="px-3 py-3 text-right">Available</th>
                     </>
                   )}
                   <th className="px-3 py-3 text-right">Total Items</th>
@@ -538,6 +555,27 @@ export function StockIssueDetailClient({
                               className="ml-auto h-8 w-24 text-right font-mono"
                             />
                           </td>
+                          <td className="px-3 py-3 text-right tabular-nums">
+                            {(() => {
+                              const availableBaseQty = getProductAvailability(
+                                rowProd.id
+                              );
+                              return activeUnit ? (
+                                <span>
+                                  {formatNumber(
+                                    Math.floor(
+                                      availableBaseQty / activeUnit.factor
+                                    )
+                                  )}{" "}
+                                  {activeUnit.name} /{" "}
+                                  {formatNumber(availableBaseQty)}{" "}
+                                  {rowProd.baseUnitName}
+                                </span>
+                              ) : (
+                                `${formatNumber(availableBaseQty)} ${rowProd.baseUnitName}`
+                              );
+                            })()}
+                          </td>
                         </>
                       )}
 
@@ -587,7 +625,7 @@ export function StockIssueDetailClient({
               <tfoot className="bg-muted/40 border-t font-semibold">
                 <tr>
                   <td
-                    colSpan={reloadMode ? 6 : 4}
+                    colSpan={reloadMode ? 7 : 4}
                     className="px-4 py-3 text-right text-xs uppercase"
                   >
                     Grand Total

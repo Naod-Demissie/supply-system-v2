@@ -5,21 +5,14 @@ import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-interface ReportsIndexProps {
-  params: Promise<{
-    locale: "en" | "am";
-  }>;
-}
-
-export default async function ReportsPage({ params }: ReportsIndexProps) {
+export default async function ReportsPage() {
   const user = await requireActiveUser();
-  const { locale } = await params;
 
   requirePermission(user, "report:view");
 
   if (user.role === Role.STORE_KEEPER) {
-    redirect(`/${locale}/reports/valuation`);
+    redirect("/reports/valuation");
   }
 
-  redirect(`/${locale}/reports/sales`);
+  redirect("/reports/sales");
 }

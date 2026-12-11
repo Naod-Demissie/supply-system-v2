@@ -137,7 +137,7 @@ export default async function AppShellLayout({
       hasMultipleWarehouses={hasMultipleWarehouses}
     >
       <SidebarCollapseProvider initialCollapsed={initialSidebarCollapsed}>
-        <div className="bg-background flex h-screen w-full overflow-hidden print:h-auto print:overflow-visible">
+        <div className="bg-background flex h-dvh w-full overflow-hidden print:h-auto print:overflow-visible">
           {/* Desktop collapsible sidebar */}
           <div className="hidden shrink-0 p-2 transition-[width] duration-200 md:inset-y-0 md:flex md:w-fit md:flex-col print:hidden">
             <AppSidebar

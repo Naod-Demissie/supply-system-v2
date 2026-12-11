@@ -369,7 +369,7 @@ export function StockIssueFormClient({
               </p>
             </div>
 
-            <div className="hidden overflow-x-auto rounded-lg border md:block">
+            <div className="hidden overflow-x-auto overflow-y-clip rounded-lg border md:block">
               <table className="w-full min-w-[780px] text-sm">
                 <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs uppercase">
                   <tr>
@@ -464,6 +464,7 @@ export function StockIssueFormClient({
                             onChange={(e) =>
                               handleQuantityChange(index, e.target.value)
                             }
+                            onWheel={(e) => e.currentTarget.blur()}
                             className="w-24"
                             readOnly={Boolean(initialRequest)}
                           />
@@ -478,6 +479,7 @@ export function StockIssueFormClient({
                             onChange={(e) =>
                               handleUnitPriceChange(index, e.target.value)
                             }
+                            onWheel={(e) => e.currentTarget.blur()}
                             className="w-28"
                             readOnly={!isAdmin}
                             disabled={!isAdmin}
@@ -599,6 +601,7 @@ export function StockIssueFormClient({
                           onChange={(e) =>
                             handleQuantityChange(index, e.target.value)
                           }
+                          onWheel={(e) => e.currentTarget.blur()}
                           readOnly={Boolean(initialRequest)}
                         />
                       </div>
@@ -618,6 +621,7 @@ export function StockIssueFormClient({
                           onChange={(e) =>
                             handleUnitPriceChange(index, e.target.value)
                           }
+                          onWheel={(e) => e.currentTarget.blur()}
                           readOnly={!isAdmin}
                           disabled={!isAdmin}
                         />

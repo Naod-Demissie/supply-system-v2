@@ -53,11 +53,11 @@ export function StockIssueReceiptClient({
         toast.error(res.serverError);
         return;
       }
-      toast.success("Receipt confirmed");
+      toast.success("Issue / reload confirmed");
       router.push("/inventory/van-stock");
       router.refresh();
     } catch {
-      toast.error("Failed to confirm receipt");
+      toast.error("Failed to confirm issue / reload");
     } finally {
       setBusy(false);
     }
@@ -70,7 +70,9 @@ export function StockIssueReceiptClient({
           <CardTitle className="text-base">{issue.number}</CardTitle>
           <p className="text-xs text-muted-foreground">From {issue.warehouseName}</p>
         </div>
-        <Badge variant="outline">{issue.status}</Badge>
+        <Badge variant="outline">
+          {issue.status === "PENDING_RECEIPT" ? "Pending Approval" : issue.status}
+        </Badge>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-3 text-sm">
@@ -113,7 +115,7 @@ export function StockIssueReceiptClient({
 
         {issue.status === "PENDING_RECEIPT" && (
           <Button onClick={handleConfirm} disabled={busy} className="w-full">
-            {busy ? "Confirming..." : "Confirm Receipt into Van"}
+            {busy ? "Confirming..." : "Confirm Issue / Reload"}
           </Button>
         )}
       </CardContent>

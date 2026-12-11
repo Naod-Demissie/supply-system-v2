@@ -4,6 +4,10 @@ import { requirePermission } from "@/lib/rbac/guards";
 import { can } from "@/lib/rbac/permissions";
 import { Role } from "@prisma/client";
 import {
+  getAddisAbabaDateOnly,
+  getAddisAbabaTodayDateOnly,
+} from "@/lib/calendar/date-utils";
+import {
   getStockIssueById,
   getStockIssueFormOptions,
 } from "@/features/field-workflow/queries";
@@ -28,6 +32,9 @@ export default async function StockIssueDetailPage({
   if (!issue) return notFound();
 
   const canCreateOrReload = can(user.role, "issue:create");
+  const isIssuedToday =
+    getAddisAbabaDateOnly(issue.createdAt) === getAddisAbabaTodayDateOnly();
+  const canReload = canCreateOrReload && isIssuedToday;
 
   if (issue.status === "DRAFT" && canCreateOrReload) {
     const formOptions = await getStockIssueFormOptions();
@@ -73,7 +80,7 @@ export default async function StockIssueDetailPage({
     );
   }
 
-  const formOptions = canCreateOrReload ? await getStockIssueFormOptions() : null;
+  const formOptions = canReload ? await getStockIssueFormOptions() : null;
   const pendingReceiptItems = issue.items.filter(
     (item) => !item.isDraft && item.receivedQty === null && item.batch !== null
   );
@@ -88,7 +95,11 @@ export default async function StockIssueDetailPage({
             {issue.status !== "DRAFT" && (
               <PdfActions pdfHref={`/api/inventory/issues/${issue.id}/pdf`} />
             )}
-            <Badge variant="outline">{issue.status.replace("_", " ")}</Badge>
+            <Badge variant="outline">
+              {issue.status === "PENDING_RECEIPT"
+                ? "Pending Approval"
+                : issue.status.replace("_", " ")}
+            </Badge>
           </div>
         }
       >
@@ -106,8 +117,10 @@ export default async function StockIssueDetailPage({
 
       <StockIssueDetailClient
         issueId={issue.id}
+        warehouseId={issue.warehouseId}
         issueStatus={issue.status}
-        canReload={canCreateOrReload}
+        canReload={canReload}
+        stockAvailability={formOptions?.stockAvailability ?? []}
         items={issue.items.map((item) => ({
           id: item.id,
           productId: item.productId,
