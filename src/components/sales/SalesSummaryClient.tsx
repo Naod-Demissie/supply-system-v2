@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,6 +31,7 @@ export interface DailySummaryRow {
   bank: number;
   credit: number;
   total: number;
+  status: "OPEN" | "CLOSED";
 }
 
 interface SalesSummaryClientProps {
@@ -226,6 +228,7 @@ export function SalesSummaryClient({
                       className="ml-auto"
                     />
                   </th>
+                  <th className="px-4 py-3 text-center">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -262,6 +265,13 @@ export function SalesSummaryClient({
                     <td className="px-4 py-3 text-right font-mono font-bold">
                       {formatETB(row.total)}
                     </td>
+                    <td className="px-4 py-3 text-center">
+                      <Badge
+                        variant={row.status === "CLOSED" ? "default" : "secondary"}
+                      >
+                        {row.status === "CLOSED" ? "Closed" : "Open"}
+                      </Badge>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -281,9 +291,16 @@ export function SalesSummaryClient({
                       <span className="text-primary font-mono text-sm font-bold">
                         {row.summaryNumber}
                       </span>
-                      <span className="text-muted-foreground font-mono text-xs">
-                        {row.date} · {row.invoiceCount} inv
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <Badge
+                          variant={row.status === "CLOSED" ? "default" : "secondary"}
+                        >
+                          {row.status === "CLOSED" ? "Closed" : "Open"}
+                        </Badge>
+                        <span className="text-muted-foreground font-mono text-xs">
+                          {row.date} · {row.invoiceCount} inv
+                        </span>
+                      </div>
                     </div>
                     <div className="grid grid-cols-3 gap-2 text-xs">
                       <div>

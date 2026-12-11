@@ -2,12 +2,26 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { PaymentMethod, Prisma, Role, SaleStatus } from "@prisma/client";
+import {
+  DailySalesSummaryStatus,
+  Prisma,
+  Role,
+  SalesReconciliationStatus,
+} from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireActiveUser } from "@/lib/auth/session";
-import { assertWarehouseAccess, ForbiddenError, requirePermission } from "@/lib/rbac/guards";
+import {
+  assertWarehouseAccess,
+  ForbiddenError,
+  requirePermission,
+} from "@/lib/rbac/guards";
 import { getActiveWarehouseId } from "@/features/inventory/warehouse-helper";
+import {
+  computeRepDaySalesTotals,
+  syncSalesCashReconciliationForDay,
+  toDateOnlyUtc,
+} from "@/server/services/reconciliation.service";
 
 const createReconciliationSchema = z.object({
   salesRepId: z.string().min(1),
@@ -20,6 +34,19 @@ const createReconciliationSchema = z.object({
     }),
 });
 
+const verifyReconciliationSchema = z.object({
+  reconciliationId: z.string().min(1),
+  countedCash: z.coerce.number().min(0),
+  docRefNo: z.string().trim().max(100).optional(),
+  machineNo: z.string().trim().max(100).optional(),
+  storeKeeperId: z.string().trim().optional(),
+  notes: z.string().trim().max(1000).optional(),
+});
+
+const reopenReconciliationSchema = z.object({
+  reconciliationId: z.string().min(1),
+});
+
 export async function createSalesCashReconciliation(raw: unknown) {
   const parsed = createReconciliationSchema.safeParse(raw);
   if (!parsed.success) return { error: "Invalid reconciliation details." };
@@ -30,7 +57,9 @@ export async function createSalesCashReconciliation(raw: unknown) {
   }
 
   const canCreateForAnotherRep =
-    actor.role === Role.ADMIN || actor.role === Role.SYSTEM_ADMIN;
+    actor.role === Role.ADMIN ||
+    actor.role === Role.SYSTEM_ADMIN ||
+    actor.role === Role.ACCOUNTANT;
   if (!canCreateForAnotherRep && parsed.data.salesRepId !== actor.id) {
     throw new ForbiddenError("You can only reconcile your own sales.");
   }
@@ -43,7 +72,9 @@ export async function createSalesCashReconciliation(raw: unknown) {
     },
     select: { id: true },
   });
-  if (!salesRep) return { error: "The selected sales representative is unavailable." };
+  if (!salesRep) {
+    return { error: "The selected sales representative is unavailable." };
+  }
 
   const cookieStore = await cookies();
   let warehouseId = cookieStore.get("active_warehouse")?.value;
@@ -52,103 +83,212 @@ export async function createSalesCashReconciliation(raw: unknown) {
   } else if (!canCreateForAnotherRep) {
     warehouseId = (await getActiveWarehouseId(actor)) ?? undefined;
     if (!warehouseId) {
-      throw new ForbiddenError("An active warehouse is required to create a reconciliation.");
+      throw new ForbiddenError(
+        "An active warehouse is required to create a reconciliation."
+      );
     }
   }
 
-  const startUtc = new Date(`${parsed.data.date}T00:00:00.000+03:00`);
-  const endUtc = new Date(`${parsed.data.date}T23:59:59.999+03:00`);
-  const sales = await db.sale.findMany({
-    where: {
-      soldById: salesRep.id,
-      status: SaleStatus.COMPLETED,
-      soldAt: { gte: startUtc, lte: endUtc },
-      ...(warehouseId ? { warehouseId } : {}),
-    },
-    select: {
-      paymentMethod: true,
-      total: true,
-      amountPaid: true,
-      amountDue: true,
-      bankAccountId: true,
-      bankAccount: {
-        select: { bankName: true, name: true, accountNumber: true },
-      },
-    },
-  });
-
-  const zero = new Prisma.Decimal(0);
-  let cashCollected = zero;
-  let creditCollected = zero;
-  let totalSales = zero;
-  const bankTotals = new Map<
-    string,
-    { bankName: string; accountNumber: string; amount: Prisma.Decimal }
-  >();
-  const activeBankAccounts = await db.bankAccount.findMany({
-    where: { isActive: true, type: "BANK" },
-    select: { id: true, name: true, bankName: true, accountNumber: true },
-  });
-  for (const account of activeBankAccounts) {
-    bankTotals.set(account.id, {
-      bankName: account.bankName || account.name,
-      accountNumber: account.accountNumber || "—",
-      amount: zero,
-    });
-  }
-
-  for (const sale of sales) {
-    totalSales = totalSales.add(sale.total);
-    if (sale.paymentMethod === PaymentMethod.CASH) {
-      cashCollected = cashCollected.add(sale.amountPaid);
-    } else if (sale.paymentMethod === PaymentMethod.CREDIT) {
-      creditCollected = creditCollected.add(sale.amountDue);
-    } else if (sale.paymentMethod === PaymentMethod.BANK_TRANSFER) {
-      const accountId = sale.bankAccountId ?? "unassigned";
-      const current = bankTotals.get(accountId);
-      bankTotals.set(accountId, {
-        bankName: sale.bankAccount?.bankName || sale.bankAccount?.name || "Bank Transfer",
-        accountNumber: sale.bankAccount?.accountNumber || "—",
-        amount: (current?.amount ?? zero).add(sale.amountPaid),
-      });
-    }
-  }
-
-  const bankTransfers: Prisma.InputJsonValue = Array.from(bankTotals.entries()).map(
-    ([bankAccountId, account]) => ({
-      bankAccountId,
-      bankName: account.bankName,
-      accountNumber: account.accountNumber,
-      amount: account.amount.toFixed(2),
-    })
-  );
-
-  let createdId = "";
   try {
-    const created = await db.salesCashReconciliation.create({
-      data: {
+    const rec = await db.$transaction(async (tx) => {
+      return syncSalesCashReconciliationForDay(tx, {
         salesRepId: salesRep.id,
-        createdById: actor.id,
+        dateStr: parsed.data.date,
+        actorId: actor.id,
         warehouseId: warehouseId ?? null,
-        date: new Date(`${parsed.data.date}T00:00:00.000Z`),
-        cashCollected,
-        bankTransfers,
-        creditCollected,
-        totalSales,
-      },
-      select: { id: true },
+      });
     });
-    createdId = created.id;
+
+    revalidatePath("/sales/reconciliation");
+    revalidatePath(`/sales/reconciliation/${rec.id}`);
+    return { success: true, id: rec.id };
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
-      return { error: "A reconciliation already exists for this representative and date." };
+    if (error instanceof Error) {
+      return { error: error.message };
     }
     throw error;
   }
+}
+
+export async function verifyAndCloseReconciliation(raw: unknown) {
+  const parsed = verifyReconciliationSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { error: "Invalid verification details. Check counted cash amount." };
+  }
+
+  const actor = await requireActiveUser();
+  const canVerifyAny =
+    actor.role === Role.ADMIN ||
+    actor.role === Role.SYSTEM_ADMIN ||
+    actor.role === Role.ACCOUNTANT;
+  if (!canVerifyAny) {
+    requirePermission(actor, "sale:create");
+  }
+
+  const existing = await db.salesCashReconciliation.findUnique({
+    where: { id: parsed.data.reconciliationId },
+    select: {
+      id: true,
+      salesRepId: true,
+      warehouseId: true,
+      date: true,
+      status: true,
+    },
+  });
+  if (!existing) {
+    return { error: "Cash reconciliation record not found." };
+  }
+  if (!canVerifyAny && existing.salesRepId !== actor.id) {
+    throw new ForbiddenError("You can only verify your own reconciliation.");
+  }
+  if (existing.warehouseId) {
+    await assertWarehouseAccess(actor, existing.warehouseId);
+  }
+  if (existing.status === SalesReconciliationStatus.RECONCILED) {
+    return { error: "This reconciliation is already verified and closed." };
+  }
+
+  const dateStr = existing.date.toISOString().slice(0, 10);
+  const dateOnly = toDateOnlyUtc(dateStr);
+
+  if (parsed.data.storeKeeperId) {
+    const keeper = await db.user.findFirst({
+      where: {
+        id: parsed.data.storeKeeperId,
+        role: Role.STORE_KEEPER,
+        isActive: true,
+      },
+      select: { id: true },
+    });
+    if (!keeper) {
+      return { error: "Selected store keeper is unavailable." };
+    }
+  }
+
+  try {
+    await db.$transaction(async (tx) => {
+      const warehouseKeys = existing.warehouseId
+        ? [existing.warehouseId, "ALL"]
+        : ["ALL"];
+      const closedSummary = await tx.dailySalesSummary.findFirst({
+        where: {
+          date: dateOnly,
+          warehouseKey: { in: warehouseKeys },
+          status: DailySalesSummaryStatus.CLOSED,
+        },
+        select: { id: true },
+      });
+      if (closedSummary) {
+        throw new Error(
+          "This day is already closed in Sales Summary. Reopen the day first."
+        );
+      }
+
+      const totals = await computeRepDaySalesTotals(tx, {
+        salesRepId: existing.salesRepId,
+        dateStr,
+      });
+
+      const bankList = Array.isArray(totals.bankTransfers)
+        ? (totals.bankTransfers as Array<{ amount?: string | number }>)
+        : [];
+      let bankTotal = new Prisma.Decimal(0);
+      for (const b of bankList) {
+        bankTotal = bankTotal.add(new Prisma.Decimal(b.amount ?? 0));
+      }
+
+      const countedCash = new Prisma.Decimal(parsed.data.countedCash).toDecimalPlaces(2);
+      const variance = countedCash
+        .add(bankTotal)
+        .add(totals.creditCollected)
+        .sub(totals.totalSales)
+        .toDecimalPlaces(2);
+
+      await tx.salesCashReconciliation.update({
+        where: { id: existing.id },
+        data: {
+          cashCollected: totals.cashCollected,
+          bankTransfers: totals.bankTransfers,
+          creditCollected: totals.creditCollected,
+          totalSales: totals.totalSales,
+          status: SalesReconciliationStatus.RECONCILED,
+          countedCash,
+          variance,
+          docRefNo: parsed.data.docRefNo || null,
+          machineNo: parsed.data.machineNo || null,
+          storeKeeperId: parsed.data.storeKeeperId || null,
+          notes: parsed.data.notes || null,
+          reconciledById: actor.id,
+          reconciledAt: new Date(),
+        },
+      });
+    });
+
+    revalidatePath("/sales/reconciliation");
+    revalidatePath(`/sales/reconciliation/${existing.id}`);
+    revalidatePath("/sales/summary");
+    revalidatePath(`/sales/summary/${dateStr}`);
+    return { success: true, id: existing.id };
+  } catch (error) {
+    if (error instanceof Error) {
+      return { error: error.message };
+    }
+    throw error;
+  }
+}
+
+export async function reopenSalesCashReconciliation(raw: unknown) {
+  const parsed = reopenReconciliationSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { error: "Invalid reconciliation ID." };
+  }
+
+  const actor = await requireActiveUser();
+  if (actor.role !== Role.ADMIN && actor.role !== Role.SYSTEM_ADMIN) {
+    throw new ForbiddenError("Only administrators can reopen a closed reconciliation.");
+  }
+
+  const existing = await db.salesCashReconciliation.findUnique({
+    where: { id: parsed.data.reconciliationId },
+    select: { id: true, date: true, warehouseId: true, status: true },
+  });
+  if (!existing) {
+    return { error: "Cash reconciliation record not found." };
+  }
+  if (existing.status === SalesReconciliationStatus.OPEN) {
+    return { error: "This reconciliation is already open." };
+  }
+
+  const dateStr = existing.date.toISOString().slice(0, 10);
+  const warehouseKeys = existing.warehouseId
+    ? [existing.warehouseId, "ALL"]
+    : ["ALL"];
+  const closedSummary = await db.dailySalesSummary.findFirst({
+    where: {
+      date: existing.date,
+      warehouseKey: { in: warehouseKeys },
+      status: DailySalesSummaryStatus.CLOSED,
+    },
+    select: { id: true },
+  });
+  if (closedSummary) {
+    return {
+      error: "Reopen the Daily Sales Summary for this date before reopening a rep reconciliation.",
+    };
+  }
+
+  await db.salesCashReconciliation.update({
+    where: { id: existing.id },
+    data: {
+      status: SalesReconciliationStatus.OPEN,
+      reconciledById: null,
+      reconciledAt: null,
+    },
+  });
 
   revalidatePath("/sales/reconciliation");
-  return { success: true, id: createdId };
+  revalidatePath(`/sales/reconciliation/${existing.id}`);
+  revalidatePath("/sales/summary");
+  revalidatePath(`/sales/summary/${dateStr}`);
+  return { success: true };
 }

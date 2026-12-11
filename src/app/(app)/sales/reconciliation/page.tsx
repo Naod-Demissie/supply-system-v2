@@ -138,6 +138,9 @@ export default async function CashReconciliationPage({
       bankTotal,
       creditCollected: Number(rec.creditCollected),
       totalSales: Number(rec.totalSales),
+      status: rec.status,
+      countedCash: rec.countedCash != null ? Number(rec.countedCash) : null,
+      variance: rec.variance != null ? Number(rec.variance) : null,
     };
   });
 

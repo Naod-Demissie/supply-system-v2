@@ -26,6 +26,7 @@ export default async function CashReconciliationDetailPage({
     where: { id },
     include: {
       salesRep: { select: { id: true, name: true, image: true } },
+      reconciledBy: { select: { name: true } },
     },
   });
   if (!rec) return notFound();
@@ -37,6 +38,10 @@ export default async function CashReconciliationDetailPage({
   if (!canViewAll && rec.salesRepId !== user.id) {
     return notFound();
   }
+  const canVerify =
+    canViewAll || rec.salesRepId === user.id;
+  const canReopen =
+    user.role === Role.ADMIN || user.role === Role.SYSTEM_ADMIN;
 
   const dateStr = rec.date.toISOString().slice(0, 10);
 
@@ -148,6 +153,17 @@ export default async function CashReconciliationDetailPage({
 
       <ReconciliationDetailClient
         mode="view"
+        reconciliationId={rec.id}
+        status={rec.status}
+        countedCash={rec.countedCash != null ? Number(rec.countedCash) : null}
+        docRefNo={rec.docRefNo ?? ""}
+        machineNo={rec.machineNo ?? ""}
+        storeKeeperId={rec.storeKeeperId ?? ""}
+        notes={rec.notes ?? ""}
+        reconciledByName={rec.reconciledBy?.name ?? null}
+        reconciledAtIso={rec.reconciledAt ? rec.reconciledAt.toISOString() : null}
+        canVerify={canVerify}
+        canReopen={canReopen}
         selectedDate={dateStr}
         salesRepId={rec.salesRep.id}
         salesRepName={rec.salesRep.name}

@@ -4,6 +4,11 @@ import { getNextSequenceNumber } from "@/lib/sequences";
 import { allocateFefoForLocation } from "@/server/services/fefo.service";
 import { applyStockMovement } from "@/server/services/stock.service";
 import { computeOrderTotals } from "@/server/services/order-totals.service";
+import {
+  assertDayOpenForSaleMutation,
+  syncSalesCashReconciliationForDay,
+  toEatDateString,
+} from "@/server/services/reconciliation.service";
 
 export interface CreateSaleLineInput {
   productId: string;
@@ -45,6 +50,12 @@ export async function createSale(
   if (input.items.length === 0) {
     throw new ValidationError("At least one item is required");
   }
+
+  await assertDayOpenForSaleMutation(tx, {
+    warehouseId: input.warehouseId,
+    salesRepId: input.soldById,
+    dateStr: toEatDateString(new Date()),
+  });
 
   const [warehouse, customer, setting] = await Promise.all([
     tx.warehouse.findUnique({
@@ -268,6 +279,13 @@ export async function createSale(
     });
   }
 
+  await syncSalesCashReconciliationForDay(tx, {
+    salesRepId: sale.soldById,
+    dateStr: toEatDateString(sale.soldAt),
+    actorId: sale.soldById,
+    warehouseId: sale.warehouseId,
+  });
+
   return sale;
 }
 
@@ -312,6 +330,13 @@ export async function voidSale(
     );
   }
 
+  const saleDateStr = toEatDateString(sale.soldAt);
+  await assertDayOpenForSaleMutation(tx, {
+    warehouseId: sale.warehouseId,
+    salesRepId: sale.soldById,
+    dateStr: saleDateStr,
+  });
+
   for (const item of sale.items) {
     await applyStockMovement(tx, {
       warehouseId: sale.warehouseId,
@@ -334,7 +359,7 @@ export async function voidSale(
     });
   }
 
-  return tx.sale.update({
+  const voidedSale = await tx.sale.update({
     where: { id: sale.id },
     data: {
       status: "VOIDED",
@@ -343,4 +368,13 @@ export async function voidSale(
       voidedAt: new Date(),
     },
   });
+
+  await syncSalesCashReconciliationForDay(tx, {
+    salesRepId: sale.soldById,
+    dateStr: saleDateStr,
+    actorId: input.voidedById,
+    warehouseId: sale.warehouseId,
+  });
+
+  return voidedSale;
 }

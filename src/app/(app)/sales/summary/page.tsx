@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { PaymentMethod, Role, SaleStatus } from "@prisma/client";
+import { DailySalesSummaryStatus, PaymentMethod, Role, SaleStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireActiveUser } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/rbac/guards";
@@ -73,29 +73,65 @@ export default async function SalesSummaryPage({
     }
   }
 
-  const rawSales = await db.sale.findMany({
-    where: {
-      status: SaleStatus.COMPLETED,
-      ...(targetWarehouseId ? { warehouseId: targetWarehouseId } : {}),
-      ...(dateFrom || dateTo
-        ? {
-            soldAt: {
-              ...(dateFrom ? { gte: dateFrom } : {}),
-              ...(dateTo ? { lte: dateTo } : {}),
-            },
-          }
-        : {}),
-    },
-    select: {
-      soldAt: true,
-      paymentMethod: true,
-      total: true,
-      amountPaid: true,
-      amountDue: true,
-    },
-    orderBy: [{ soldAt: "desc" }],
-    take: 1000,
-  });
+  const warehouseKey = targetWarehouseId ?? "ALL";
+
+  const [rawSales, closedSummaries] = await Promise.all([
+    db.sale.findMany({
+      where: {
+        status: SaleStatus.COMPLETED,
+        ...(targetWarehouseId ? { warehouseId: targetWarehouseId } : {}),
+        ...(dateFrom || dateTo
+          ? {
+              soldAt: {
+                ...(dateFrom ? { gte: dateFrom } : {}),
+                ...(dateTo ? { lte: dateTo } : {}),
+              },
+            }
+          : {}),
+      },
+      select: {
+        soldAt: true,
+        paymentMethod: true,
+        total: true,
+        amountPaid: true,
+        amountDue: true,
+      },
+      orderBy: [{ soldAt: "desc" }],
+      take: 2000,
+    }),
+    db.dailySalesSummary.findMany({
+      where: {
+        warehouseKey,
+        ...(queryParams.date && /^\d{4}-\d{2}-\d{2}$/.test(queryParams.date)
+          ? { date: new Date(`${queryParams.date}T00:00:00.000Z`) }
+          : queryParams.dateFrom || queryParams.dateTo
+            ? {
+                date: {
+                  ...(queryParams.dateFrom && /^\d{4}-\d{2}-\d{2}$/.test(queryParams.dateFrom)
+                    ? { gte: new Date(`${queryParams.dateFrom}T00:00:00.000Z`) }
+                    : {}),
+                  ...(queryParams.dateTo && /^\d{4}-\d{2}-\d{2}$/.test(queryParams.dateTo)
+                    ? { lte: new Date(`${queryParams.dateTo}T00:00:00.000Z`) }
+                    : {}),
+                },
+              }
+            : {}),
+      },
+      select: {
+        date: true,
+        status: true,
+        invoiceCount: true,
+        cashTotal: true,
+        bankTotal: true,
+        creditTotal: true,
+        totalSales: true,
+      },
+    }),
+  ]);
+
+  const summaryByDate = new Map(
+    closedSummaries.map((s) => [s.date.toISOString().slice(0, 10), s])
+  );
 
   const dailyMap = new Map<string, DailySummaryRow>();
 
@@ -107,6 +143,7 @@ export default async function SalesSummaryPage({
 
     let dayRow = dailyMap.get(dateKey);
     if (!dayRow) {
+      const saved = summaryByDate.get(dateKey);
       dayRow = {
         summaryNumber: `SUM-${dateKey}-001`,
         date: dateKey,
@@ -115,6 +152,7 @@ export default async function SalesSummaryPage({
         bank: 0,
         credit: 0,
         total: 0,
+        status: saved?.status ?? DailySalesSummaryStatus.OPEN,
       };
       dailyMap.set(dateKey, dayRow);
     }
@@ -123,6 +161,21 @@ export default async function SalesSummaryPage({
     if (s.paymentMethod === PaymentMethod.CASH) dayRow.cash += paid;
     else if (s.paymentMethod === PaymentMethod.BANK_TRANSFER) dayRow.bank += paid;
     else if (s.paymentMethod === PaymentMethod.CREDIT) dayRow.credit += due;
+  }
+
+  for (const [dateKey, saved] of summaryByDate.entries()) {
+    if (saved.status === DailySalesSummaryStatus.CLOSED) {
+      dailyMap.set(dateKey, {
+        summaryNumber: `SUM-${dateKey}-001`,
+        date: dateKey,
+        invoiceCount: saved.invoiceCount,
+        cash: Number(saved.cashTotal),
+        bank: Number(saved.bankTotal),
+        credit: Number(saved.creditTotal),
+        total: Number(saved.totalSales),
+        status: DailySalesSummaryStatus.CLOSED,
+      });
+    }
   }
 
   const sortBy = parseSortField(

@@ -108,7 +108,7 @@ export default async function CustomerOrderDetailPage({ params }: {
       </Card>
 
       <div className="grid gap-6 md:grid-cols-3">
-        <Card className="md:col-span-2">
+        <Card className="min-w-0 md:col-span-2">
           <CardHeader>
             <CardTitle className="text-base">Items</CardTitle>
           </CardHeader>
@@ -129,7 +129,7 @@ export default async function CustomerOrderDetailPage({ params }: {
           </CardContent>
         </Card>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Summary</CardTitle>

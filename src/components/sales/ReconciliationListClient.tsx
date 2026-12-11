@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DateFilterDropdown } from "@/components/shared/DateFilterDropdown";
 import { TableFilterToolbar } from "@/components/shared/TableFilterToolbar";
@@ -25,6 +26,9 @@ export interface ReconciliationListRow {
   bankTotal: number;
   creditCollected: number;
   totalSales: number;
+  status: "OPEN" | "RECONCILED";
+  countedCash: number | null;
+  variance: number | null;
 }
 
 export interface SalesRepOption {
@@ -264,6 +268,7 @@ export function ReconciliationListClient({
                       className="ml-auto"
                     />
                   </th>
+                  <th className="px-4 py-3 text-center">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -317,6 +322,13 @@ export function ReconciliationListClient({
                     <td className="px-4 py-3 text-right font-mono font-bold">
                       {formatETB(row.totalSales)}
                     </td>
+                    <td className="px-4 py-3 text-center">
+                      <Badge
+                        variant={row.status === "RECONCILED" ? "default" : "secondary"}
+                      >
+                        {row.status === "RECONCILED" ? "Verified" : "Open"}
+                      </Badge>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -336,9 +348,16 @@ export function ReconciliationListClient({
                       <span className="text-primary font-mono text-sm font-bold">
                         {row.recNumber}
                       </span>
-                      <span className="text-muted-foreground font-mono text-xs">
-                        {row.date}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <Badge
+                          variant={row.status === "RECONCILED" ? "default" : "secondary"}
+                        >
+                          {row.status === "RECONCILED" ? "Verified" : "Open"}
+                        </Badge>
+                        <span className="text-muted-foreground font-mono text-xs">
+                          {row.date}
+                        </span>
+                      </div>
                     </div>
                     <div className="flex items-center gap-2 text-xs font-medium">
                       <Avatar className="size-5 rounded-full">

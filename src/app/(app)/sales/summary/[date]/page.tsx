@@ -1,12 +1,19 @@
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { BankAccountType, Role, SaleStatus } from "@prisma/client";
+import {
+  BankAccountType,
+  DailySalesSummaryStatus,
+  Role,
+  SalesReconciliationStatus,
+  SaleStatus,
+} from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireActiveUser } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/rbac/guards";
 import { getActiveWarehouseId } from "@/features/inventory/warehouse-helper";
 import { RecordPageHeader } from "@/components/shared/RecordPageHeader";
 import { PdfActions } from "@/components/shared/PdfActions";
+import { SalesSummaryDayCloseBar } from "@/components/sales/SalesSummaryDayCloseBar";
 import {
   SalesSummaryDetailClient,
   type DaySaleDetailItem,
@@ -48,8 +55,10 @@ export default async function SalesSummaryDetailPage({
 
   const startUtc = new Date(`${date}T00:00:00.000+03:00`);
   const endUtc = new Date(`${date}T23:59:59.999+03:00`);
+  const dateOnly = new Date(`${date}T00:00:00.000Z`);
+  const warehouseKey = targetWarehouseId ?? "ALL";
 
-  const [rawSales, bankAccounts] = await Promise.all([
+  const [rawSales, bankAccounts, savedSummary] = await Promise.all([
     db.sale.findMany({
       where: {
         status: SaleStatus.COMPLETED,
@@ -70,7 +79,55 @@ export default async function SalesSummaryDetailPage({
       select: { id: true, name: true, bankName: true, accountNumber: true },
       orderBy: [{ bankName: "asc" }, { name: "asc" }],
     }),
+    db.dailySalesSummary.findUnique({
+      where: {
+        date_warehouseKey: {
+          date: dateOnly,
+          warehouseKey,
+        },
+      },
+      include: {
+        closedBy: { select: { name: true } },
+      },
+    }),
   ]);
+
+  const repNames = new Map<string, string>();
+  for (const s of rawSales) {
+    repNames.set(s.soldBy.id, s.soldBy.name);
+  }
+  const repIds = Array.from(repNames.keys());
+
+  const reconciliations =
+    repIds.length > 0
+      ? await db.salesCashReconciliation.findMany({
+          where: {
+            date: dateOnly,
+            salesRepId: { in: repIds },
+          },
+          select: {
+            id: true,
+            salesRepId: true,
+            status: true,
+          },
+        })
+      : [];
+
+  const reconByRep = new Map(reconciliations.map((r) => [r.salesRepId, r]));
+  const unreconciledReps = repIds
+    .filter((id) => reconByRep.get(id)?.status !== SalesReconciliationStatus.RECONCILED)
+    .map((id) => ({
+      id,
+      name: repNames.get(id) ?? id,
+      reconciliationId: reconByRep.get(id)?.id ?? null,
+    }));
+
+  const canCloseDay =
+    user.role === Role.ADMIN ||
+    user.role === Role.SYSTEM_ADMIN ||
+    user.role === Role.ACCOUNTANT;
+  const canReopenDay =
+    user.role === Role.ADMIN || user.role === Role.SYSTEM_ADMIN;
 
   const summaryNumber = `SUM-${date}-001`;
 
@@ -109,6 +166,27 @@ export default async function SalesSummaryDetailPage({
           </p>
         </div>
       </RecordPageHeader>
+
+      <SalesSummaryDayCloseBar
+        date={date}
+        warehouseId={targetWarehouseId}
+        status={savedSummary?.status ?? DailySalesSummaryStatus.OPEN}
+        closedByName={savedSummary?.closedBy?.name ?? null}
+        closedAtIso={savedSummary?.closedAt ? savedSummary.closedAt.toISOString() : null}
+        countedCashTotal={
+          savedSummary?.countedCashTotal != null
+            ? Number(savedSummary.countedCashTotal)
+            : null
+        }
+        varianceTotal={
+          savedSummary?.varianceTotal != null
+            ? Number(savedSummary.varianceTotal)
+            : null
+        }
+        canCloseDay={canCloseDay}
+        canReopenDay={canReopenDay}
+        unreconciledReps={unreconciledReps}
+      />
 
       <SalesSummaryDetailClient sales={sales} bankAccounts={bankAccounts} />
     </div>

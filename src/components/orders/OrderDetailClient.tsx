@@ -108,7 +108,7 @@ export function OrderDetailClient({
                   value={salesUserId}
                   onValueChange={(v) => setSalesUserId(v ?? "")}
                 >
-                  <SelectTrigger className="h-9 w-56">
+                  <SelectTrigger className="h-9 w-full sm:w-56">
                     <SelectValue placeholder="Assign salesperson">
                       {salesReps.find((rep) => rep.id === salesUserId)?.name ||
                         "Assign salesperson"}
@@ -163,7 +163,7 @@ export function OrderDetailClient({
       </RecordPageHeader>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Order Items &amp; Confirmation</CardTitle>
@@ -195,7 +195,7 @@ export function OrderDetailClient({
                 </div>
               )}
 
-              <div className="overflow-x-auto">
+              <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-sm">
                   <thead className="border-b text-left text-xs uppercase text-muted-foreground">
                     <tr>
@@ -283,6 +283,108 @@ export function OrderDetailClient({
                     })}
                   </tbody>
                 </table>
+              </div>
+
+              <div className="space-y-3 md:hidden">
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                {order.items.map((item: any) => {
+                  const avail = warehouseId
+                    ? stockMap[warehouseId]?.[item.productId] ?? 0
+                    : 0;
+                  const neededBase =
+                    (qtys[item.id] ?? item.quantity) * item.productUnit.factor;
+                  const enough = avail >= neededBase;
+                  return (
+                    <div
+                      key={item.id}
+                      className="space-y-3 rounded-xl border p-3"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="bg-muted/40 relative size-10 shrink-0 overflow-hidden rounded-md border">
+                          {item.product.imageUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={item.product.imageUrl}
+                              alt={item.product.name}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="text-muted-foreground flex h-full w-full items-center justify-center">
+                              <Package className="size-4 opacity-40" />
+                            </div>
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-sm font-medium">
+                            {item.product.name}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {item.productUnit.name} (×{item.productUnit.factor}) @{" "}
+                            {Number(item.unitPrice).toFixed(2)} ETB
+                          </div>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 border-t pt-2 text-xs">
+                        <div>
+                          <span className="text-muted-foreground block">
+                            Ordered
+                          </span>
+                          <span className="font-mono font-medium">
+                            {item.quantity}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground block">
+                            Confirmed
+                          </span>
+                          {order.status === "PENDING" && permissions.canConfirm ? (
+                            <Input
+                              type="number"
+                              min={0}
+                              max={item.quantity}
+                              value={qtys[item.id] ?? item.quantity}
+                              onChange={(e) =>
+                                setQtys({
+                                  ...qtys,
+                                  [item.id]: Math.max(
+                                    0,
+                                    Math.min(
+                                      item.quantity,
+                                      Number(e.target.value) || 0
+                                    )
+                                  ),
+                                })
+                              }
+                              className="mt-1 h-8 w-full text-right"
+                            />
+                          ) : (
+                            <span className="font-mono font-medium">
+                              {item.confirmedQuantity ?? item.quantity}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-right">
+                          <span className="text-muted-foreground block">
+                            Avail (Base)
+                          </span>
+                          <span
+                            className={`font-mono font-medium ${
+                              enough ? "text-emerald-700" : "text-destructive"
+                            }`}
+                          >
+                            {avail} / {neededBase}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between border-t pt-2 text-xs font-medium">
+                        <span className="text-muted-foreground">Line Total</span>
+                        <span className="font-mono font-semibold">
+                          {Number(item.lineTotal).toFixed(2)} ETB
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
               {order.status === "PENDING" && permissions.canConfirm && (
@@ -378,7 +480,7 @@ export function OrderDetailClient({
           </Card>
         </div>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Totals &amp; Payment</CardTitle>

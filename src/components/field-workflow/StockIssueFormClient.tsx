@@ -183,13 +183,6 @@ export function StockIssueFormClient({
     );
   };
 
-  const handleUnitPriceChange = (index: number, value: string) => {
-    if (!isAdmin) return;
-    setRows((prev) =>
-      prev.map((row, i) => (i === index ? { ...row, unitPrice: value } : row))
-    );
-  };
-
   const grandTotal = rows.reduce((sum, row) => {
     const qty = Number(row.quantity) || 0;
     const price = Number(row.unitPrice) || 0;
@@ -469,21 +462,8 @@ export function StockIssueFormClient({
                             readOnly={Boolean(initialRequest)}
                           />
                         </td>
-                        <td className="px-4 py-3">
-                          <Input
-                            id={`issue-price-${index}`}
-                            type="number"
-                            step="0.01"
-                            min={0}
-                            value={row.unitPrice}
-                            onChange={(e) =>
-                              handleUnitPriceChange(index, e.target.value)
-                            }
-                            onWheel={(e) => e.currentTarget.blur()}
-                            className="w-28"
-                            readOnly={!isAdmin}
-                            disabled={!isAdmin}
-                          />
+                        <td className="px-4 py-3 text-right font-mono tabular-nums">
+                          {formatETB(unitPriceNum)}
                         </td>
                         <td className="px-4 py-3 tabular-nums">
                           {product && unit ? (
@@ -606,25 +586,12 @@ export function StockIssueFormClient({
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label
-                          className="text-muted-foreground text-xs"
-                          htmlFor={`mobile-issue-price-${index}`}
-                        >
+                        <span className="text-muted-foreground block text-xs">
                           {"Unit Price"}
-                        </Label>
-                        <Input
-                          id={`mobile-issue-price-${index}`}
-                          type="number"
-                          step="0.01"
-                          min={0}
-                          value={row.unitPrice}
-                          onChange={(e) =>
-                            handleUnitPriceChange(index, e.target.value)
-                          }
-                          onWheel={(e) => e.currentTarget.blur()}
-                          readOnly={!isAdmin}
-                          disabled={!isAdmin}
-                        />
+                        </span>
+                        <p className="flex h-9 items-center font-mono text-sm tabular-nums">
+                          {formatETB(unitPriceNum)}
+                        </p>
                       </div>
                     </div>
                     <div className="flex justify-between border-t pt-2 text-xs font-medium">
