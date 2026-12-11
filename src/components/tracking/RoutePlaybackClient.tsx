@@ -65,7 +65,7 @@ export function RoutePlaybackClient({
           </h1>
           <p className="text-sm text-muted-foreground">
             {data
-              ? `${(data.distanceMeters / 1000).toFixed(1)} km • ${data.pings.length} GPS pings • ${data.visits.length} visits`
+              ? `${(data.distanceMeters / 1000).toFixed(1)} km • ${data.pings.length} GPS pings • ${data.visits.length} visits • ${(data.sales ?? []).length} sales`
               : "Select a date to view route"}
           </p>
         </div>
@@ -99,6 +99,38 @@ export function RoutePlaybackClient({
                       </p>
                     </div>
                     <Badge variant="outline">{v.outcome ?? "OPEN"}</Badge>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Pinned Sales</CardTitle>
+            </CardHeader>
+            <CardContent className="divide-y text-sm">
+              {(data.sales ?? []).length === 0 ? (
+                <TableEmptyState title="No sales recorded." />
+              ) : (
+                (data.sales ?? []).map((s) => (
+                  <div key={s.id} className="flex items-center justify-between py-2">
+                    <div>
+                      <p className="font-medium">
+                        {s.number} • {s.customerName}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(s.soldAt).toLocaleTimeString()}
+                        {s.lat != null && s.lng != null
+                          ? ` • ${s.lat.toFixed(5)}, ${s.lng.toFixed(5)}`
+                          : " • No GPS pin"}
+                      </p>
+                    </div>
+                    <Badge variant="outline">
+                      {`ETB ${Number(s.total).toLocaleString("en-US", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}`}
+                    </Badge>
                   </div>
                 ))
               )}

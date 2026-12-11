@@ -53,11 +53,11 @@ export function StockIssueReceiptClient({
         toast.error(res.serverError);
         return;
       }
-      toast.success("Issue / reload confirmed");
+      toast.success("Handover confirmed");
       router.push("/inventory/van-stock");
       router.refresh();
     } catch {
-      toast.error("Failed to confirm issue / reload");
+      toast.error("Failed to confirm handover");
     } finally {
       setBusy(false);
     }
@@ -71,7 +71,7 @@ export function StockIssueReceiptClient({
           <p className="text-xs text-muted-foreground">From {issue.warehouseName}</p>
         </div>
         <Badge variant="outline">
-          {issue.status === "PENDING_RECEIPT" ? "Pending Approval" : issue.status}
+          {issue.status === "PENDING_APPROVAL" ? "Pending Approval" : issue.status}
         </Badge>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -88,7 +88,7 @@ export function StockIssueReceiptClient({
                     <p className="text-xs text-muted-foreground">
                       Batch {item.batchNumber} • Issued: {item.quantity}
                     </p>
-                    {issue.status === "PENDING_RECEIPT" ? (
+                    {issue.status === "PENDING_APPROVAL" ? (
                       <Input
                         type="number"
                         min={0}
@@ -103,7 +103,7 @@ export function StockIssueReceiptClient({
                       />
                     ) : (
                       <span className="font-semibold">
-                        Received: {item.receivedQty ?? item.quantity}
+                        Approved: {item.receivedQty ?? item.quantity}
                       </span>
                     )}
                   </div>
@@ -113,9 +113,9 @@ export function StockIssueReceiptClient({
           ))}
         </div>
 
-        {issue.status === "PENDING_RECEIPT" && (
+        {issue.status === "PENDING_APPROVAL" && (
           <Button onClick={handleConfirm} disabled={busy} className="w-full">
-            {busy ? "Confirming..." : "Confirm Issue / Reload"}
+            {busy ? "Confirming..." : "Confirm Handover"}
           </Button>
         )}
       </CardContent>

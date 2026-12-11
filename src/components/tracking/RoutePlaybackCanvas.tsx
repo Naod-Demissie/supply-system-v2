@@ -1,6 +1,7 @@
 "use client";
 
 import "leaflet/dist/leaflet.css";
+import Link from "next/link";
 import { MapContainer, TileLayer, Polyline, CircleMarker, Popup } from "react-leaflet";
 
 export interface RoutePlaybackData {
@@ -12,6 +13,16 @@ export interface RoutePlaybackData {
     lat: number | null;
     lng: number | null;
     checkInAt: string;
+  }>;
+  sales?: Array<{
+    id: string;
+    number: string;
+    customerName: string;
+    total: string;
+    paymentMethod: string;
+    lat: number | null;
+    lng: number | null;
+    soldAt: string;
   }>;
 }
 
@@ -50,6 +61,33 @@ export function RoutePlaybackCanvas({
                 <p className="font-bold">{v.customerName}</p>
                 <p>Outcome: {v.outcome ?? "OPEN"}</p>
                 <p>{new Date(v.checkInAt).toLocaleTimeString()}</p>
+              </div>
+            </Popup>
+          </CircleMarker>
+        ))}
+      {(data.sales ?? [])
+        .filter((s): s is typeof s & { lat: number; lng: number } => s.lat != null && s.lng != null)
+        .map((s) => (
+          <CircleMarker
+            key={`sale-${s.id}`}
+            center={[s.lat, s.lng]}
+            radius={7}
+            pathOptions={{ color: "#6D28D9", fillColor: "#8B5CF6", fillOpacity: 0.9, weight: 2 }}
+          >
+            <Popup>
+              <div className="text-xs space-y-0.5">
+                <Link href={`/sales/${s.id}`} className="font-bold text-primary hover:underline">
+                  {s.number}
+                </Link>
+                <p className="font-medium">{s.customerName}</p>
+                <p>
+                  {`ETB ${Number(s.total).toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}`}{" "}
+                  • {s.paymentMethod}
+                </p>
+                <p className="text-muted-foreground">{new Date(s.soldAt).toLocaleTimeString()}</p>
               </div>
             </Popup>
           </CircleMarker>

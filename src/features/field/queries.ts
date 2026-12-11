@@ -40,7 +40,7 @@ export async function getFieldHomeData(userId: string) {
       },
     }),
     db.stockIssue.count({
-      where: { salesUserId: userId, status: "PENDING_RECEIPT" },
+      where: { salesUserId: userId, status: "PENDING_APPROVAL" },
     }),
     db.stockReturn.count({
       where: { salesUserId: userId, status: "DISCREPANCY" },
@@ -78,7 +78,7 @@ export async function getFieldVanData(userId: string) {
     throw new Error("Cannot read another user's van inventory");
   }
 
-  const [van, issues, returns, warehouses] = await Promise.all([
+  const [van, issues, returns, warehouses, dispatchedOrders] = await Promise.all([
     db.warehouse.findFirst({
       where: { kind: "VAN", ownerUserId: userId, isActive: true },
       include: {
@@ -125,7 +125,29 @@ export async function getFieldVanData(userId: string) {
       orderBy: { name: "asc" },
       select: { id: true, name: true, code: true },
     }),
+    db.salesOrder.findMany({
+      where: {
+        assignedSalesUserId: userId,
+        status: "DISPATCHED",
+      },
+      orderBy: { dispatchedAt: "desc" },
+      select: {
+        id: true,
+        number: true,
+        customer: { select: { businessName: true } },
+        stockIssue: { select: { id: true, number: true } },
+        items: {
+          select: {
+            id: true,
+            quantity: true,
+            confirmedQuantity: true,
+            product: { select: { id: true, name: true } },
+            productUnit: { select: { name: true } },
+          },
+        },
+      },
+    }),
   ]);
 
-  return { van, issues, returns, warehouses };
+  return { van, issues, returns, warehouses, dispatchedOrders };
 }

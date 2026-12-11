@@ -37,6 +37,20 @@ export async function GET(request: NextRequest) {
           },
         },
       },
+      sales: {
+        where: { status: "COMPLETED" },
+        orderBy: { soldAt: "asc" },
+        select: {
+          id: true,
+          number: true,
+          total: true,
+          paymentMethod: true,
+          soldAt: true,
+          lat: true,
+          lng: true,
+          customer: { select: { businessName: true } },
+        },
+      },
     },
   });
 
@@ -77,6 +91,16 @@ export async function GET(request: NextRequest) {
         lng: v.lng,
         checkInAt: v.checkInAt.toISOString(),
         checkOutAt: v.checkOutAt?.toISOString() ?? null,
+      })),
+      sales: fieldDay.sales.map((s) => ({
+        id: s.id,
+        number: s.number,
+        customerName: s.customer.businessName,
+        total: s.total.toString(),
+        paymentMethod: s.paymentMethod,
+        lat: s.lat,
+        lng: s.lng,
+        soldAt: s.soldAt.toISOString(),
       })),
     },
   });

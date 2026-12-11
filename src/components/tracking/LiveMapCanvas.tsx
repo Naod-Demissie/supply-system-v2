@@ -24,6 +24,19 @@ export interface LiveRepPin {
   salesCount: number;
 }
 
+export interface LiveSalePin {
+  id: string;
+  number: string;
+  customerName: string;
+  soldById: string;
+  soldByName: string;
+  total: string;
+  paymentMethod: string;
+  soldAt: string;
+  lat: number;
+  lng: number;
+}
+
 type ValidRepPin = LiveRepPin & { lat: number; lng: number };
 
 const STALE_THRESHOLD_MS = 15 * 60 * 1000;
@@ -119,11 +132,13 @@ function MapViewportController({
 
 export function LiveMapCanvas({
   reps,
+  sales = [],
   tileUrl,
   selectedRepId,
   focusTrigger,
 }: {
   reps: LiveRepPin[];
+  sales?: LiveSalePin[];
   tileUrl: string;
   selectedRepId?: string | null;
   focusTrigger?: number;
@@ -235,6 +250,52 @@ export function LiveMapCanvas({
             </CircleMarker>
           );
         })}
+        {sales.map((s) => (
+          <CircleMarker
+            key={`sale-${s.id}`}
+            center={[s.lat, s.lng]}
+            radius={7}
+            pathOptions={{
+              color: "#6D28D9",
+              fillColor: "#8B5CF6",
+              fillOpacity: 0.9,
+              weight: 2,
+            }}
+          >
+            <Popup>
+              <div className="min-w-[190px] space-y-1 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <Link
+                    href={`/sales/${s.id}`}
+                    className="font-bold text-primary hover:underline"
+                  >
+                    {s.number}
+                  </Link>
+                  <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">
+                    {"Sale"}
+                  </span>
+                </div>
+                <div className="font-medium">{s.customerName}</div>
+                <div className="text-[11px] text-muted-foreground">
+                  {"Rep"}: {s.soldByName}
+                </div>
+                <div className="border-t pt-1 text-[11px]">
+                  <span className="font-semibold">
+                    {`ETB ${Number(s.total).toLocaleString("en-US", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}`}
+                  </span>
+                  {" • "}
+                  {s.paymentMethod}
+                </div>
+                <div className="text-[11px] text-muted-foreground">
+                  {new Date(s.soldAt).toLocaleTimeString()}
+                </div>
+              </div>
+            </Popup>
+          </CircleMarker>
+        ))}
       </MapContainer>
 
       <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
@@ -253,6 +314,10 @@ export function LiveMapCanvas({
         <span className="inline-flex items-center gap-1.5">
           <span className="size-2.5 rounded-full bg-slate-500" />
           {"Off Duty"}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="size-2.5 rounded-full bg-violet-500" />
+          {"Sale Location"}
         </span>
       </div>
     </div>

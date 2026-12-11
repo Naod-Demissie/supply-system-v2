@@ -156,9 +156,14 @@ enum VisitOutcome {
   CLOSED_PREMISES
 }
 
+enum IssuePurpose {
+  VAN_LOAD
+  ONLINE_DISPATCH
+}
+
 enum IssueStatus {
   DRAFT
-  PENDING_RECEIPT
+  PENDING_APPROVAL
   RECEIVED
   DISCREPANCY
   RESOLVED
@@ -1094,6 +1099,7 @@ model SalesOrder {
   assignedSalesUser User?            @relation("OrderAssignedSales", fields: [assignedSalesUserId], references: [id], onDelete: SetNull)
   paymentVerifiedBy User?            @relation("OrderPaymentVerifiedBy", fields: [paymentVerifiedById], references: [id], onDelete: SetNull)
   sale              Sale?            @relation("OrderSale")
+  stockIssue        StockIssue?      @relation("OrderIssue")
   items             SalesOrderItem[]
 
   @@index([customerId])
@@ -1134,6 +1140,8 @@ model Sale {
   salesOrderId        String?            @unique
   visitId             String?
   fieldDayId          String?
+  lat                 Float?
+  lng                 Float?
   soldAt              DateTime           @default(now())
   subtotal            Decimal            @db.Decimal(14, 2)
   vatAmount           Decimal            @db.Decimal(14, 2)
@@ -1401,7 +1409,9 @@ model StockIssue {
   warehouseId    String
   vanWarehouseId String
   salesUserId    String
-  status         IssueStatus      @default(PENDING_RECEIPT)
+  purpose        IssuePurpose     @default(VAN_LOAD)
+  salesOrderId   String?          @unique
+  status         IssueStatus      @default(PENDING_APPROVAL)
   createdById    String
   approvedById   String
   approvedAt     DateTime
@@ -1422,6 +1432,7 @@ model StockIssue {
   receivedBy   User?            @relation("IssueReceivedBy", fields: [receivedById], references: [id], onDelete: SetNull)
   resolvedBy   User?            @relation("IssueResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
   request      StockRequest?    @relation("RequestIssue")
+  salesOrder   SalesOrder?      @relation("OrderIssue", fields: [salesOrderId], references: [id], onDelete: SetNull)
   items        StockIssueItem[]
 
   @@index([warehouseId])

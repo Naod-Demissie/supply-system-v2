@@ -36,7 +36,9 @@ interface IssueRow {
   id: string;
   number: string;
   status: string;
+  purpose?: string;
   createdAt: string;
+  salesOrder?: { id: string; number: string } | null;
   warehouse: { id: string; name: string; code: string };
   vanWarehouse: { id: string; name: string; code: string };
   salesUser: { id: string; name: string; photoUrl?: string | null };
@@ -230,7 +232,7 @@ export function IssuesReturnsClient({
     switch (status) {
       case "DRAFT":
         return "Draft";
-      case "PENDING_RECEIPT":
+      case "PENDING_APPROVAL":
         return "Pending Approval";
       case "RECEIVED":
         return "Received";
@@ -489,12 +491,29 @@ export function IssuesReturnsClient({
                             className="hover:bg-muted/30"
                           >
                             <td className="px-4 py-3 font-mono font-semibold">
-                              <Link
-                                href={`/inventory/issues/${row.issue.id}`}
-                                className="text-primary hover:underline"
-                              >
-                                {row.issue.number}
-                              </Link>
+                              <div className="flex flex-col gap-1">
+                                <Link
+                                  href={`/inventory/issues/${row.issue.id}`}
+                                  className="text-primary hover:underline"
+                                >
+                                  {row.issue.number}
+                                </Link>
+                                {row.issue.purpose === "ONLINE_DISPATCH" && (
+                                  <div className="flex items-center gap-1.5 font-sans text-xs font-normal">
+                                    <Badge variant="secondary" className="text-[10px]">
+                                      Online Order
+                                    </Badge>
+                                    {row.issue.salesOrder && (
+                                      <Link
+                                        href={`/orders/${row.issue.salesOrder.id}`}
+                                        className="text-muted-foreground font-mono hover:underline"
+                                      >
+                                        {row.issue.salesOrder.number}
+                                      </Link>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
                             </td>
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2">
@@ -648,12 +667,19 @@ export function IssuesReturnsClient({
                       className="bg-card space-y-3 rounded-lg border p-4 shadow-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <Link
-                          href={`/inventory/issues/${row.issue.id}`}
-                          className="text-primary font-mono text-sm font-bold hover:underline"
-                        >
-                          {row.issue.number}
-                        </Link>
+                        <div className="flex items-center gap-2">
+                          <Link
+                            href={`/inventory/issues/${row.issue.id}`}
+                            className="text-primary font-mono text-sm font-bold hover:underline"
+                          >
+                            {row.issue.number}
+                          </Link>
+                          {row.issue.purpose === "ONLINE_DISPATCH" && (
+                            <Badge variant="secondary" className="text-[10px]">
+                              Online Order
+                            </Badge>
+                          )}
+                        </div>
                         <Badge variant="outline">
                           {getStatusLabel(row.issue.status)}
                         </Badge>

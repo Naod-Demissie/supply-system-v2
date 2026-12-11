@@ -96,7 +96,50 @@ export async function GET() {
       })
       .sort((a, b) => (statusOrder[a.status] ?? 9) - (statusOrder[b.status] ?? 9));
 
-    return NextResponse.json({ reps });
+    const fieldDayIds = salesUsers
+      .map((u) => u.fieldDays[0]?.id)
+      .filter((id): id is string => Boolean(id));
+
+    const pinnedSales =
+      fieldDayIds.length > 0
+        ? await db.sale.findMany({
+            where: {
+              fieldDayId: { in: fieldDayIds },
+              status: "COMPLETED",
+              lat: { not: null },
+              lng: { not: null },
+            },
+            orderBy: { soldAt: "desc" },
+            select: {
+              id: true,
+              number: true,
+              total: true,
+              paymentMethod: true,
+              soldAt: true,
+              lat: true,
+              lng: true,
+              soldById: true,
+              customer: { select: { businessName: true } },
+              soldBy: { select: { name: true } },
+            },
+          })
+        : [];
+
+    return NextResponse.json({
+      reps,
+      sales: pinnedSales.map((s) => ({
+        id: s.id,
+        number: s.number,
+        customerName: s.customer.businessName,
+        soldById: s.soldById,
+        soldByName: s.soldBy.name,
+        total: s.total.toString(),
+        paymentMethod: s.paymentMethod,
+        soldAt: s.soldAt.toISOString(),
+        lat: s.lat!,
+        lng: s.lng!,
+      })),
+    });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Forbidden";
     return NextResponse.json({ error: msg }, { status: 403 });

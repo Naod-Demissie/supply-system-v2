@@ -47,13 +47,13 @@ export async function POST(
   }
   if (issue.salesUserId !== user.id) {
     return NextResponse.json(
-      { error: "Only the assigned sales rep can confirm receipt" },
+      { error: "Only the assigned sales rep can confirm handover" },
       { status: 403 }
     );
   }
-  if (issue.status !== "PENDING_RECEIPT") {
+  if (issue.status !== "PENDING_APPROVAL") {
     return NextResponse.json(
-      { error: "Issue receipt already processed" },
+      { error: "Issue handover already processed" },
       { status: 409 }
     );
   }

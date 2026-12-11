@@ -29,6 +29,8 @@ export interface CreateSaleInput {
   proofUrl?: string | null;
   visitId?: string | null;
   fieldDayId?: string | null;
+  lat?: number | null;
+  lng?: number | null;
   salesOrderId?: string | null;
   notes?: string | null;
   idempotencyKey: string;
@@ -253,6 +255,8 @@ export async function createSale(
       salesOrderId: input.salesOrderId || null,
       visitId: input.visitId || null,
       fieldDayId: input.fieldDayId || null,
+      lat: input.lat ?? null,
+      lng: input.lng ?? null,
       subtotal: new Prisma.Decimal(computed.subtotal),
       vatAmount: new Prisma.Decimal(computed.vatAmount),
       deliveryFee: new Prisma.Decimal(computed.deliveryFee),

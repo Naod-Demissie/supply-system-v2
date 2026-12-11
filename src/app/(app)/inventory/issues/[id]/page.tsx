@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireActiveUser } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/rbac/guards";
@@ -34,7 +35,10 @@ export default async function StockIssueDetailPage({
   const canCreateOrReload = can(user.role, "issue:create");
   const isIssuedToday =
     getAddisAbabaDateOnly(issue.createdAt) === getAddisAbabaTodayDateOnly();
-  const canReload = canCreateOrReload && isIssuedToday;
+  const canReload =
+    canCreateOrReload &&
+    isIssuedToday &&
+    issue.purpose !== "ONLINE_DISPATCH";
 
   if (issue.status === "DRAFT" && canCreateOrReload) {
     const formOptions = await getStockIssueFormOptions();
@@ -96,7 +100,10 @@ export default async function StockIssueDetailPage({
               <PdfActions pdfHref={`/api/inventory/issues/${issue.id}/pdf`} />
             )}
             <Badge variant="outline">
-              {issue.status === "PENDING_RECEIPT"
+              {issue.purpose === "ONLINE_DISPATCH" ? "Online Order" : "Van Load"}
+            </Badge>
+            <Badge variant="outline">
+              {issue.status === "PENDING_APPROVAL"
                 ? "Pending Approval"
                 : issue.status.replace("_", " ")}
             </Badge>
@@ -111,6 +118,17 @@ export default async function StockIssueDetailPage({
               {issue.vanWarehouse.code}
             </span>
             {issue.request ? ` · Req: ${issue.request.number}` : ""}
+            {issue.salesOrder ? (
+              <>
+                {" · Order: "}
+                <Link
+                  href={`/orders/${issue.salesOrder.id}`}
+                  className="text-primary font-mono font-medium hover:underline"
+                >
+                  {issue.salesOrder.number}
+                </Link>
+              </>
+            ) : null}
           </p>
         </div>
       </RecordPageHeader>
@@ -175,7 +193,7 @@ export default async function StockIssueDetailPage({
       )}
 
       {user.role === Role.SALES &&
-        issue.status === "PENDING_RECEIPT" &&
+        issue.status === "PENDING_APPROVAL" &&
         can(user.role, "issue:confirmReceipt") &&
         pendingReceiptItems.length > 0 && (
           <StockIssueReceiptClient

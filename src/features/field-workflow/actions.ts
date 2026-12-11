@@ -552,7 +552,7 @@ export const createStockIssueAction = permissionAction("issue:create")
                 warehouseId: sourceWh.id,
                 vanWarehouseId: vanWh.id,
                 salesUserId: parsedInput.salesUserId,
-                status: "PENDING_RECEIPT",
+                status: "PENDING_APPROVAL",
                 approvedById: ctx.user.id,
                 approvedAt: new Date(),
                 notes: parsedInput.notes || null,
@@ -567,7 +567,7 @@ export const createStockIssueAction = permissionAction("issue:create")
               warehouseId: sourceWh.id,
               vanWarehouseId: vanWh.id,
               salesUserId: parsedInput.salesUserId,
-              status: "PENDING_RECEIPT",
+              status: "PENDING_APPROVAL",
               createdById: ctx.user.id,
               approvedById: ctx.user.id,
               approvedAt: new Date(),
@@ -618,6 +618,9 @@ export const reloadStockIssueAction = permissionAction("issue:create")
       },
     });
     if (!issue) throw new ValidationError("Stock issue not found");
+    if (issue.purpose === "ONLINE_DISPATCH") {
+      throw new ValidationError("Online dispatch issues cannot be reloaded");
+    }
     if (issue.status === "DRAFT" || issue.status === "CANCELLED") {
       throw new ValidationError(
         "Only finalized stock issues can be reloaded"
@@ -732,7 +735,7 @@ export const reloadStockIssueAction = permissionAction("issue:create")
       await tx.stockIssueItem.createMany({ data: reloadItemsToCreate });
       await tx.stockIssue.update({
         where: { id: issue.id },
-        data: { status: "PENDING_RECEIPT" },
+        data: { status: "PENDING_APPROVAL" },
       });
     });
 
@@ -775,12 +778,12 @@ export const confirmStockIssueReceiptAction = permissionAction(
       },
     });
     if (!issue) throw new ValidationError("Stock issue not found");
-    if (issue.status !== "PENDING_RECEIPT") {
-      throw new ValidationError("Issue receipt already processed");
+    if (issue.status !== "PENDING_APPROVAL") {
+      throw new ValidationError("Issue handover already processed");
     }
     if (issue.salesUserId !== ctx.user.id) {
       throw new ValidationError(
-        "Only the assigned sales rep can confirm receipt"
+        "Only the assigned sales rep can confirm handover"
       );
     }
 

@@ -45,7 +45,7 @@ export async function GET() {
       },
     }),
     db.stockIssue.count({
-      where: { salesUserId: user.id, status: "PENDING_RECEIPT" },
+      where: { salesUserId: user.id, status: "PENDING_APPROVAL" },
     }),
     db.stockReturn.count({
       where: { salesUserId: user.id, status: "DISCREPANCY" },

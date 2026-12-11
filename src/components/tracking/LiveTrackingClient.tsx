@@ -11,7 +11,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
 import { TableFilterToolbar } from "@/components/shared/TableFilterToolbar";
 import { TableSelectFilter } from "@/components/shared/TableSelectFilter";
-import type { LiveRepPin } from "./LiveMapCanvas";
+import type { LiveRepPin, LiveSalePin } from "./LiveMapCanvas";
 
 const LiveMapCanvas = dynamic(
   () => import("./LiveMapCanvas").then((m) => m.LiveMapCanvas),
@@ -51,6 +51,7 @@ function formatRelativePing(lastPingAt: string): string {
 
 export function LiveTrackingClient({ tileUrl }: { tileUrl: string }) {
   const [reps, setReps] = useState<LiveRepPin[]>([]);
+  const [sales, setSales] = useState<LiveSalePin[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(false);
@@ -67,9 +68,10 @@ export function LiveTrackingClient({ tileUrl }: { tileUrl: string }) {
         setError(true);
         return;
       }
-      const json = (await res.json()) as { reps?: LiveRepPin[] };
+      const json = (await res.json()) as { reps?: LiveRepPin[]; sales?: LiveSalePin[] };
       if (json.reps) {
         setReps(json.reps);
+        setSales(json.sales ?? []);
         setLastUpdatedAt(new Date());
         setError(false);
       }
@@ -95,9 +97,10 @@ export function LiveTrackingClient({ tileUrl }: { tileUrl: string }) {
           if (!cancelled) setError(true);
           return;
         }
-        const json = (await res.json()) as { reps?: LiveRepPin[] };
+        const json = (await res.json()) as { reps?: LiveRepPin[]; sales?: LiveSalePin[] };
         if (!cancelled && json.reps) {
           setReps(json.reps);
+          setSales(json.sales ?? []);
           setLastUpdatedAt(new Date());
           setError(false);
         }
@@ -141,6 +144,10 @@ export function LiveTrackingClient({ tileUrl }: { tileUrl: string }) {
     });
   }, [reps, statusFilter, searchQuery]);
 
+  const filteredSales = useMemo(() => {
+    const visibleRepIds = new Set(filteredReps.map((r) => r.userId));
+    return sales.filter((s) => visibleRepIds.has(s.soldById));
+  }, [sales, filteredReps]);
   const handleFocusRep = (userId: string) => {
     setSelectedRepId(userId);
     setFocusTrigger((n) => n + 1);
@@ -205,6 +212,7 @@ export function LiveTrackingClient({ tileUrl }: { tileUrl: string }) {
 
       <LiveMapCanvas
         reps={filteredReps}
+        sales={filteredSales}
         tileUrl={tileUrl}
         selectedRepId={selectedRepId}
         focusTrigger={focusTrigger}

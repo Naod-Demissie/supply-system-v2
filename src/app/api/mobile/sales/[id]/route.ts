@@ -49,6 +49,8 @@ export async function GET(
       amountDue: sale.amountDue.toString(),
       fiscalReceiptNumber: sale.fiscalReceiptNumber,
       notes: sale.notes,
+      lat: sale.lat,
+      lng: sale.lng,
       soldAt: sale.soldAt.toISOString(),
       customer: sale.customer,
       warehouse: sale.warehouse,

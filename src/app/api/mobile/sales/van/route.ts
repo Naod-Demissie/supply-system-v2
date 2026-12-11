@@ -155,6 +155,8 @@ const createFieldSaleSchema = z
     reference: z.string().trim().optional(),
     proofUrl: z.string().optional(),
     visitId: z.string().optional(),
+    lat: z.number().finite().min(-90).max(90).optional(),
+    lng: z.number().finite().min(-180).max(180).optional(),
     notes: z.string().trim().optional(),
     idempotencyKey: z.string().min(1),
     items: z
@@ -168,6 +170,16 @@ const createFieldSaleSchema = z
       .min(1),
   })
   .superRefine((input, ctx) => {
+    if (
+      (input.lat !== undefined && input.lng === undefined) ||
+      (input.lng !== undefined && input.lat === undefined)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["lat"],
+        message: "Both latitude and longitude are required when pinning a location",
+      });
+    }
     if (input.paymentMethod === PaymentMethod.BANK_TRANSFER) {
       if (!input.bankAccountId) {
         ctx.addIssue({
@@ -280,6 +292,8 @@ export async function POST(request: NextRequest) {
         proofUrl: parsed.data.proofUrl,
         visitId: parsed.data.visitId,
         fieldDayId: activeDay.id,
+        lat: parsed.data.lat ?? null,
+        lng: parsed.data.lng ?? null,
         notes: parsed.data.notes,
         idempotencyKey: parsed.data.idempotencyKey,
         items: parsed.data.items,
