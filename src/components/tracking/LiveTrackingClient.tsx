@@ -2,14 +2,15 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { MapPin, RefreshCw, Search } from "lucide-react";
+import { MapPin, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
+import { TableFilterToolbar } from "@/components/shared/TableFilterToolbar";
+import { TableSelectFilter } from "@/components/shared/TableSelectFilter";
 import type { LiveRepPin } from "./LiveMapCanvas";
 
 const LiveMapCanvas = dynamic(
@@ -145,48 +146,55 @@ export function LiveTrackingClient({ tileUrl }: { tileUrl: string }) {
     setFocusTrigger((n) => n + 1);
   };
 
+  const hasActiveFilter = statusFilter !== "ALL" || searchQuery.trim().length > 0;
+  const resetFilters = () => {
+    setStatusFilter("ALL");
+    setSearchQuery("");
+  };
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              ["ALL", "All", counts.all],
-              ["ACTIVE", "Active", counts.active],
-              ["COMPLETED", "Completed", counts.completed],
-              ["OFF_DUTY", "Off Duty", counts.offDuty],
-            ] as const
-          ).map(([key, label, count]) => (
+      <TableFilterToolbar
+        search={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search rep or van..."
+        isFiltered={hasActiveFilter}
+        onReset={resetFilters}
+        isLoading={refreshing}
+        actionComponent={
+          <div className="flex items-center gap-3">
+            {lastUpdatedAt ? (
+              <span className="text-muted-foreground text-xs whitespace-nowrap">
+                {`Updated ${lastUpdatedAt.toLocaleTimeString()}`}
+              </span>
+            ) : null}
             <Button
-              key={key}
               type="button"
               size="sm"
-              variant={statusFilter === key ? "default" : "outline"}
-              onClick={() => setStatusFilter(key)}
+              variant="outline"
+              disabled={refreshing}
+              onClick={handleManualRefresh}
             >
-              {label} ({count})
+              <RefreshCw
+                className={`mr-1.5 size-3.5 ${refreshing ? "animate-spin" : ""}`}
+              />
+              {"Refresh"}
             </Button>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-3">
-          {lastUpdatedAt ? (
-            <span className="text-xs text-muted-foreground">
-              {`Updated ${lastUpdatedAt.toLocaleTimeString()}`}
-            </span>
-          ) : null}
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={refreshing}
-            onClick={handleManualRefresh}
-          >
-            <RefreshCw className={`mr-1.5 size-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            {"Refresh"}
-          </Button>
-        </div>
-      </div>
+          </div>
+        }
+      >
+        <TableSelectFilter
+          label="Status"
+          value={statusFilter}
+          options={[
+            { value: "ALL", label: `All (${counts.all})` },
+            { value: "ACTIVE", label: `Active (${counts.active})` },
+            { value: "COMPLETED", label: `Completed (${counts.completed})` },
+            { value: "OFF_DUTY", label: `Off Duty (${counts.offDuty})` },
+          ]}
+          onValueChange={(v) => setStatusFilter((v as StatusFilter) || "ALL")}
+        />
+      </TableFilterToolbar>
 
       {error ? (
         <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
@@ -202,19 +210,10 @@ export function LiveTrackingClient({ tileUrl }: { tileUrl: string }) {
       />
 
       <Card>
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <CardHeader>
           <CardTitle className="text-base">
             {`Sales Representatives (${filteredReps.length})`}
           </CardTitle>
-          <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={"Search rep or van..."}
-              className="pl-8"
-            />
-          </div>
         </CardHeader>
         <CardContent>
           {loading ? (

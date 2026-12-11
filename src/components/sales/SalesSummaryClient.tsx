@@ -115,14 +115,16 @@ export function SalesSummaryClient({
         />
       </TableFilterToolbar>
 
-      <section className="bg-card overflow-hidden rounded-xl border">
-        {filteredRows.length === 0 ? (
+      {filteredRows.length === 0 ? (
+        <section className="bg-card overflow-hidden rounded-xl border">
           <div className="p-6">
             <TableEmptyState title="No sales found for the selected date range." />
           </div>
-        ) : (
-          <>
-            <div className="hidden overflow-x-auto md:block">
+        </section>
+      ) : (
+        <>
+          <section className="bg-card hidden overflow-hidden rounded-xl border md:block">
+            <div className="overflow-x-auto">
             <table className="w-full min-w-[780px] text-sm">
               <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs font-semibold uppercase">
                 <tr>
@@ -243,16 +245,14 @@ export function SalesSummaryClient({
               </tbody>
             </table>
           </div>
-            <ul className="divide-y md:hidden">
-              {filteredRows.map((row) => (
-                <li
-                  key={row.date}
-                  className="hover:bg-muted/30 p-4 transition-colors"
-                >
-                  <Link
-                    href={`/sales/summary/${row.date}`}
-                    className="block space-y-2.5"
-                  >
+          </section>
+          <div className="space-y-3 md:hidden">
+            {filteredRows.map((row) => (
+              <Link
+                key={row.date}
+                href={`/sales/summary/${row.date}`}
+                className="bg-card hover:bg-muted/30 block space-y-2.5 rounded-lg border p-4 shadow-xs transition-colors"
+              >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-primary font-mono text-sm font-bold">
                         {row.summaryNumber}
@@ -295,12 +295,10 @@ export function SalesSummaryClient({
                       </span>
                     </div>
                   </Link>
-                </li>
               ))}
-            </ul>
-          </>
-        )}
-      </section>
+          </div>
+        </>
+      )}
 
       <TablePagination
         page={page}

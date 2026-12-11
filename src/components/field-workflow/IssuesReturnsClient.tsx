@@ -352,13 +352,16 @@ export function IssuesReturnsClient({
               )}
             </div>
           </div>
-          <section className="bg-card overflow-hidden rounded-xl border">
-            {issueTableRows.length === 0 ? (
+          {issueTableRows.length === 0 ? (
+            <section className="bg-card overflow-hidden rounded-xl border">
               <div className="p-6">
                 <TableEmptyState title={"No stock issues found for this date range."} />
               </div>
-            ) : (
-              <div className="overflow-x-auto">
+            </section>
+          ) : (
+            <>
+              <section className="bg-card hidden overflow-hidden rounded-xl border md:block">
+                <div className="overflow-x-auto">
                 <table className="w-full min-w-[720px] text-sm">
                   <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs font-semibold uppercase">
                     <tr>
@@ -565,8 +568,161 @@ export function IssuesReturnsClient({
                     </tbody>
                   </table>
               </div>
-            )}
-          </section>
+              </section>
+              <div className="space-y-3 md:hidden">
+                {paginatedIssues.map((row) =>
+                  row.type === "request" ? (
+                    <div
+                      key={`request-mobile-${row.id}`}
+                      className="bg-card space-y-3 rounded-lg border p-4 shadow-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-sm font-bold">
+                          {row.request.number}
+                        </span>
+                        <Badge variant="outline">
+                          {getRequestStatusLabel(row.request.status)}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-2 font-medium">
+                          <StaffAvatar
+                            name={row.request.salesUser.name}
+                            photoUrl={row.request.salesUser.photoUrl}
+                            size="sm"
+                          />
+                          <span>{row.request.salesUser.name}</span>
+                        </div>
+                        <span className="text-muted-foreground">
+                          {formatDateOnly(row.request.createdAt, {
+                            calendar: calendarPreference,
+                            style: "short",
+                          })}
+                        </span>
+                      </div>
+                      <div className="space-y-1 border-t pt-2 text-xs">
+                        {row.request.items.slice(0, 3).map((item, index) => (
+                          <div
+                            key={`${item.product.id}-${index}`}
+                            className="flex items-center justify-between gap-2"
+                          >
+                            <span className="font-medium">{item.product.name}</span>
+                            <span className="text-muted-foreground font-mono">
+                              {formatNumber(item.quantity)} {item.productUnit.name}
+                            </span>
+                          </div>
+                        ))}
+                        {row.request.items.length > 3 && (
+                          <div className="text-muted-foreground text-xs font-medium">
+                            +{row.request.items.length - 3} more
+                          </div>
+                        )}
+                      </div>
+                      {canManageRequests && row.request.status === "PENDING" && (
+                        <div className="flex gap-2 border-t pt-2">
+                          <Link
+                            href={`${newIssueHref}?requestId=${encodeURIComponent(row.request.id)}`}
+                            className={buttonVariants({
+                              size: "sm",
+                              variant: "outline",
+                              className: "flex-1",
+                            })}
+                          >
+                            {"Issue Request"}
+                          </Link>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="destructive"
+                            className="flex-1"
+                            onClick={() => setRequestToReject(row.request)}
+                          >
+                            {"Reject"}
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div
+                      key={`issue-mobile-${row.id}`}
+                      className="bg-card space-y-3 rounded-lg border p-4 shadow-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <Link
+                          href={`/inventory/issues/${row.issue.id}`}
+                          className="text-primary font-mono text-sm font-bold hover:underline"
+                        >
+                          {row.issue.number}
+                        </Link>
+                        <Badge variant="outline">
+                          {getStatusLabel(row.issue.status)}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-2 font-medium">
+                          <StaffAvatar
+                            name={row.issue.salesUser.name}
+                            photoUrl={row.issue.salesUser.photoUrl}
+                            size="sm"
+                          />
+                          <span>
+                            {row.issue.salesUser.name} ({row.issue.vanWarehouse.code})
+                          </span>
+                        </div>
+                        <span className="text-muted-foreground">
+                          {formatDateOnly(row.issue.createdAt, {
+                            calendar: calendarPreference,
+                            style: "short",
+                          })}
+                        </span>
+                      </div>
+                      <div className="space-y-1 border-t pt-2 text-xs">
+                        {(() => {
+                          const agg = aggregateProductQuantities(
+                            row.issue.items,
+                            (item) => item.quantity
+                          );
+                          return (
+                            <>
+                              {agg.slice(0, 3).map(({ product, quantity }) => (
+                                <div
+                                  key={product.id}
+                                  className="flex items-center justify-between gap-2"
+                                >
+                                  <span className="font-medium">{product.name}</span>
+                                  <span className="text-muted-foreground font-mono">
+                                    {formatNumber(quantity)} {product.baseUnitName}
+                                  </span>
+                                </div>
+                              ))}
+                              {agg.length > 3 && (
+                                <div className="text-muted-foreground text-xs font-medium">
+                                  +{agg.length - 3} more
+                                </div>
+                              )}
+                            </>
+                          );
+                        })()}
+                      </div>
+                      <div className="flex border-t pt-2">
+                        <Link
+                          href={`/inventory/issues/${row.issue.id}`}
+                          className={buttonVariants({
+                            size: "sm",
+                            variant: "outline",
+                            className: "w-full",
+                          })}
+                        >
+                          <Eye className="mr-1.5 h-4 w-4" />
+                          {"View"}
+                        </Link>
+                      </div>
+                    </div>
+                  )
+                )}
+              </div>
+            </>
+          )}
           <TablePagination
             page={page}
             pageSize={pageSize}
@@ -589,13 +745,16 @@ export function IssuesReturnsClient({
               </Link>
             )}
           </div>
-          <section className="bg-card overflow-hidden rounded-xl border">
-            {sortedReturns.length === 0 ? (
+          {sortedReturns.length === 0 ? (
+            <section className="bg-card overflow-hidden rounded-xl border">
               <div className="p-6">
                 <TableEmptyState title={"No stock returns found for this date range."} />
               </div>
-            ) : (
-              <div className="overflow-x-auto">
+            </section>
+          ) : (
+            <>
+              <section className="bg-card hidden overflow-hidden rounded-xl border md:block">
+                <div className="overflow-x-auto">
                 <table className="w-full min-w-[720px] text-sm">
                   <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs font-semibold uppercase">
                     <tr>
@@ -743,8 +902,108 @@ export function IssuesReturnsClient({
                   </tbody>
                 </table>
               </div>
-            )}
-          </section>
+              </section>
+              <div className="space-y-3 md:hidden">
+                {paginatedReturns.map((stockReturn) => {
+                  const agg = aggregateProductQuantities(
+                    stockReturn.items,
+                    (item) => item.declaredQty
+                  );
+                  return (
+                    <div
+                      key={`return-mobile-${stockReturn.id}`}
+                      className="bg-card space-y-3 rounded-lg border p-4 shadow-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <Link
+                          href={`/inventory/returns/${stockReturn.id}`}
+                          className="text-primary font-mono text-sm font-bold hover:underline"
+                        >
+                          {stockReturn.number}
+                        </Link>
+                        <Badge variant="outline">
+                          {getStatusLabel(stockReturn.status)}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-2 font-medium">
+                          <StaffAvatar
+                            name={stockReturn.salesUser.name}
+                            photoUrl={stockReturn.salesUser.photoUrl}
+                            size="sm"
+                          />
+                          <span>
+                            {stockReturn.salesUser.name} ({stockReturn.vanWarehouse.code})
+                          </span>
+                        </div>
+                        <span className="text-muted-foreground">
+                          {formatDateOnly(stockReturn.submittedAt, {
+                            calendar: calendarPreference,
+                            style: "short",
+                          })}
+                        </span>
+                      </div>
+                      <div className="space-y-1 border-t pt-2 text-xs">
+                        {agg.slice(0, 3).map(({ product, quantity }) => (
+                          <div
+                            key={product.id}
+                            className="flex items-center justify-between gap-2"
+                          >
+                            <span className="font-medium">{product.name}</span>
+                            <span className="text-muted-foreground font-mono">
+                              {formatNumber(quantity)} {product.baseUnitName}
+                            </span>
+                          </div>
+                        ))}
+                        {agg.length > 3 && (
+                          <div className="text-muted-foreground text-xs font-medium">
+                            +{agg.length - 3} more
+                          </div>
+                        )}
+                      </div>
+                      {(canCountReturns ||
+                        (canAcknowledgeReturns &&
+                          (stockReturn.status === "DISCREPANCY" ||
+                            stockReturn.status === "COUNTED"))) && (
+                        <div className="flex border-t pt-2">
+                          {canCountReturns ? (
+                            <Link
+                              href={`/inventory/returns/${stockReturn.id}`}
+                              className={buttonVariants({
+                                size: "sm",
+                                variant: "outline",
+                                className: "w-full",
+                              })}
+                            >
+                              {stockReturn.status === "SUBMITTED" ? (
+                                <RotateCcw className="mr-1.5 h-4 w-4" />
+                              ) : (
+                                <ArrowUpRight className="mr-1.5 h-4 w-4" />
+                              )}
+                              {stockReturn.status === "SUBMITTED"
+                                ? "Approve Return"
+                                : "View"}
+                            </Link>
+                          ) : (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="w-full"
+                              disabled={isAcknowledging}
+                              onClick={() => acknowledgeReturn(stockReturn.id)}
+                            >
+                              {"Acknowledge Return"}
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
           <TablePagination
             page={page}
             pageSize={pageSize}

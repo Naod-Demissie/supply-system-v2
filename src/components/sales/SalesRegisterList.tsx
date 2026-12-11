@@ -281,17 +281,22 @@ export function SalesRegisterList({
         />
       </TableFilterToolbar>
 
-      <section
-        aria-label={"Sales History"}
-        className="bg-card overflow-hidden rounded-xl border"
-      >
-        {!sales.length ? (
+      {!sales.length ? (
+        <section
+          aria-label={"Sales History"}
+          className="bg-card overflow-hidden rounded-xl border"
+        >
           <div className="p-6">
             <TableEmptyState />
           </div>
-        ) : (
-          <>
-            <div className="hidden overflow-x-auto md:block">
+        </section>
+      ) : (
+        <>
+          <section
+            aria-label={"Sales History"}
+            className="bg-card hidden overflow-hidden rounded-xl border md:block"
+          >
+            <div className="overflow-x-auto">
               <table className="w-full min-w-[980px] text-sm">
                 <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs font-semibold uppercase">
                   <tr>
@@ -457,17 +462,18 @@ export function SalesRegisterList({
                 </tbody>
               </table>
             </div>
-            <ul className="divide-y md:hidden">
-              {sales.map((sale) => {
-                const soldAt = new Date(sale.soldAt);
-                const hasCredit = !["0", "0.00"].includes(
-                  String(sale.amountDue)
-                );
-                return (
-                  <li
-                    key={sale.id}
-                    className="hover:bg-muted/30 flex flex-col gap-3 p-4 transition-colors sm:flex-row sm:items-center"
-                  >
+          </section>
+          <div className="space-y-3 md:hidden">
+            {sales.map((sale) => {
+              const soldAt = new Date(sale.soldAt);
+              const hasCredit = !["0", "0.00"].includes(
+                String(sale.amountDue)
+              );
+              return (
+                <div
+                  key={sale.id}
+                  className="bg-card space-y-3 rounded-lg border p-4 shadow-xs"
+                >
                     <Link
                       href={`/sales/${sale.id}`}
                       className="focus-visible:ring-ring min-w-0 flex-1 rounded-md outline-none focus-visible:ring-2"
@@ -583,13 +589,12 @@ export function SalesRegisterList({
                         {"Download A4 Invoice"}
                       </a>
                     </div>
-                  </li>
+                  </div>
                 );
               })}
-            </ul>
-          </>
-        )}
-      </section>
+          </div>
+        </>
+      )}
 
       <TablePagination
         page={page}
