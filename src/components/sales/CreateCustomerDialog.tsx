@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { PhoneInput } from "@/components/shared/PhoneInput";
 import { createFieldCustomerAction } from "@/features/field/actions";
 import { createCreditAccountAction } from "@/features/customers/actions";
 
@@ -29,6 +30,8 @@ interface CreateCustomerDialogProps {
   onOpenChange: (open: boolean) => void;
   initialName?: string;
   mode: "field" | "office";
+  warehouseId?: string;
+  description?: string;
   onCreated: (customer: {
     id: string;
     code: string;
@@ -51,6 +54,8 @@ export function CreateCustomerDialog({
   onOpenChange,
   initialName = "",
   mode,
+  warehouseId,
+  description = "Add a new customer and select them for this sale.",
   onCreated,
 }: CreateCustomerDialogProps) {
   const [businessName, setBusinessName] = useState(initialName);
@@ -59,6 +64,7 @@ export function CreateCustomerDialog({
   );
   const [contactPerson, setContactPerson] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [tin, setTin] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -67,6 +73,7 @@ export function CreateCustomerDialog({
       setBusinessName(initialName);
       setContactPerson("");
       setPhone("");
+      setEmail("");
       setTin("");
       setBusinessType(BusinessType.RESTAURANT);
     }
@@ -96,6 +103,7 @@ export function CreateCustomerDialog({
           businessType,
           contactPerson: contactPerson.trim(),
           phone: phone.trim(),
+          email: email.trim() || undefined,
           tin: tin.trim() || undefined,
         });
         if (res?.serverError) {
@@ -109,10 +117,12 @@ export function CreateCustomerDialog({
         }
       } else {
         const res = await createCreditAccountAction({
+          warehouseId,
           name: businessName.trim(),
           businessType,
           contactPerson: contactPerson.trim(),
           phone: phone.trim(),
+          email: email.trim() || undefined,
           tin: tin.trim() || undefined,
           creditEnabled: false,
           creditLimit: 0,
@@ -152,9 +162,7 @@ export function CreateCustomerDialog({
       >
         <DialogHeader>
           <DialogTitle>Create Customer</DialogTitle>
-          <DialogDescription>
-            Add a new customer and select them for this sale.
-          </DialogDescription>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
@@ -196,12 +204,11 @@ export function CreateCustomerDialog({
               <Label htmlFor="quick-customer-phone">
                 Phone <RequiredMark />
               </Label>
-              <Input
+              <PhoneInput
                 id="quick-customer-phone"
+                ariaLabel="Phone"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+2519..."
-                required
+                onChange={setPhone}
               />
             </div>
           </div>
@@ -221,14 +228,25 @@ export function CreateCustomerDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="quick-customer-tin">TIN (Optional)</Label>
+              <Label htmlFor="quick-customer-email">Email (Optional)</Label>
               <Input
-                id="quick-customer-tin"
-                value={tin}
-                onChange={(e) => setTin(e.target.value)}
-                placeholder="TIN number"
+                id="quick-customer-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="customer@example.com"
               />
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="quick-customer-tin">TIN (Optional)</Label>
+            <Input
+              id="quick-customer-tin"
+              value={tin}
+              onChange={(e) => setTin(e.target.value)}
+              placeholder="TIN number"
+            />
           </div>
 
           <DialogFooter>

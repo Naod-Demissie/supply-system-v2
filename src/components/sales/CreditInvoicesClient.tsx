@@ -83,7 +83,8 @@ export function CreditInvoicesClient({
             <TableEmptyState title="No credit invoices found." />
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[920px] text-sm">
               <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs font-semibold uppercase">
                 <tr>
@@ -220,6 +221,80 @@ export function CreditInvoicesClient({
               </tbody>
             </table>
           </div>
+            <ul className="divide-y md:hidden">
+              {invoices.map((inv) => {
+                const statusLabel =
+                  inv.status !== "COMPLETED"
+                    ? "Voided"
+                    : inv.amountDue <= 0
+                      ? "Paid"
+                      : inv.isOverdue
+                        ? "Overdue"
+                        : inv.amountPaid > 0
+                          ? "Partial"
+                          : "Unpaid";
+                const statusVariant =
+                  inv.status !== "COMPLETED" || inv.isOverdue
+                    ? "destructive"
+                    : inv.amountDue <= 0
+                      ? "secondary"
+                      : "outline";
+
+                return (
+                  <li
+                    key={inv.id}
+                    className="hover:bg-muted/30 p-4 transition-colors"
+                  >
+                    <Link href={`/sales/${inv.id}`} className="block space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-primary inline-flex items-center gap-1.5 font-mono text-sm font-bold">
+                          <FileText className="h-4 w-4" />
+                          {inv.number}
+                        </span>
+                        <Badge variant={statusVariant}>{statusLabel}</Badge>
+                      </div>
+                      <div className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                        <span className="font-medium text-foreground">
+                          {inv.customer.businessName}
+                        </span>
+                        <span>· {inv.soldBy.name}</span>
+                        <span>· {inv.soldAt.slice(0, 10)}</span>
+                        {inv.dueDate && (
+                          <span>· Due {inv.dueDate.slice(0, 10)}</span>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 border-t pt-2 text-xs">
+                        <div>
+                          <span className="text-muted-foreground block">
+                            Total
+                          </span>
+                          <span className="font-mono font-medium">
+                            {formatETB(inv.total)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground block">
+                            Paid
+                          </span>
+                          <span className="font-mono text-emerald-600 dark:text-emerald-400">
+                            {formatETB(inv.amountPaid)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground block">
+                            Due
+                          </span>
+                          <span className="font-mono font-bold">
+                            {formatETB(inv.amountDue)}
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )}
       </section>
 

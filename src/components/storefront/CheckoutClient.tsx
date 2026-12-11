@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PhoneInput } from "@/components/shared/PhoneInput";
 import { DatePicker } from "@/components/shared/DatePicker";
+import { BankLogo } from "@/components/sales/BankAccountSelect";
 import { ETHIOPIAN_REGIONS } from "@/lib/constants/ethiopia";
 import { Copy, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -322,13 +323,16 @@ export function CheckoutClient({
                         key={acc.id}
                         className="flex items-center justify-between rounded border bg-card p-2.5"
                       >
-                        <div>
-                          <p className="font-semibold">
-                            {acc.bankName || acc.name}
-                          </p>
-                          <p className="font-mono text-muted-foreground">
-                            {acc.accountNumber} ({acc.name})
-                          </p>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <BankLogo bankName={acc.bankName || acc.name} size="md" />
+                          <div className="min-w-0">
+                            <p className="font-semibold truncate">
+                              {acc.bankName || acc.name}
+                            </p>
+                            <p className="font-mono text-muted-foreground truncate">
+                              {acc.accountNumber} ({acc.name})
+                            </p>
+                          </div>
                         </div>
                         {acc.accountNumber && (
                           <Button

@@ -189,16 +189,6 @@ export function AdminDashboard({ locale, selectedWarehouseId, data }: AdminDashb
       {/* Quick Action Bar (positioned at the top, right above the chart) */}
       <div className="flex flex-wrap items-center gap-2.5">
         <Link
-          href={`/${locale}/sales/new`}
-          className={buttonVariants({
-            size: "sm",
-            className: "text-xs font-semibold shadow-xs",
-          })}
-        >
-          <PlusCircle className="h-3.5 w-3.5 mr-1.5" />
-          <span>New Sale</span>
-        </Link>
-        <Link
           href={`/${locale}/expenses`}
           className={buttonVariants({
             variant: "outline",

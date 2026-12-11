@@ -307,6 +307,7 @@ export const createFieldCustomerAction = permissionAction("customer:create")
       businessType: z.nativeEnum(BusinessType).default(BusinessType.RESTAURANT),
       contactPerson: z.string().trim().min(2),
       phone: z.string().trim().min(9),
+      email: z.string().trim().email().optional().or(z.literal("")),
       tin: z.string().trim().optional(),
       lat: z.number().optional().nullable(),
       lng: z.number().optional().nullable(),
@@ -318,7 +319,7 @@ export const createFieldCustomerAction = permissionAction("customer:create")
       select: { routeId: true },
     });
     const firstWh = await db.warehouse.findFirst({
-      where: { isActive: true },
+      where: { kind: "WAREHOUSE", isActive: true },
       select: { id: true, code: true },
     });
 
@@ -338,6 +339,7 @@ export const createFieldCustomerAction = permissionAction("customer:create")
           businessType: parsedInput.businessType,
           contactPerson: parsedInput.contactPerson,
           phone: parsedInput.phone,
+          email: parsedInput.email || null,
           tin: parsedInput.tin || null,
           lat: parsedInput.lat ?? null,
           lng: parsedInput.lng ?? null,

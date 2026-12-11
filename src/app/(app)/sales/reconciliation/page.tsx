@@ -60,7 +60,10 @@ export default async function CashReconciliationPage({
     user.role === Role.ADMIN ||
     user.role === Role.SYSTEM_ADMIN ||
     user.role === Role.ACCOUNTANT;
-  const canCreateReconciliation = can(user.role, "sale:create");
+  const canCreateReconciliation =
+    can(user.role, "sale:create") ||
+    user.role === Role.ADMIN ||
+    user.role === Role.SYSTEM_ADMIN;
 
   let dateFrom: Date | undefined;
   let dateTo: Date | undefined;

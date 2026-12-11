@@ -50,7 +50,8 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
 
   const [activeImage, setActiveImage] = useState(gallery[0] || "");
   const [selectedUnitId, setSelectedUnitId] = useState(product.units[0]?.id || "");
-  const [quantity, setQuantity] = useState(1);
+  const [quantityInput, setQuantityInput] = useState("1");
+  const parsedQuantity = Math.max(1, parseInt(quantityInput, 10) || 1);
 
   const selectedUnit =
     product.units.find((u) => u.id === selectedUnitId) || product.units[0];
@@ -60,6 +61,7 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
 
   const handleAddToCart = () => {
     if (!selectedUnit) return;
+    setQuantityInput(String(parsedQuantity));
     addItem(
       {
         productId: product.id,
@@ -74,11 +76,11 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
         chargeDelivery: product.chargeDelivery,
         deliveryFeePerUnit: product.deliveryFee,
       },
-      quantity,
+      parsedQuantity,
       true
     );
     toast.success(
-      `Added ${quantity} × ${selectedUnit.name} of ${displayName} to cart`
+      `Added ${parsedQuantity} × ${selectedUnit.name} of ${displayName} to cart`
     );
   };
 
@@ -188,16 +190,31 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
               type="button"
               size="icon"
               variant="ghost"
-              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              onClick={() =>
+                setQuantityInput(String(Math.max(1, parsedQuantity - 1)))
+              }
             >
               <Minus className="h-4 w-4" />
             </Button>
-            <span className="w-10 text-center text-sm font-semibold">{quantity}</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              aria-label="Quantity"
+              value={quantityInput}
+              onChange={(e) => {
+                const raw = e.target.value;
+                if (/^\d*$/.test(raw)) {
+                  setQuantityInput(raw);
+                }
+              }}
+              onBlur={() => setQuantityInput(String(parsedQuantity))}
+              className="w-14 bg-transparent text-center text-sm font-semibold focus:outline-none"
+            />
             <Button
               type="button"
               size="icon"
               variant="ghost"
-              onClick={() => setQuantity((q) => q + 1)}
+              onClick={() => setQuantityInput(String(parsedQuantity + 1))}
             >
               <Plus className="h-4 w-4" />
             </Button>

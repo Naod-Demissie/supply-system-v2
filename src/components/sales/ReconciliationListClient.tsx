@@ -1,12 +1,13 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DateFilterDropdown } from "@/components/shared/DateFilterDropdown";
+import { TableFilterToolbar } from "@/components/shared/TableFilterToolbar";
 import { TableSelectFilter } from "@/components/shared/TableSelectFilter";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
 import { TablePagination } from "@/components/shared/TablePagination";
@@ -56,6 +57,7 @@ export function ReconciliationListClient({
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
+  const [searchText, setSearchText] = useState("");
   const filterDate = searchParams.get("date") ?? "";
   const filterDateFrom = searchParams.get("dateFrom") ?? "";
   const filterDateTo = searchParams.get("dateTo") ?? "";
@@ -63,8 +65,20 @@ export function ReconciliationListClient({
   const sortBy = searchParams.get("sortBy") ?? "date";
   const sortDirection = searchParams.get("sortDirection") ?? "desc";
   const hasActiveFilter = Boolean(
-    filterDate || filterDateFrom || filterDateTo || filterRep !== "ALL"
+    searchText ||
+      filterDate ||
+      filterDateFrom ||
+      filterDateTo ||
+      filterRep !== "ALL"
   );
+  const filteredRows = searchText
+    ? rows.filter(
+        (r) =>
+          r.recNumber.toLowerCase().includes(searchText.toLowerCase()) ||
+          r.salesRepName.toLowerCase().includes(searchText.toLowerCase()) ||
+          r.date.toLowerCase().includes(searchText.toLowerCase())
+      )
+    : rows;
 
   const updateFilters = (updates: Record<string, string | null>) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -77,6 +91,7 @@ export function ReconciliationListClient({
   };
 
   const resetFilters = () => {
+    setSearchText("");
     const params = new URLSearchParams(searchParams.toString());
     [
       "date",
@@ -113,73 +128,72 @@ export function ReconciliationListClient({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <DateFilterDropdown
-            date={filterDate}
-            dateFrom={filterDateFrom}
-            dateTo={filterDateTo}
-            onChange={updateFilters}
-          />
-          {canSwitchRep && salesReps.length > 0 && (
-            <TableSelectFilter
-              label="Sales Rep"
-              value={filterRep}
-              options={[
-                { value: "ALL", label: "All Sales Reps" },
-                ...salesReps.map((r) => ({
-                  value: r.id,
-                  label: r.name,
-                  icon: (
-                    <Avatar className="size-4 shrink-0 rounded-full">
-                      <AvatarImage
-                        src={r.image ?? undefined}
-                        alt={r.name}
-                        className="rounded-full object-cover"
-                      />
-                      <AvatarFallback className="rounded-full text-[9px]">
-                        {r.name.trim().charAt(0).toUpperCase() || "S"}
-                      </AvatarFallback>
-                    </Avatar>
-                  ),
-                })),
-              ]}
-              onValueChange={(value) =>
-                updateFilters({ soldById: value === "ALL" ? null : value })
-              }
-            />
-          )}
-          {hasActiveFilter && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={resetFilters}
-              disabled={isPending}
+      <TableFilterToolbar
+        search={searchText}
+        onSearchChange={setSearchText}
+        searchPlaceholder="Search reconciliation # or sales rep..."
+        isFiltered={hasActiveFilter}
+        onReset={resetFilters}
+        isLoading={isPending}
+        actionComponent={
+          canCreateReconciliation && salesReps.length > 0 ? (
+            <Link
+              href="/sales/reconciliation/new"
+              className={buttonVariants({
+                size: "sm",
+                className: "w-full gap-1.5 sm:w-auto",
+              })}
             >
-              Clear filter
-            </Button>
-          )}
-        </div>
-
-        {canCreateReconciliation && salesReps.length > 0 && (
-          <Link
-            href="/sales/reconciliation/new"
-            className={buttonVariants({ size: "sm", className: "gap-1.5" })}
-          >
-            <Plus className="size-4" />
-            Create Reconciliation
-          </Link>
+              <Plus className="size-4" />
+              Create Reconciliation
+            </Link>
+          ) : undefined
+        }
+      >
+        <DateFilterDropdown
+          date={filterDate}
+          dateFrom={filterDateFrom}
+          dateTo={filterDateTo}
+          onChange={updateFilters}
+        />
+        {canSwitchRep && salesReps.length > 0 && (
+          <TableSelectFilter
+            label="Sales Rep"
+            value={filterRep}
+            options={[
+              { value: "ALL", label: "All Sales Reps" },
+              ...salesReps.map((r) => ({
+                value: r.id,
+                label: r.name,
+                icon: (
+                  <Avatar className="size-4 shrink-0 rounded-full">
+                    <AvatarImage
+                      src={r.image ?? undefined}
+                      alt={r.name}
+                      className="rounded-full object-cover"
+                    />
+                    <AvatarFallback className="rounded-full text-[9px]">
+                      {r.name.trim().charAt(0).toUpperCase() || "S"}
+                    </AvatarFallback>
+                  </Avatar>
+                ),
+              })),
+            ]}
+            onValueChange={(value) =>
+              updateFilters({ soldById: value === "ALL" ? null : value })
+            }
+          />
         )}
-      </div>
+      </TableFilterToolbar>
 
       <section className="bg-card overflow-hidden rounded-xl border">
-        {rows.length === 0 ? (
+        {filteredRows.length === 0 ? (
           <div className="p-6">
             <TableEmptyState title="No cash reconciliation records found." />
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[780px] text-sm">
               <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs font-semibold uppercase">
                 <tr>
@@ -253,7 +267,7 @@ export function ReconciliationListClient({
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {rows.map((row) => (
+                {filteredRows.map((row) => (
                   <tr
                     key={row.id}
                     onClick={() =>
@@ -308,6 +322,68 @@ export function ReconciliationListClient({
               </tbody>
             </table>
           </div>
+            <ul className="divide-y md:hidden">
+              {filteredRows.map((row) => (
+                <li
+                  key={row.id}
+                  className="hover:bg-muted/30 p-4 transition-colors"
+                >
+                  <Link
+                    href={`/sales/reconciliation/${row.id}`}
+                    className="block space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-primary font-mono text-sm font-bold">
+                        {row.recNumber}
+                      </span>
+                      <span className="text-muted-foreground font-mono text-xs">
+                        {row.date}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs font-medium">
+                      <Avatar className="size-5 rounded-full">
+                        <AvatarImage
+                          src={row.salesRepImage ?? undefined}
+                          alt={row.salesRepName}
+                          className="rounded-full object-cover"
+                        />
+                        <AvatarFallback className="rounded-full text-[10px]">
+                          {row.salesRepName.trim().charAt(0).toUpperCase() || "S"}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span>{row.salesRepName}</span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-xs">
+                      <div>
+                        <span className="text-muted-foreground block">Cash</span>
+                        <span className="font-mono text-emerald-600 dark:text-emerald-400">
+                          {formatETB(row.cashCollected)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground block">Bank</span>
+                        <span className="font-mono text-blue-600 dark:text-blue-400">
+                          {formatETB(row.bankTotal)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground block">Credit</span>
+                        <span className="font-mono text-amber-600 dark:text-amber-400">
+                          {formatETB(row.creditCollected)}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between border-t pt-2 text-xs">
+                      <span className="text-muted-foreground">Total Sales</span>
+                      <span className="font-mono text-sm font-bold">
+                        {formatETB(row.totalSales)}
+                      </span>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
 

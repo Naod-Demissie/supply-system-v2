@@ -106,10 +106,14 @@ export const PERMISSIONS = [
 
 export type Permission = (typeof PERMISSIONS)[number];
 
-export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
-  SYSTEM_ADMIN: PERMISSIONS,
+const ADMIN_PERMISSIONS = PERMISSIONS.filter(
+  (p) => p !== "sale:create" && p !== "issue:create" && p !== "return:create"
+);
 
-  ADMIN: PERMISSIONS,
+export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
+  SYSTEM_ADMIN: ADMIN_PERMISSIONS,
+
+  ADMIN: ADMIN_PERMISSIONS,
 
   ACCOUNTANT: [
     "warehouse:read",

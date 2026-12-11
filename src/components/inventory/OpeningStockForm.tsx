@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useMemo } from "react";
+import { useTransition, useMemo } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -9,6 +9,7 @@ import {
 } from "@/features/inventory/schemas";
 import { receiveOpeningStockAction } from "@/features/inventory/actions";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -18,53 +19,45 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ProductSelectOption } from "@/components/inventory/ProductSelectOption";
 import { DatePicker } from "@/components/shared/DatePicker";
 import { GenerateIdentifierButton } from "@/components/shared/GenerateIdentifierButton";
 import { formatETB } from "@/lib/money";
 import { toast } from "sonner";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Save, PlusCircle, ArrowLeft } from "lucide-react";
+import { Save } from "lucide-react";
 
 interface ProductOption {
   id: string;
   name?: string;
   genericName?: string;
   brandName: string | null;
+  imageUrl?: string | null;
   size?: string | null;
   strength: string | null;
   baseUnitName: string;
   units: { id: string; name: string; factor: number }[];
 }
 
-export interface FormWarehouse {
-  id: string;
-  name: string;
-  code: string;
-}
-
 interface OpeningStockFormProps {
   warehouseId: string;
-  warehouses?: FormWarehouse[];
   products: ProductOption[];
   initialProductId?: string;
 }
 
 export function OpeningStockForm({
   warehouseId,
-  warehouses,
   products,
   initialProductId,
 }: OpeningStockFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [selectedWarehouseId, setSelectedBranchId] = useState(warehouseId);
 
   const isProductLocked = Boolean(initialProductId);
-  const backHref = isProductLocked && initialProductId
-    ? `/inventory/${initialProductId}`
-    : "/inventory";
-  const backLabel = isProductLocked ? "Back to Product" : "Back to Inventory";
+  const backHref =
+    isProductLocked && initialProductId
+      ? `/inventory/${initialProductId}`
+      : "/inventory";
 
   const matchedProduct = initialProductId
     ? products.find((p) => p.id === initialProductId)
@@ -97,15 +90,9 @@ export function OpeningStockForm({
   const quantity = useWatch({ control, name: "quantity" }) || 0;
   const unitCost = useWatch({ control, name: "unitCost" }) || "0";
 
-  // Find current product & unit
   const currentProduct = useMemo(
     () => products.find((p) => p.id === selectedProductId),
     [products, selectedProductId]
-  );
-
-  const currentWarehouse = useMemo(
-    () => warehouses?.find((b) => b.id === selectedWarehouseId) || warehouses?.[0],
-    [warehouses, selectedWarehouseId]
   );
 
   const currentUnit = useMemo(
@@ -154,257 +141,236 @@ export function OpeningStockForm({
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      {/* Top Header Row matching staff/new layout */}
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 pb-5 dark:border-zinc-800">
-        <Link
-          href={backHref}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-stone-600 hover:text-stone-900 transition-colors dark:text-zinc-400 dark:hover:text-zinc-100 w-full sm:w-auto"
-        >
-          <ArrowLeft className="size-4" />
-          <span>{backLabel}</span>
-        </Link>
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto [&_button]:w-full sm:[&_button]:w-auto">
-          <Button
-            type="submit"
-            disabled={isPending}
-            className="gap-2"
-          >
-            <Save className="h-4 w-4" />
-            {isPending ? "Saving..." : "Receive Stock"}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => router.push(backHref)}
-            disabled={isPending}
-          >
-            {"Cancel"}
-          </Button>
-        </div>
-      </div>
+    <Card>
+      <CardContent className="p-5 sm:p-8">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <input type="hidden" {...register("warehouseId")} value={warehouseId} />
 
-      {/* Title */}
-      <div className="mb-6">
-        <h1 className="text-base sm:text-lg font-semibold text-stone-900 dark:text-zinc-100 flex items-center gap-2">
-          <PlusCircle className="text-primary h-5 w-5" />
-          {"Receive Opening Stock"}
-        </h1>
-      </div>
-
-      <div className="space-y-6">
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {/* Warehouse Selector */}
-          {warehouses && warehouses.length > 1 ? (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {/* Product Selector */}
             <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="branchSelect">
-                {"Warehouse"} <span className="text-destructive">*</span>
+              <Label htmlFor="productId">
+                {"Product"} <span className="text-destructive">*</span>
               </Label>
-              <input type="hidden" {...register("warehouseId")} value={selectedWarehouseId} />
+              <input
+                type="hidden"
+                {...register("productId")}
+                value={selectedProductId}
+              />
               <Select
-                value={selectedWarehouseId}
+                value={selectedProductId}
                 onValueChange={(val) => {
-                  if (val) {
-                    setSelectedBranchId(val);
-                    setValue("warehouseId", val, { shouldValidate: true });
-                  }
+                  if (val) handleProductChange(val);
                 }}
+                disabled={isProductLocked}
               >
-                <SelectTrigger id="branchSelect" className="h-10 w-full font-medium">
-                  <SelectValue placeholder={"-- Select Warehouse --"}>
-                    {currentWarehouse ? `${currentWarehouse.name} (${currentWarehouse.code})` : undefined}
+                <SelectTrigger
+                  id="productId"
+                  className="h-11 w-full"
+                  hideChevron={isProductLocked}
+                >
+                  <SelectValue placeholder={"-- Select Product --"}>
+                    {currentProduct ? (
+                      <ProductSelectOption
+                        name={
+                          currentProduct.name ||
+                          currentProduct.genericName ||
+                          ""
+                        }
+                        imageUrl={currentProduct.imageUrl}
+                        brandName={currentProduct.brandName}
+                        size={currentProduct.strength}
+                      />
+                    ) : undefined}
                   </SelectValue>
                 </SelectTrigger>
-                <SelectContent>
-                  {warehouses.map((b) => (
-                    <SelectItem key={b.id} value={b.id}>
-                      {b.name} ({b.code})
+                <SelectContent className="max-h-72">
+                  {products.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      <ProductSelectOption
+                        name={p.name || p.genericName || ""}
+                        imageUrl={p.imageUrl}
+                        brandName={p.brandName}
+                        size={p.strength}
+                      />
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.productId && (
+                <p className="text-destructive text-xs">
+                  {errors.productId.message}
+                </p>
+              )}
+              {currentProduct && (
+                <div className="bg-muted/30 flex items-center justify-between gap-3 rounded-lg border p-3">
+                  <ProductSelectOption
+                    name={
+                      currentProduct.name || currentProduct.genericName || ""
+                    }
+                    imageUrl={currentProduct.imageUrl}
+                    brandName={currentProduct.brandName}
+                    size={currentProduct.strength}
+                    avatarSize="md"
+                  />
+                  <span className="text-muted-foreground shrink-0 text-xs">
+                    Base:{" "}
+                    <strong className="text-foreground">
+                      {currentProduct.baseUnitName}
+                    </strong>
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Unit Selector */}
+            <div className="space-y-2">
+              <Label htmlFor="unitId">
+                {"Packaging Unit"} <span className="text-destructive">*</span>
+              </Label>
+              <input type="hidden" {...register("unitId")} value={selectedUnitId} />
+              <Select
+                value={selectedUnitId}
+                onValueChange={(val) => {
+                  if (val) setValue("unitId", val, { shouldValidate: true });
+                }}
+                disabled={!currentProduct || currentProduct.units.length === 0}
+              >
+                <SelectTrigger id="unitId" className="h-10 w-full">
+                  <SelectValue placeholder={"-- Select Unit --"}>
+                    {currentUnit
+                      ? `${currentUnit.name} (Factor: ${currentUnit.factor} ${currentProduct?.baseUnitName || ""})`
+                      : undefined}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent className="max-h-60">
+                  {currentProduct?.units.map((u) => (
+                    <SelectItem key={u.id} value={u.id}>
+                      {`${u.name} (Factor: ${u.factor} ${currentProduct.baseUnitName})`}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-          ) : warehouses && warehouses.length === 1 ? (
-            <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="branchName">{"Warehouse"}</Label>
+
+            {/* Quantity */}
+            <div className="space-y-2">
+              <Label htmlFor="quantity">
+                {"Quantity Received"} <span className="text-destructive">*</span>
+              </Label>
               <Input
-                id="branchName"
-                readOnly
-                disabled
-                value={`${warehouses[0].name} (${warehouses[0].code})`}
-                className="h-10 w-full font-medium bg-muted/50 cursor-not-allowed"
+                id="quantity"
+                type="number"
+                min={1}
+                {...register("quantity")}
+                placeholder={"e.g. 50"}
               />
-              <input type="hidden" {...register("warehouseId")} value={selectedWarehouseId} />
-            </div>
-          ) : null}
-
-          {/* Product Selector */}
-          <div className="space-y-2 md:col-span-2">
-            <Label htmlFor="productId">
-              {"Product"} <span className="text-destructive">*</span>
-            </Label>
-            <input type="hidden" {...register("productId")} value={selectedProductId} />
-            <Select
-              value={selectedProductId}
-              onValueChange={(val) => {
-                if (val) handleProductChange(val);
-              }}
-              disabled={isProductLocked}
-            >
-              <SelectTrigger
-                id="productId"
-                className="h-10 w-full"
-                hideChevron={isProductLocked}
-              >
-                <SelectValue placeholder={"-- Select Product --"}>
-                  {currentProduct
-                    ? `${currentProduct.name || currentProduct.genericName}${currentProduct.strength ? ` (${currentProduct.strength})` : ""}${currentProduct.brandName ? ` — ${currentProduct.brandName}` : ""}`
-                    : undefined}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent className="max-h-60">
-                {products.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.name || p.genericName} {p.strength ? `(${p.strength})` : ""}{" "}
-                    {p.brandName ? `— ${p.brandName}` : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errors.productId && (
-              <p className="text-destructive text-xs">
-                {errors.productId.message}
-              </p>
-            )}
-          </div>
-
-          {/* Unit Selector */}
-          <div className="space-y-2">
-            <Label htmlFor="unitId">
-              {"Packaging Unit"} <span className="text-destructive">*</span>
-            </Label>
-            <input type="hidden" {...register("unitId")} value={selectedUnitId} />
-            <Select
-              value={selectedUnitId}
-              onValueChange={(val) => {
-                if (val) setValue("unitId", val, { shouldValidate: true });
-              }}
-              disabled={!currentProduct || currentProduct.units.length === 0}
-            >
-              <SelectTrigger id="unitId" className="h-10 w-full">
-                <SelectValue placeholder={"-- Select Unit --"}>
-                  {currentUnit
-                    ? `${currentUnit.name} (Factor: ${currentUnit.factor} ${currentProduct?.baseUnitName || ""})`
-                    : undefined}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent className="max-h-60">
-                {currentProduct?.units.map((u) => (
-                  <SelectItem key={u.id} value={u.id}>
-                    {`${u.name} (Factor: ${u.factor} ${currentProduct.baseUnitName})`}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Quantity */}
-          <div className="space-y-2">
-            <Label htmlFor="quantity">
-              {"Quantity Received"} <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="quantity"
-              type="number"
-              min={1}
-              {...register("quantity")}
-              placeholder={"e.g. 50"}
-            />
-            {errors.quantity && (
-              <p className="text-destructive text-xs">
-                {errors.quantity.message}
-              </p>
-            )}
-            <p className="text-muted-foreground text-xs">
-              {`Equals ${totalBaseUnits} ${currentProduct?.baseUnitName || ""} base units.`}
-            </p>
-          </div>
-
-          {/* Batch Number */}
-          <div className="space-y-2">
-            <Label htmlFor="batchNumber">
-              {"Batch / Lot Number"} <span className="text-destructive">*</span>
-            </Label>
-            <div className="flex items-center gap-2">
-              <Input
-                id="batchNumber"
-                placeholder={"e.g. BATCH-2026-X1"}
-                {...register("batchNumber")}
-                className="min-w-0 flex-1 font-mono"
-              />
-              <GenerateIdentifierButton
-                kind="batch"
-                onGenerate={(identifier) =>
-                  setValue("batchNumber", identifier, { shouldValidate: true })
-                }
-              />
-            </div>
-            {errors.batchNumber && (
-              <p className="text-destructive text-xs">
-                {errors.batchNumber.message}
-              </p>
-            )}
-          </div>
-
-          {/* Expiry Date */}
-          <div className="space-y-2">
-            <Label htmlFor="expiryDate">
-              {"Expiry Date"} <span className="text-destructive">*</span>
-            </Label>
-            <Controller
-              control={control}
-              name="expiryDate"
-              render={({ field }) => (
-                <DatePicker
-                  id="expiryDate"
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  required
-                  triggerClassName="font-mono"
-                />
+              {errors.quantity && (
+                <p className="text-destructive text-xs">
+                  {errors.quantity.message}
+                </p>
               )}
-            />
-            {errors.expiryDate && (
-              <p className="text-destructive text-xs">
-                {errors.expiryDate.message}
+              <p className="text-muted-foreground text-xs">
+                {`Equals ${totalBaseUnits} ${currentProduct?.baseUnitName || ""} base units.`}
               </p>
-            )}
+            </div>
+
+            {/* Batch Number */}
+            <div className="space-y-2">
+              <Label htmlFor="batchNumber">
+                {"Batch / Lot Number"} <span className="text-destructive">*</span>
+              </Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="batchNumber"
+                  placeholder={"e.g. BATCH-2026-X1"}
+                  {...register("batchNumber")}
+                  className="min-w-0 flex-1 font-mono"
+                />
+                <GenerateIdentifierButton
+                  kind="batch"
+                  onGenerate={(identifier) =>
+                    setValue("batchNumber", identifier, { shouldValidate: true })
+                  }
+                />
+              </div>
+              {errors.batchNumber && (
+                <p className="text-destructive text-xs">
+                  {errors.batchNumber.message}
+                </p>
+              )}
+            </div>
+
+            {/* Expiry Date */}
+            <div className="space-y-2">
+              <Label htmlFor="expiryDate">
+                {"Expiry Date"} <span className="text-destructive">*</span>
+              </Label>
+              <Controller
+                control={control}
+                name="expiryDate"
+                render={({ field }) => (
+                  <DatePicker
+                    id="expiryDate"
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    required
+                    triggerClassName="font-mono"
+                  />
+                )}
+              />
+              {errors.expiryDate && (
+                <p className="text-destructive text-xs">
+                  {errors.expiryDate.message}
+                </p>
+              )}
+            </div>
+
+            {/* Unit Cost */}
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="unitCost">
+                {`Unit Purchase Cost (ETB per ${currentUnit?.name || "unit"})`}{" "}
+                <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="unitCost"
+                placeholder="0.00"
+                {...register("unitCost")}
+                className="font-mono"
+              />
+              {errors.unitCost && (
+                <p className="text-destructive text-xs">
+                  {errors.unitCost.message}
+                </p>
+              )}
+              <p className="text-muted-foreground text-xs">
+                {`Total Cost: ${formatETB(totalCost)}`}
+              </p>
+            </div>
           </div>
 
-          {/* Unit Cost */}
-          <div className="space-y-2">
-            <Label htmlFor="unitCost">
-              {`Unit Purchase Cost (ETB per ${currentUnit?.name || "unit"})`}{" "}
-              <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="unitCost"
-              placeholder="0.00"
-              {...register("unitCost")}
-              className="font-mono"
-            />
-            {errors.unitCost && (
-              <p className="text-destructive text-xs">
-                {errors.unitCost.message}
-              </p>
-            )}
-            <p className="text-muted-foreground text-xs">
-              {`Total Cost: ${formatETB(totalCost)}`}
-            </p>
+          <div className="flex flex-col-reverse gap-3 border-t pt-5 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => router.push(backHref)}
+              disabled={isPending}
+              className="w-full sm:w-auto"
+            >
+              {"Cancel"}
+            </Button>
+            <Button
+              type="submit"
+              disabled={isPending}
+              className="w-full gap-2 sm:w-auto"
+            >
+              <Save className="h-4 w-4" />
+              {isPending ? "Saving..." : "Receive Stock"}
+            </Button>
           </div>
-        </div>
-      </div>
-    </form>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

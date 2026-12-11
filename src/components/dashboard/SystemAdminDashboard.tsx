@@ -215,16 +215,6 @@ export function SystemAdminDashboard({ locale, selectedWarehouseId, data }: Syst
       {/* Quick Action Bar (positioned at the top, right above the chart) */}
       <div className="flex flex-col sm:flex-row flex-wrap items-center gap-2.5">
         <Link
-          href={`/${locale}/sales/new`}
-          className={buttonVariants({
-            size: "sm",
-            className: "text-xs w-full sm:w-auto justify-center font-semibold shadow-xs",
-          })}
-        >
-          <PlusCircle className="h-3.5 w-3.5 mr-1.5" />
-          <span>New Sale</span>
-        </Link>
-        <Link
           href={`/${locale}/expenses`}
           className={buttonVariants({
             variant: "outline",

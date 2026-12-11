@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { BankAccountType, PaymentMethod, Role, SaleStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireActiveUser } from "@/lib/auth/session";
+import { can } from "@/lib/rbac/permissions";
 import { requirePermission } from "@/lib/rbac/guards";
 import { getActiveWarehouseId } from "@/features/inventory/warehouse-helper";
 import { RecordPageHeader } from "@/components/shared/RecordPageHeader";
@@ -31,7 +32,9 @@ export default async function NewCashReconciliationPage({
   searchParams,
 }: NewReconciliationPageProps) {
   const user = await requireActiveUser();
-  requirePermission(user, "sale:create");
+  if (user.role !== Role.ADMIN && user.role !== Role.SYSTEM_ADMIN) {
+    requirePermission(user, "sale:create");
+  }
 
   const cookieStore = await cookies();
   const headerWarehouseCookie = cookieStore.get("active_warehouse")?.value;

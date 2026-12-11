@@ -25,7 +25,9 @@ export async function createSalesCashReconciliation(raw: unknown) {
   if (!parsed.success) return { error: "Invalid reconciliation details." };
 
   const actor = await requireActiveUser();
-  requirePermission(actor, "sale:create");
+  if (actor.role !== Role.ADMIN && actor.role !== Role.SYSTEM_ADMIN) {
+    requirePermission(actor, "sale:create");
+  }
 
   const canCreateForAnotherRep =
     actor.role === Role.ADMIN || actor.role === Role.SYSTEM_ADMIN;

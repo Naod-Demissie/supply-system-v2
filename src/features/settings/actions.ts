@@ -116,7 +116,6 @@ export const updateSettingsAction = authedAction
     revalidatePath("/settings");
     revalidatePath("/checkout");
     revalidatePath("/sales/new");
-    revalidatePath("/sales/van-sale");
     revalidatePath("/dashboard");
     revalidatePath("/", "layout");
     return { success: true };

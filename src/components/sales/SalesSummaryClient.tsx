@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { DateFilterDropdown } from "@/components/shared/DateFilterDropdown";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
+import { TableFilterToolbar } from "@/components/shared/TableFilterToolbar";
 import { TablePagination } from "@/components/shared/TablePagination";
 import { TableSortHeader } from "@/components/shared/TableSortHeader";
 import { formatETB } from "@/lib/money";
@@ -53,12 +54,22 @@ export function SalesSummaryClient({
   const [createOpen, setCreateOpen] = useState(false);
   const [createDate, setCreateDate] = useState(todayDate);
 
+  const [searchText, setSearchText] = useState("");
   const filterDate = searchParams.get("date") ?? "";
   const filterDateFrom = searchParams.get("dateFrom") ?? "";
   const filterDateTo = searchParams.get("dateTo") ?? "";
   const sortBy = searchParams.get("sortBy") ?? "date";
   const sortDirection = searchParams.get("sortDirection") ?? "desc";
-  const hasActiveFilter = Boolean(filterDate || filterDateFrom || filterDateTo);
+  const hasActiveFilter = Boolean(
+    searchText || filterDate || filterDateFrom || filterDateTo
+  );
+  const filteredRows = searchText
+    ? dailyRows.filter(
+        (r) =>
+          r.summaryNumber.toLowerCase().includes(searchText.toLowerCase()) ||
+          r.date.toLowerCase().includes(searchText.toLowerCase())
+      )
+    : dailyRows;
 
   const updateFilters = (updates: Record<string, string | null>) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -71,6 +82,7 @@ export function SalesSummaryClient({
   };
 
   const resetFilters = () => {
+    setSearchText("");
     const params = new URLSearchParams(searchParams.toString());
     ["date", "dateFrom", "dateTo", "page", "sortBy", "sortDirection"].forEach(
       (k) => params.delete(k)
@@ -108,45 +120,41 @@ export function SalesSummaryClient({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <DateFilterDropdown
-            date={filterDate}
-            dateFrom={filterDateFrom}
-            dateTo={filterDateTo}
-            onChange={updateFilters}
-          />
-          {hasActiveFilter && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={resetFilters}
-              disabled={isPending}
-            >
-              Clear filter
-            </Button>
-          )}
-        </div>
-
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => setCreateOpen(true)}
-          className="gap-1.5"
-        >
-          <Plus className="size-4" />
-          Create Sales Summary
-        </Button>
-      </div>
+      <TableFilterToolbar
+        search={searchText}
+        onSearchChange={setSearchText}
+        searchPlaceholder="Search summary # or date..."
+        isFiltered={hasActiveFilter}
+        onReset={resetFilters}
+        isLoading={isPending}
+        actionComponent={
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => setCreateOpen(true)}
+            className="w-full gap-1.5 sm:w-auto"
+          >
+            <Plus className="size-4" />
+            Create Sales Summary
+          </Button>
+        }
+      >
+        <DateFilterDropdown
+          date={filterDate}
+          dateFrom={filterDateFrom}
+          dateTo={filterDateTo}
+          onChange={updateFilters}
+        />
+      </TableFilterToolbar>
 
       <section className="bg-card overflow-hidden rounded-xl border">
-        {dailyRows.length === 0 ? (
+        {filteredRows.length === 0 ? (
           <div className="p-6">
             <TableEmptyState title="No sales found for the selected date range." />
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[780px] text-sm">
               <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs font-semibold uppercase">
                 <tr>
@@ -221,7 +229,7 @@ export function SalesSummaryClient({
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {dailyRows.map((row) => (
+                {filteredRows.map((row) => (
                   <tr
                     key={row.date}
                     onClick={() => router.push(`/sales/summary/${row.date}`)}
@@ -259,6 +267,55 @@ export function SalesSummaryClient({
               </tbody>
             </table>
           </div>
+            <ul className="divide-y md:hidden">
+              {filteredRows.map((row) => (
+                <li
+                  key={row.date}
+                  className="hover:bg-muted/30 p-4 transition-colors"
+                >
+                  <Link
+                    href={`/sales/summary/${row.date}`}
+                    className="block space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-primary font-mono text-sm font-bold">
+                        {row.summaryNumber}
+                      </span>
+                      <span className="text-muted-foreground font-mono text-xs">
+                        {row.date} · {row.invoiceCount} inv
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-xs">
+                      <div>
+                        <span className="text-muted-foreground block">Cash</span>
+                        <span className="font-mono text-emerald-600 dark:text-emerald-400">
+                          {formatETB(row.cash)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground block">Bank</span>
+                        <span className="font-mono text-blue-600 dark:text-blue-400">
+                          {formatETB(row.bank)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground block">Credit</span>
+                        <span className="font-mono text-amber-600 dark:text-amber-400">
+                          {formatETB(row.credit)}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between border-t pt-2 text-xs">
+                      <span className="text-muted-foreground">Total Sales</span>
+                      <span className="font-mono text-sm font-bold">
+                        {formatETB(row.total)}
+                      </span>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
 

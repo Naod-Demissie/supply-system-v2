@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
 import { useCart } from "./CartProvider";
 import {
@@ -14,6 +15,20 @@ import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 export function CartDrawer() {
   const { items, isOpen, setIsOpen, updateQuantity, removeItem, totals, itemCount } =
     useCart();
+  const [draftQuantities, setDraftQuantities] = useState<Record<string, string>>({});
+
+  const commitQuantity = (productUnitId: string, fallback: number) => {
+    const raw = draftQuantities[productUnitId];
+    if (raw === undefined) return;
+    const parsed = parseInt(raw, 10);
+    const nextQty = Number.isFinite(parsed) && parsed >= 1 ? parsed : fallback;
+    updateQuantity(productUnitId, nextQty);
+    setDraftQuantities((prev) => {
+      const next = { ...prev };
+      delete next[productUnitId];
+      return next;
+    });
+  };
 
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -86,9 +101,28 @@ export function CartDrawer() {
                           >
                             <Minus className="h-3 w-3" />
                           </Button>
-                          <span className="w-7 text-center text-xs font-medium">
-                            {item.quantity}
-                          </span>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            aria-label="Quantity"
+                            value={draftQuantities[item.productUnitId] ?? String(item.quantity)}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              if (/^\d*$/.test(raw)) {
+                                setDraftQuantities((prev) => ({
+                                  ...prev,
+                                  [item.productUnitId]: raw,
+                                }));
+                              }
+                            }}
+                            onBlur={() => commitQuantity(item.productUnitId, item.quantity)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.currentTarget.blur();
+                              }
+                            }}
+                            className="w-10 bg-transparent text-center text-xs font-medium focus:outline-none"
+                          />
                           <Button
                             type="button"
                             size="icon-xs"

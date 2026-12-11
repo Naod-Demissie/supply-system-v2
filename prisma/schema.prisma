@@ -274,8 +274,12 @@ model User {
   recordedDiscrepancies   DiscrepancyRecord[] @relation("DiscrepancyRecordedBy")
   dayCloses               DayClose[]         @relation("DayCloseUser")
   approvedDayCloses       DayClose[]         @relation("DayCloseApprovedBy")
-  salesReconciliations    SalesCashReconciliation[] @relation("ReconciliationSalesRep")
-  createdReconciliations  SalesCashReconciliation[] @relation("ReconciliationCreatedBy")
+  salesReconciliations      SalesCashReconciliation[] @relation("ReconciliationSalesRep")
+  createdReconciliations    SalesCashReconciliation[] @relation("ReconciliationCreatedBy")
+  reconciledReconciliations SalesCashReconciliation[] @relation("ReconciliationReconciledBy")
+  storeKeeperReconciliations SalesCashReconciliation[] @relation("ReconciliationStoreKeeper")
+  closedDailySummaries      DailySalesSummary[]       @relation("DailySummaryClosedBy")
+  reopenedDailySummaries    DailySalesSummary[]       @relation("DailySummaryReopenedBy")
 
   @@index([role])
   @@index([isActive])
@@ -406,7 +410,8 @@ model Warehouse {
   purchaseOrders    PurchaseOrder[]
   goodsReceipts     GoodsReceipt[]
   supplierInvoices  SupplierInvoice[]
-  sales             Sale[]
+  sales               Sale[]
+  dailySalesSummaries DailySalesSummary[]
   salesOrders       SalesOrder[]
   expenses          Expense[]
   employees         Employee[]
@@ -1550,24 +1555,78 @@ model DayClose {
   @@index([status])
 }
 
+enum SalesReconciliationStatus {
+  OPEN
+  RECONCILED
+}
+
+enum DailySalesSummaryStatus {
+  OPEN
+  CLOSED
+}
+
 model SalesCashReconciliation {
-  id              String   @id @default(cuid())
+  id              String                    @id @default(cuid())
   salesRepId      String
   createdById     String
   warehouseId     String?
-  date            DateTime @db.Date
-  cashCollected   Decimal  @db.Decimal(14, 2)
+  date            DateTime                  @db.Date
+  cashCollected   Decimal                   @db.Decimal(14, 2)
   bankTransfers   Json
-  creditCollected Decimal  @db.Decimal(14, 2)
-  totalSales      Decimal  @db.Decimal(14, 2)
-  createdAt       DateTime @default(now())
+  creditCollected Decimal                   @db.Decimal(14, 2)
+  totalSales      Decimal                   @db.Decimal(14, 2)
+  status          SalesReconciliationStatus @default(OPEN)
+  countedCash     Decimal?                  @db.Decimal(14, 2)
+  variance        Decimal?                  @db.Decimal(14, 2)
+  docRefNo        String?
+  machineNo       String?
+  storeKeeperId   String?
+  notes           String?
+  reconciledById  String?
+  reconciledAt    DateTime?
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @default(now()) @updatedAt
 
-  salesRep  User @relation("ReconciliationSalesRep", fields: [salesRepId], references: [id], onDelete: Restrict)
-  createdBy User @relation("ReconciliationCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  salesRep     User  @relation("ReconciliationSalesRep", fields: [salesRepId], references: [id], onDelete: Restrict)
+  createdBy    User  @relation("ReconciliationCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  reconciledBy User? @relation("ReconciliationReconciledBy", fields: [reconciledById], references: [id], onDelete: SetNull)
+  storeKeeper  User? @relation("ReconciliationStoreKeeper", fields: [storeKeeperId], references: [id], onDelete: SetNull)
 
   @@unique([salesRepId, date])
   @@index([createdById])
   @@index([warehouseId, date])
+  @@index([status])
+}
+
+model DailySalesSummary {
+  id               String                  @id @default(cuid())
+  date             DateTime                @db.Date
+  warehouseId      String?
+  warehouseKey     String                  @default("ALL")
+  invoiceCount     Int                     @default(0)
+  cashTotal        Decimal                 @default(0) @db.Decimal(14, 2)
+  bankTotal        Decimal                 @default(0) @db.Decimal(14, 2)
+  creditTotal      Decimal                 @default(0) @db.Decimal(14, 2)
+  totalSales       Decimal                 @default(0) @db.Decimal(14, 2)
+  countedCashTotal Decimal?                @db.Decimal(14, 2)
+  varianceTotal    Decimal?                @db.Decimal(14, 2)
+  status           DailySalesSummaryStatus @default(OPEN)
+  closedById       String?
+  closedAt         DateTime?
+  reopenedById     String?
+  reopenedAt       DateTime?
+  reopenReason     String?
+  notes            String?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+
+  warehouse  Warehouse? @relation(fields: [warehouseId], references: [id], onDelete: SetNull)
+  closedBy   User?      @relation("DailySummaryClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+  reopenedBy User?      @relation("DailySummaryReopenedBy", fields: [reopenedById], references: [id], onDelete: SetNull)
+
+  @@unique([date, warehouseKey])
+  @@index([warehouseId, date])
+  @@index([status])
 }
 
 // ==========================================

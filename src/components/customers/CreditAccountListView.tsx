@@ -1,13 +1,11 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { toast } from "sonner";
 import { Plus, Phone, Eye, DollarSign, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import {
   Table,
@@ -17,21 +15,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { CollectPaymentDialog } from "./CollectPaymentDialog";
 import { EditCreditCustomerDialog } from "./EditCreditCustomerDialog";
-import { createCreditAccountAction } from "@/features/customers/actions";
+import { CreateCustomerDialog } from "@/components/sales/CreateCustomerDialog";
 import { TableFilterToolbar } from "@/components/shared/TableFilterToolbar";
 import { TableSelectFilter } from "@/components/shared/TableSelectFilter";
 import { TablePagination } from "@/components/shared/TablePagination";
-import { PhoneInput } from "@/components/shared/PhoneInput";
 import { useUrlTableControls } from "@/components/shared/useUrlTableControls";
 import { TableRowActions } from "@/components/shared/TableRowActions";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
@@ -79,10 +68,6 @@ export function CreditAccountListView({
   );
   const [editAccount, setEditAccount] = useState<CreditAccountRow | null>(null);
 
-  // New account form
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [isPending, startTransition] = useTransition();
   const {
     search,
     getFilterValue,
@@ -93,32 +78,6 @@ export function CreditAccountListView({
     changePageSize,
   } = useUrlTableControls(["search", "balanceStatus"]);
   const balanceStatus = getFilterValue("balanceStatus");
-
-  const handleCreate = () => {
-    if (!name.trim()) {
-      toast.error("Customer name is required");
-      return;
-    }
-
-    startTransition(async () => {
-      const res = await createCreditAccountAction({
-        warehouseId,
-        name: name.trim(),
-        phone: phone.trim() || undefined,
-      });
-
-      if (!res?.data?.account) {
-        toast.error(res?.serverError || "Failed to create customer credit account.");
-        return;
-      }
-
-      toast.success("Credit account created successfully.");
-      setCreateModalOpen(false);
-      setName("");
-      setPhone("");
-      router.refresh();
-    });
-  };
 
   return (
     <div className="w-full space-y-6">
@@ -412,57 +371,15 @@ export function CreditAccountListView({
         />
       )}
 
-      {/* Create Account Modal */}
-      <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{"Add New Credit Customer"}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3 py-2 text-xs">
-            <div>
-              <Label htmlFor="credit-account-name" className="text-xs" required>{"Customer Name"}</Label>
-              <Input
-                id="credit-account-name"
-                placeholder="e.g. Almaz Bekele"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="mt-1 h-9 text-xs"
-              />
-            </div>
-            <div>
-              <Label htmlFor="credit-account-phone" className="text-xs">
-                {"Phone Number"}
-              </Label>
-              <PhoneInput
-                id="credit-account-phone"
-                ariaLabel={"Phone Number"}
-                value={phone}
-                onChange={setPhone}
-                className="mt-1 h-9 text-xs"
-              />
-            </div>
-          </div>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleCreate}
-              disabled={isPending}
-            >
-              {isPending ? "Saving..." : "Save"}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setCreateModalOpen(false)}
-              disabled={isPending}
-            >
-              {"Cancel"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Create Customer Modal */}
+      <CreateCustomerDialog
+        open={createModalOpen}
+        onOpenChange={setCreateModalOpen}
+        mode="office"
+        warehouseId={warehouseId}
+        description="Add a new customer account."
+        onCreated={() => router.refresh()}
+      />
     </div>
   );
 }
