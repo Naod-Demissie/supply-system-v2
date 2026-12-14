@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { getCompanyNameLines } from "@/config/brand";
 import { signOut, useSession } from "@/lib/auth/auth-client";
 import { useCart } from "./CartProvider";
 import {
@@ -74,6 +75,8 @@ export function StoreHeader({
     router.push(qs ? `/shop?${qs}` : "/shop");
   };
 
+  const [line1, line2] = getCompanyNameLines(companyName);
+
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-card/95 shadow-[0_1px_6px_rgba(0,0,0,0.04)] backdrop-blur">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-2.5 px-3 py-2.5 sm:flex-nowrap sm:gap-6 sm:px-6 sm:py-3">
@@ -91,9 +94,16 @@ export function StoreHeader({
               <Package className="h-5 w-5" />
             </div>
           )}
-          <span className="text-base font-extrabold tracking-tight text-foreground sm:text-xl">
-            {companyName}
-          </span>
+          <div className="flex flex-col leading-tight">
+            <span className="text-sm font-extrabold tracking-tight text-foreground sm:text-base">
+              {line1}
+            </span>
+            {line2 && (
+              <span className="text-xs font-bold tracking-tight text-foreground sm:text-sm">
+                {line2}
+              </span>
+            )}
+          </div>
         </Link>
 
         {/* Center: AliExpress-style Pill Search Bar (without camera capture) */}

@@ -30,7 +30,7 @@ import { Permission } from "@/lib/rbac/permissions";
 import { Role } from "@prisma/client";
 import { UserMenu } from "@/components/shared/UserMenu";
 import { useSidebarCollapse } from "./SidebarCollapseContext";
-import { BRAND } from "@/config/brand";
+import { BRAND, getCompanyNameLines } from "@/config/brand";
 
 interface NavItem {
   key: string;
@@ -236,11 +236,21 @@ const t = (key: string) => tMessages[key] ?? key;
             <Package className="text-primary-foreground h-4 w-4" />
           </div>
         )}
-        {!isCollapsed && (
-          <span className="text-foreground max-w-[12rem] min-w-0 truncate text-sm font-bold tracking-tight">
-            {currentCompanyName}
-          </span>
-        )}
+        {!isCollapsed && (() => {
+          const [line1, line2] = getCompanyNameLines(currentCompanyName);
+          return (
+            <div className="text-foreground flex max-w-[12rem] min-w-0 flex-col leading-tight">
+              <span className="truncate text-[13px] font-bold tracking-tight">
+                {line1}
+              </span>
+              {line2 && (
+                <span className="truncate text-xs font-bold tracking-tight">
+                  {line2}
+                </span>
+              )}
+            </div>
+          );
+        })()}
       </div>
 
       {/* Nav List */}

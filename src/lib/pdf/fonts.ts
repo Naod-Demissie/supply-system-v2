@@ -1,5 +1,6 @@
 import { Font } from "@react-pdf/renderer";
 import path from "node:path";
+import { getCompanyNameLines } from "@/config/brand";
 
 let fontsRegistered = false;
 
@@ -56,18 +57,5 @@ export function sanitizePdfLogoUrl(logoDataUrl?: string | null): string | undefi
 export function getPdfCompanyNameLines(
   companyName?: string | null
 ): [string, string?] {
-  const trimmed = (companyName ?? "").trim();
-  if (
-    !trimmed ||
-    /serkalem/i.test(trimmed) ||
-    trimmed === "Supply System" ||
-    trimmed === "Supply Distribution"
-  ) {
-    return ["Serkalem Hailu", "Import and Distributor"];
-  }
-  const idx = trimmed.toLowerCase().indexOf("import and distributor");
-  if (idx > 0) {
-    return [trimmed.slice(0, idx).trim(), trimmed.slice(idx).trim()];
-  }
-  return [trimmed, undefined];
+  return getCompanyNameLines(companyName);
 }
