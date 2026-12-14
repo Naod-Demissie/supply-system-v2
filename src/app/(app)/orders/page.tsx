@@ -15,6 +15,9 @@ export default async function OrdersPage({
   searchParams: Promise<{
     status?: string;
     q?: string;
+    date?: string;
+    dateFrom?: string;
+    dateTo?: string;
     page?: string;
     pageSize?: string;
     sortBy?: string;
@@ -35,9 +38,30 @@ export default async function OrdersPage({
     "createdAt"
   );
   const sortDirection = parseSortDirection(sp.sortDirection, "desc");
+
+  let parsedDateFrom: Date | undefined = undefined;
+  let parsedDateTo: Date | undefined = undefined;
+  if (sp.date) {
+    const from = new Date(`${sp.date}T00:00:00.000Z`);
+    const to = new Date(`${sp.date}T23:59:59.999Z`);
+    if (!Number.isNaN(from.getTime())) parsedDateFrom = from;
+    if (!Number.isNaN(to.getTime())) parsedDateTo = to;
+  } else {
+    if (sp.dateFrom) {
+      const from = new Date(`${sp.dateFrom}T00:00:00.000Z`);
+      if (!Number.isNaN(from.getTime())) parsedDateFrom = from;
+    }
+    if (sp.dateTo) {
+      const to = new Date(`${sp.dateTo}T23:59:59.999Z`);
+      if (!Number.isNaN(to.getTime())) parsedDateTo = to;
+    }
+  }
+
   const data = await listOnlineOrders({
     status,
     q: sp.q,
+    dateFrom: parsedDateFrom,
+    dateTo: parsedDateTo,
     page,
     pageSize,
     sortBy,

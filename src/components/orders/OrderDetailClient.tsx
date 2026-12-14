@@ -23,6 +23,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Check, X, Truck, Package, PackageCheck } from "lucide-react";
 import { PdfActions } from "@/components/shared/PdfActions";
@@ -53,7 +61,7 @@ export function OrderDetailClient({
   permissions,
 }: OrderDetailProps) {
   const router = useRouter();
-  const [warehouseId, setWarehouseId] = useState<string>(
+  const [warehouseId] = useState<string>(
     order.warehouseId || warehouses[0]?.id || ""
   );
   const [salesUserId, setSalesUserId] = useState<string>(
@@ -67,6 +75,7 @@ export function OrderDetailClient({
     return map;
   });
   const [cancelReason, setCancelReason] = useState("");
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [codCollected, setCodCollected] = useState(
     order.paymentMethod === "CASH"
   );
@@ -169,32 +178,6 @@ export function OrderDetailClient({
               <CardTitle className="text-base">Order Items &amp; Confirmation</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {order.status === "PENDING" && permissions.canConfirm && (
-                <div className="grid gap-3 rounded-md border bg-muted/30 p-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label>Fulfillment Warehouse</Label>
-                    <Select
-                      value={warehouseId}
-                      onValueChange={(v) => setWarehouseId(v ?? "")}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select warehouse">
-                          {warehouses.find((warehouse) => warehouse.id === warehouseId)
-                            ?.name}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {warehouses.map((w) => (
-                          <SelectItem key={w.id} value={w.id}>
-                            {w.name} ({w.code})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              )}
-
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-sm">
                   <thead className="border-b text-left text-xs uppercase text-muted-foreground">
@@ -388,7 +371,7 @@ export function OrderDetailClient({
               </div>
 
               {order.status === "PENDING" && permissions.canConfirm && (
-                <div className="flex flex-wrap items-end justify-between gap-3 border-t pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
                   <Button
                     disabled={busy || !warehouseId}
                     onClick={() =>
@@ -412,33 +395,80 @@ export function OrderDetailClient({
                     Confirm Order
                   </Button>
 
-                  <div className="flex items-center gap-2">
+                  <Button
+                    variant="destructive"
+                    disabled={busy}
+                    onClick={() => setCancelDialogOpen(true)}
+                  >
+                    <X className="mr-1.5 h-4 w-4" />
+                    Cancel Order
+                  </Button>
+                </div>
+              )}
+
+              <Dialog
+                open={cancelDialogOpen}
+                onOpenChange={(open) => {
+                  setCancelDialogOpen(open);
+                  if (!open) setCancelReason("");
+                }}
+              >
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Cancel Order</DialogTitle>
+                    <DialogDescription>
+                      Please provide a reason for cancelling order {order.number}.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-2">
+                    <Label htmlFor="cancel-order-reason">Cancellation Reason</Label>
                     <Input
-                      placeholder="Cancellation reason..."
+                      id="cancel-order-reason"
+                      placeholder="Enter reason (min 3 characters)..."
                       value={cancelReason}
                       onChange={(e) => setCancelReason(e.target.value)}
-                      className="w-56"
                     />
+                  </div>
+                  <DialogFooter>
+                    <Button
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => setCancelDialogOpen(false)}
+                    >
+                      Keep Order
+                    </Button>
                     <Button
                       variant="destructive"
                       disabled={busy || cancelReason.trim().length < 3}
-                      onClick={() =>
-                        runAction(
-                          () =>
-                            cancelOnlineOrderAction({
-                              orderId: order.id,
-                              reason: cancelReason,
-                            }),
-                          "Order cancelled"
-                        )
-                      }
+                      onClick={async () => {
+                        setBusy(true);
+                        try {
+                          const res = await cancelOnlineOrderAction({
+                            orderId: order.id,
+                            reason: cancelReason,
+                          });
+                          if (res?.serverError) {
+                            toast.error(res.serverError);
+                            return;
+                          }
+                          toast.success("Order cancelled");
+                          setCancelDialogOpen(false);
+                          setCancelReason("");
+                          router.refresh();
+                        } catch (e) {
+                          toast.error(
+                            e instanceof Error ? e.message : "Operation failed"
+                          );
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
                     >
-                      <X className="mr-1.5 h-4 w-4" />
-                      Reject / Cancel
+                      Confirm Cancellation
                     </Button>
-                  </div>
-                </div>
-              )}
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
 
               {order.status === "DISPATCHED" && permissions.canDeliver && (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">

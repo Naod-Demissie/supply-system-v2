@@ -18,6 +18,8 @@ export async function listOnlineOrders(params?: {
   status?: OrderStatus;
   paymentVerification?: VerificationStatus;
   q?: string;
+  dateFrom?: Date;
+  dateTo?: Date;
   page?: number;
   pageSize?: number;
   sortBy?: OnlineOrderSortField;
@@ -27,6 +29,8 @@ export async function listOnlineOrders(params?: {
     status,
     paymentVerification,
     q,
+    dateFrom,
+    dateTo,
     page = 1,
     pageSize = 10,
     sortBy = "createdAt",
@@ -35,6 +39,12 @@ export async function listOnlineOrders(params?: {
   const where: Prisma.SalesOrderWhereInput = {};
   if (status) where.status = status;
   if (paymentVerification) where.paymentVerification = paymentVerification;
+  if (dateFrom || dateTo) {
+    where.createdAt = {
+      ...(dateFrom ? { gte: dateFrom } : {}),
+      ...(dateTo ? { lte: dateTo } : {}),
+    };
+  }
   if (q?.trim()) {
     const term = q.trim();
     where.OR = [

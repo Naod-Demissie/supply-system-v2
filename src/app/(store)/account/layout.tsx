@@ -3,7 +3,6 @@ import Link from "next/link";
 import { getSession } from "@/lib/auth/session";
 import { Role } from "@prisma/client";
 import { LayoutDashboard, Package, MapPin, User } from "lucide-react";
-import { CustomerSignOutButton } from "@/components/storefront/CustomerSignOutButton";
 
 export const dynamic = "force-dynamic";
 
@@ -41,21 +40,20 @@ export default async function CustomerAccountLayout({
             Manage your orders, delivery addresses, and business details
           </p>
         </div>
-        <nav className="flex flex-wrap gap-2">
+        <nav className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className="inline-flex items-center gap-1.5 rounded-md border bg-card px-3 py-1.5 text-sm font-medium hover:bg-accent"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:border-primary hover:bg-primary/10 hover:text-primary sm:w-auto sm:justify-start"
               >
                 <Icon className="h-4 w-4 text-primary" />
                 {item.label}
               </Link>
             );
           })}
-          <CustomerSignOutButton />
         </nav>
       </div>
       {children}

@@ -12,6 +12,7 @@ import { TablePagination } from "@/components/shared/TablePagination";
 import { TableSelectFilter } from "@/components/shared/TableSelectFilter";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
 import { TableSortHeader } from "@/components/shared/TableSortHeader";
+import { DateFilterDropdown } from "@/components/shared/DateFilterDropdown";
 import type { SortDirection } from "@/lib/table-sorting";
 
 export interface OrderListItem {
@@ -51,21 +52,33 @@ export function OrdersListClient({
   const [isPending, startTransition] = useTransition();
   const q = searchParams.get("q") ?? initialQ ?? "";
   const status = searchParams.get("status") ?? initialStatus ?? "ALL";
+  const date = searchParams.get("date") ?? "";
+  const dateFrom = searchParams.get("dateFrom") ?? "";
+  const dateTo = searchParams.get("dateTo") ?? "";
 
-  const applyFilter = (nextQ = q, nextStatus = status) => {
+  const updateFilters = (updates: Record<string, string | null>) => {
     const sp = new URLSearchParams(searchParams.toString());
-    if (nextQ.trim()) sp.set("q", nextQ.trim());
-    else sp.delete("q");
-    if (nextStatus && nextStatus !== "ALL") sp.set("status", nextStatus);
-    else sp.delete("status");
+    Object.entries(updates).forEach(([key, value]) => {
+      if (value) sp.set(key, value);
+      else sp.delete(key);
+    });
     sp.set("page", "1");
     const qs = sp.toString();
     startTransition(() => router.replace(qs ? `/orders?${qs}` : "/orders"));
   };
 
+  const applyFilter = (nextQ = q, nextStatus = status) => {
+    updateFilters({
+      q: nextQ.trim() ? nextQ.trim() : null,
+      status: nextStatus && nextStatus !== "ALL" ? nextStatus : null,
+    });
+  };
+
   const resetFilters = () => {
     const sp = new URLSearchParams(searchParams.toString());
-    ["q", "status", "page"].forEach((key) => sp.delete(key));
+    ["q", "status", "date", "dateFrom", "dateTo", "page"].forEach((key) =>
+      sp.delete(key)
+    );
     const qs = sp.toString();
     startTransition(() => router.replace(qs ? `/orders?${qs}` : "/orders"));
   };
@@ -99,7 +112,13 @@ export function OrdersListClient({
         search={q}
         onSearchChange={(value) => applyFilter(value)}
         searchPlaceholder="Search order #, customer, phone..."
-        isFiltered={Boolean(q.trim() || (status && status !== "ALL"))}
+        isFiltered={Boolean(
+          q.trim() ||
+            (status && status !== "ALL") ||
+            date ||
+            dateFrom ||
+            dateTo
+        )}
         resetLabel={"Clear filters"}
         onReset={resetFilters}
         isLoading={isPending}
@@ -118,6 +137,12 @@ export function OrdersListClient({
           onValueChange={(next) => {
             applyFilter(q, next);
           }}
+        />
+        <DateFilterDropdown
+          date={date}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          onChange={updateFilters}
         />
       </TableFilterToolbar>
 
@@ -138,14 +163,14 @@ export function OrdersListClient({
                   <div className="min-w-0">
                     <div className="font-semibold text-foreground">{order.number}</div>
                     <div className="text-xs text-muted-foreground">
-                      {order.customer.businessName} · {order.customer.phone}
+                      {order.customer.businessName} Â· {order.customer.phone}
                     </div>
                   </div>
                   <Badge variant="outline">{order.status}</Badge>
                 </div>
                 <div className="flex items-center justify-between gap-3 border-t border-border pt-2 text-xs text-muted-foreground">
                   <span>
-                    {new Date(order.createdAt).toLocaleDateString()} ·{" "}
+                    {new Date(order.createdAt).toLocaleDateString()} Â·{" "}
                     {order._count.items} item(s)
                   </span>
                   <span className="shrink-0 text-sm font-semibold text-foreground">
@@ -221,7 +246,7 @@ export function OrdersListClient({
                           {order.number}
                         </Link>
                         <div className="text-xs text-muted-foreground">
-                          {new Date(order.createdAt).toLocaleDateString()} ·{" "}
+                          {new Date(order.createdAt).toLocaleDateString()} Â·{" "}
                           {order._count.items} item(s)
                         </div>
                       </td>
