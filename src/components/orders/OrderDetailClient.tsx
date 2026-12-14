@@ -45,6 +45,10 @@ interface OrderDetailProps {
     ownedVanWarehouse: { id: string; name: string; code: string } | null;
   }>;
   stockMap: Record<string, Record<string, number>>;
+  todayIssueBySalesRep: Record<
+    string,
+    { id: string; number: string; status: string; warehouseId: string }
+  >;
   permissions: {
     canConfirm: boolean;
     canDispatch: boolean;
@@ -58,6 +62,7 @@ export function OrderDetailClient({
   warehouses,
   salesReps,
   stockMap,
+  todayIssueBySalesRep,
   permissions,
 }: OrderDetailProps) {
   const router = useRouter();
@@ -76,6 +81,7 @@ export function OrderDetailClient({
   });
   const [cancelReason, setCancelReason] = useState("");
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [dispatchDialogOpen, setDispatchDialogOpen] = useState(false);
   const [codCollected, setCodCollected] = useState(
     order.paymentMethod === "CASH"
   );
@@ -112,46 +118,14 @@ export function OrderDetailClient({
           <div className="flex flex-wrap gap-2">
             <PdfActions pdfHref={`/api/orders/${order.id}/delivery-note`} />
             {order.status === "CONFIRMED" && permissions.canDispatch && (
-              <div className="flex flex-wrap items-center gap-2">
-                <Select
-                  value={salesUserId}
-                  onValueChange={(v) => setSalesUserId(v ?? "")}
-                >
-                  <SelectTrigger className="h-9 w-full sm:w-56">
-                    <SelectValue placeholder="Assign salesperson">
-                      {salesReps.find((rep) => rep.id === salesUserId)?.name ||
-                        "Assign salesperson"}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {salesReps.map((rep) => (
-                      <SelectItem key={rep.id} value={rep.id}>
-                        {rep.name}
-                        {rep.ownedVanWarehouse
-                          ? ` (${rep.ownedVanWarehouse.code})`
-                          : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button
-                  size="sm"
-                  disabled={busy || !salesUserId}
-                  onClick={() =>
-                    runAction(
-                      () =>
-                        dispatchOnlineOrderAction({
-                          orderId: order.id,
-                          salesUserId,
-                        }),
-                      "Order dispatched to van and pending sale created"
-                    )
-                  }
-                >
-                  <Truck className="mr-1.5 h-4 w-4" />
-                  Dispatch Order
-                </Button>
-              </div>
+              <Button
+                size="sm"
+                disabled={busy || salesReps.length === 0}
+                onClick={() => setDispatchDialogOpen(true)}
+              >
+                <Truck className="mr-1.5 h-4 w-4" />
+                Dispatch Order
+              </Button>
             )}
           </div>
         }
@@ -159,7 +133,7 @@ export function OrderDetailClient({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold">{order.number}</h1>
-            <Badge variant="outline">{order.status}</Badge>
+            <Badge variant="outline">{order.status.replace("_", " ")}</Badge>
             <Badge variant="secondary">
               {order.paymentVerification.replace("_", " ")}
             </Badge>
@@ -470,6 +444,20 @@ export function OrderDetailClient({
                 </DialogContent>
               </Dialog>
 
+              {order.status === "PENDING_DISPATCH" && (
+                <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                  Pending dispatch approval from{" "}
+                  <span className="font-medium">
+                    {order.assignedSalesUser?.name ?? "assigned sales rep"}
+                  </span>
+                  {order.stockIssue?.number
+                    ? ` (Issue ${order.stockIssue.number})`
+                    : ""}
+                  . Warehouse stock will be deducted once the sales rep approves
+                  receipt.
+                </div>
+              )}
+
               {order.status === "DISPATCHED" && permissions.canDeliver && (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
                   {order.paymentMethod === "CASH" ? (
@@ -630,6 +618,134 @@ export function OrderDetailClient({
           )}
         </div>
       </div>
+
+      <Dialog open={dispatchDialogOpen} onOpenChange={setDispatchDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Dispatch Order</DialogTitle>
+            <DialogDescription>
+              Select a sales representative to assign this dispatch.
+            </DialogDescription>
+          </DialogHeader>
+          {(() => {
+            const existingIssue = salesUserId
+              ? todayIssueBySalesRep[salesUserId]
+              : undefined;
+            const wrongWarehouse =
+              existingIssue && existingIssue.warehouseId !== order.warehouseId;
+            const isDraftIssue =
+              existingIssue && existingIssue.status === "DRAFT";
+            const canSubmit =
+              Boolean(salesUserId) && !wrongWarehouse && !isDraftIssue && !busy;
+
+            return (
+              <>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="dispatch-sales-rep">
+                      Sales Representative
+                    </Label>
+                    <Select
+                      value={salesUserId}
+                      onValueChange={(v) => setSalesUserId(v ?? "")}
+                    >
+                      <SelectTrigger id="dispatch-sales-rep" className="w-full">
+                        <SelectValue placeholder="Select sales representative">
+                          {salesReps.find((rep) => rep.id === salesUserId)
+                            ?.name || "Select sales representative"}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {salesReps.map((rep) => (
+                          <SelectItem key={rep.id} value={rep.id}>
+                            {rep.name}
+                            {rep.ownedVanWarehouse
+                              ? ` (${rep.ownedVanWarehouse.code})`
+                              : ""}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {salesUserId && !existingIssue && (
+                    <div className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
+                      This sales rep has no issue for today. A new issue will be
+                      created with <span className="font-medium text-foreground">Pending Approval</span>{" "}
+                      status. Warehouse inventory will not be deducted until the
+                      sales rep approves it.
+                    </div>
+                  )}
+
+                  {existingIssue && !wrongWarehouse && !isDraftIssue && (
+                    <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                      This sales rep already has today&apos;s issue (
+                      <span className="font-mono font-medium">
+                        {existingIssue.number}
+                      </span>
+                      ). Confirming will reload these products onto that issue.
+                      Warehouse inventory will be deducted when the sales rep
+                      approves receiving the reload.
+                    </div>
+                  )}
+
+                  {wrongWarehouse && (
+                    <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+                      This sales rep already has today&apos;s issue (
+                      <span className="font-mono font-medium">
+                        {existingIssue.number}
+                      </span>
+                      ) from a different warehouse and cannot be reloaded from
+                      this order&apos;s warehouse.
+                    </div>
+                  )}
+
+                  {isDraftIssue && (
+                    <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+                      This sales rep has an unfinalized draft issue (
+                      <span className="font-mono font-medium">
+                        {existingIssue.number}
+                      </span>
+                      ) today. Finalize or cancel it first.
+                    </div>
+                  )}
+                </div>
+
+                <DialogFooter>
+                  <Button
+                    variant="outline"
+                    onClick={() => setDispatchDialogOpen(false)}
+                    disabled={busy}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    disabled={!canSubmit}
+                    onClick={async () => {
+                      await runAction(
+                        () =>
+                          dispatchOnlineOrderAction({
+                            orderId: order.id,
+                            salesUserId,
+                          }),
+                        existingIssue
+                          ? `Products reloaded onto ${existingIssue.number} (pending sales rep approval)`
+                          : "Pending dispatch issue created for sales rep approval"
+                      );
+                      setDispatchDialogOpen(false);
+                    }}
+                  >
+                    <Truck className="mr-1.5 h-4 w-4" />
+                    {existingIssue
+                      ? "Reload to Sales Rep's Issue"
+                      : "Send Pending Dispatch"}
+                  </Button>
+                </DialogFooter>
+              </>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

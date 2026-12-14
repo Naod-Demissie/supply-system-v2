@@ -498,21 +498,6 @@ export function IssuesReturnsClient({
                                 >
                                   {row.issue.number}
                                 </Link>
-                                {row.issue.purpose === "ONLINE_DISPATCH" && (
-                                  <div className="flex items-center gap-1.5 font-sans text-xs font-normal">
-                                    <Badge variant="secondary" className="text-[10px]">
-                                      Online Order
-                                    </Badge>
-                                    {row.issue.salesOrder && (
-                                      <Link
-                                        href={`/orders/${row.issue.salesOrder.id}`}
-                                        className="text-muted-foreground font-mono hover:underline"
-                                      >
-                                        {row.issue.salesOrder.number}
-                                      </Link>
-                                    )}
-                                  </div>
-                                )}
                               </div>
                             </td>
                             <td className="px-4 py-3">
@@ -674,11 +659,6 @@ export function IssuesReturnsClient({
                           >
                             {row.issue.number}
                           </Link>
-                          {row.issue.purpose === "ONLINE_DISPATCH" && (
-                            <Badge variant="secondary" className="text-[10px]">
-                              Online Order
-                            </Badge>
-                          )}
                         </div>
                         <Badge variant="outline">
                           {getStatusLabel(row.issue.status)}

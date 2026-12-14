@@ -40,8 +40,6 @@ export default async function CashReconciliationDetailPage({
   }
   const canVerify =
     canViewAll || rec.salesRepId === user.id;
-  const canReopen =
-    user.role === Role.ADMIN || user.role === Role.SYSTEM_ADMIN;
 
   const dateStr = rec.date.toISOString().slice(0, 10);
 
@@ -163,7 +161,6 @@ export default async function CashReconciliationDetailPage({
         reconciledByName={rec.reconciledBy?.name ?? null}
         reconciledAtIso={rec.reconciledAt ? rec.reconciledAt.toISOString() : null}
         canVerify={canVerify}
-        canReopen={canReopen}
         selectedDate={dateStr}
         salesRepId={rec.salesRep.id}
         salesRepName={rec.salesRep.name}

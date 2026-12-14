@@ -25,8 +25,10 @@ export default async function CustomerOrderDetailPage({ params }: {
   const order = await getCustomerOrderById(customer.id, id);
   if (!order) return notFound();
 
+  const customerStatus =
+    order.status === "PENDING_DISPATCH" ? "CONFIRMED" : order.status;
   const currentIdx = STATUS_STEPS.indexOf(
-    order.status as (typeof STATUS_STEPS)[number]
+    customerStatus as (typeof STATUS_STEPS)[number]
   );
 
   const addr = order.addressSnapshot as Record<string, string> | null;

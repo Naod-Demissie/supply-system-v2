@@ -49,7 +49,10 @@ export default async function CustomerOrdersPage() {
                           {order.number}
                         </Link>
                         <Badge variant="outline">
-                          {order.status.replace("_", " ")}
+                          {(order.status === "PENDING_DISPATCH"
+                            ? "CONFIRMED"
+                            : order.status
+                          ).replace("_", " ")}
                         </Badge>
                         <Badge variant="secondary">
                           {order.paymentVerification.replace("_", " ")}

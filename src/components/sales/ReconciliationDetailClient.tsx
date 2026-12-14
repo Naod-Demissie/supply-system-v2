@@ -11,7 +11,6 @@ import {
   CreditCard,
   Landmark,
   Lock,
-  RotateCcw,
   Save,
   ShieldCheck,
   UserCheck,
@@ -19,7 +18,6 @@ import {
 import { toast } from "sonner";
 import {
   createSalesCashReconciliation,
-  reopenSalesCashReconciliation,
   verifyAndCloseReconciliation,
 } from "@/features/sales/reconciliation-actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -101,7 +99,6 @@ interface ReconciliationDetailClientProps {
   reconciledByName?: string | null;
   reconciledAtIso?: string | null;
   canVerify?: boolean;
-  canReopen?: boolean;
   selectedDate: string;
   salesRepId: string;
   salesRepName: string;
@@ -151,7 +148,6 @@ export function ReconciliationDetailClient({
   reconciledByName = null,
   reconciledAtIso = null,
   canVerify = false,
-  canReopen = false,
   selectedDate,
   salesRepId,
   salesRepName,
@@ -261,26 +257,6 @@ export function ReconciliationDetailClient({
     }
   };
 
-  const handleReopen = async () => {
-    if (!reconciliationId) return;
-    setIsSaving(true);
-    try {
-      const res = await reopenSalesCashReconciliation({ reconciliationId });
-      if (res && "error" in res && res.error) {
-        toast.error(res.error);
-        return;
-      }
-      toast.success("Cash reconciliation reopened");
-      router.refresh();
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to reopen reconciliation"
-      );
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
   return (
     <div className="space-y-6 pb-10">
       {mode === "view" && (
@@ -305,19 +281,6 @@ export function ReconciliationDetailClient({
               </span>
             )}
           </div>
-          {isLocked && canReopen && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleReopen}
-              disabled={isSaving || isPending}
-              className="gap-1.5"
-            >
-              <RotateCcw className="size-3.5" />
-              Reopen
-            </Button>
-          )}
         </div>
       )}
       {/* Card 1: Reconciliation & Salesperson Details (2 fields per row) */}

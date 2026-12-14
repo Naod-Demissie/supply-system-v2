@@ -119,6 +119,7 @@ enum BusinessType {
 enum OrderStatus {
   PENDING
   CONFIRMED
+  PENDING_DISPATCH
   DISPATCHED
   DELIVERED
   CANCELLED
@@ -1087,6 +1088,8 @@ model SalesOrder {
   deliveryPersonName    String?
   cancelReason          String?
   saleId                String?            @unique
+  stockIssueId          String?
+  stockIssueReloadNumber Int?
   idempotencyKey        String?            @unique
   createdAt             DateTime           @default(now())
   updatedAt             DateTime           @updatedAt
@@ -1099,12 +1102,13 @@ model SalesOrder {
   assignedSalesUser User?            @relation("OrderAssignedSales", fields: [assignedSalesUserId], references: [id], onDelete: SetNull)
   paymentVerifiedBy User?            @relation("OrderPaymentVerifiedBy", fields: [paymentVerifiedById], references: [id], onDelete: SetNull)
   sale              Sale?            @relation("OrderSale")
-  stockIssue        StockIssue?      @relation("OrderIssue")
+  stockIssue        StockIssue?      @relation("IssueOrders", fields: [stockIssueId], references: [id], onDelete: SetNull)
   items             SalesOrderItem[]
 
   @@index([customerId])
   @@index([status])
   @@index([warehouseId])
+  @@index([stockIssueId])
   @@index([createdAt])
 }
 
@@ -1410,7 +1414,6 @@ model StockIssue {
   vanWarehouseId String
   salesUserId    String
   purpose        IssuePurpose     @default(VAN_LOAD)
-  salesOrderId   String?          @unique
   status         IssueStatus      @default(PENDING_APPROVAL)
   createdById    String
   approvedById   String
@@ -1432,7 +1435,7 @@ model StockIssue {
   receivedBy   User?            @relation("IssueReceivedBy", fields: [receivedById], references: [id], onDelete: SetNull)
   resolvedBy   User?            @relation("IssueResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
   request      StockRequest?    @relation("RequestIssue")
-  salesOrder   SalesOrder?      @relation("OrderIssue", fields: [salesOrderId], references: [id], onDelete: SetNull)
+  salesOrders  SalesOrder[]     @relation("IssueOrders")
   items        StockIssueItem[]
 
   @@index([warehouseId])

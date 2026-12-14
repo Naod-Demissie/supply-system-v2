@@ -10,6 +10,7 @@ import { computeOrderTotals } from "@/server/services/order-totals.service";
 import { allocateFefoForLocation } from "@/server/services/fefo.service";
 import { applyStockMovement } from "@/server/services/stock.service";
 import { getNextSequenceNumber } from "@/lib/sequences";
+import { getAddisAbabaTodayRange } from "@/lib/calendar/date-utils";
 import { notifyOrderCustomer } from "@/lib/email/order-emails";
 
 const confirmOrderSchema = z.object({
@@ -212,119 +213,6 @@ const dispatchOrderSchema = z.object({
   salesUserId: z.string().min(1, "Sales representative is required"),
 });
 
-async function buildOnlineDispatchSaleAndIssue(
-  tx: Prisma.TransactionClient,
-  input: {
-    order: {
-      id: string;
-      number: string;
-      warehouseId: string;
-      warehouseCode: string;
-      items: Array<{
-        productId: string;
-        productUnitId: string;
-        quantity: number;
-        confirmedQuantity: number | null;
-        unitPrice: Prisma.Decimal;
-        vatAmount: Prisma.Decimal;
-        lineTotal: Prisma.Decimal;
-        productUnit: { factor: number };
-      }>;
-    };
-    vanId: string;
-    salesRepId: string;
-    actorUserId: string;
-  }
-) {
-  const issueItemsData: Prisma.StockIssueItemCreateWithoutIssueInput[] = [];
-  const saleItemsData: Prisma.SaleItemCreateWithoutSaleInput[] = [];
-
-  for (const item of input.order.items) {
-    const qty = item.confirmedQuantity ?? item.quantity;
-    if (qty <= 0) continue;
-
-    const baseQty = qty * item.productUnit.factor;
-    const allocations = await allocateFefoForLocation(tx, {
-      warehouseId: input.order.warehouseId,
-      productId: item.productId,
-      baseQuantity: baseQty,
-    });
-
-    for (let idx = 0; idx < allocations.length; idx++) {
-      const alloc = allocations[idx];
-
-      await applyStockMovement(tx, {
-        warehouseId: input.order.warehouseId,
-        productId: item.productId,
-        batchId: alloc.batchId,
-        type: "ISSUE_OUT",
-        quantityDelta: -alloc.quantity,
-        unitCost: alloc.unitCost,
-        refType: "SALES_ORDER",
-        refId: input.order.id,
-        createdById: input.actorUserId,
-      });
-
-      issueItemsData.push({
-        product: { connect: { id: item.productId } },
-        productUnitId: item.productUnitId,
-        batch: { connect: { id: alloc.batchId } },
-        quantity: alloc.quantity,
-        receivedQty: alloc.quantity,
-        unitCost: alloc.unitCost,
-        unitPrice: item.unitPrice,
-      });
-
-      const ratio = alloc.quantity / baseQty;
-      const allocLineTotal = new Prisma.Decimal(item.lineTotal)
-        .mul(ratio)
-        .toDecimalPlaces(2);
-      const allocVat = new Prisma.Decimal(item.vatAmount)
-        .mul(ratio)
-        .toDecimalPlaces(2);
-
-      saleItemsData.push({
-        product: { connect: { id: item.productId } },
-        productUnit: { connect: { id: item.productUnitId } },
-        batch: { connect: { id: alloc.batchId } },
-        quantity: idx === 0 ? qty : 0,
-        baseQuantity: alloc.quantity,
-        unitPrice: item.unitPrice,
-        unitCostSnapshot: alloc.unitCost,
-        vatAmount: allocVat,
-        lineTotal: allocLineTotal,
-      });
-    }
-  }
-
-  const issueNumber = await getNextSequenceNumber(tx, {
-    warehouseId: input.order.warehouseId,
-    branchCode: input.order.warehouseCode,
-    docType: "ISS",
-  });
-
-  await tx.stockIssue.create({
-    data: {
-      number: issueNumber,
-      warehouseId: input.order.warehouseId,
-      vanWarehouseId: input.vanId,
-      salesUserId: input.salesRepId,
-      purpose: "ONLINE_DISPATCH",
-      salesOrderId: input.order.id,
-      status: "RECEIVED",
-      createdById: input.actorUserId,
-      approvedById: input.actorUserId,
-      approvedAt: new Date(),
-      receivedById: input.actorUserId,
-      receivedAt: new Date(),
-      notes: `Online order ${input.order.number}`,
-      items: { create: issueItemsData },
-    },
-  });
-
-  return saleItemsData;
-}
-
 export const dispatchOnlineOrderAction = permissionAction("order:dispatch")
   .schema(dispatchOrderSchema)
   .action(async ({ parsedInput, ctx }) => {
@@ -374,78 +262,153 @@ export const dispatchOnlineOrderAction = permissionAction("order:dispatch")
     const warehouseId = order.warehouseId;
     const warehouseCode = order.warehouse.code;
 
-    const sale = await db.$transaction(async (tx) => {
-      const saleNumber = await getNextSequenceNumber(tx, {
-        warehouseId,
-        branchCode: warehouseCode,
-        docType: "INV",
-      });
-
-      const isBankVerified =
-        order.paymentMethod === "BANK_TRANSFER" &&
-        order.paymentVerification === "VERIFIED";
-
-      const saleItemsData = await buildOnlineDispatchSaleAndIssue(tx, {
-        order: {
-          id: order.id,
-          number: order.number,
-          warehouseId,
-          warehouseCode,
-          items: order.items,
+    const result = await db.$transaction(async (tx) => {
+      const { start, end } = getAddisAbabaTodayRange();
+      const existingTodayIssue = await tx.stockIssue.findFirst({
+        where: {
+          salesUserId: salesRep.id,
+          status: { not: "CANCELLED" },
+          createdAt: { gte: start, lt: end },
         },
-        vanId: van.id,
-        salesRepId: salesRep.id,
-        actorUserId: ctx.user.id,
+        include: {
+          items: {
+            select: {
+              reloadNumber: true,
+              isDraft: true,
+            },
+          },
+        },
       });
 
-      const createdSale = await tx.sale.create({
-        data: {
-          number: saleNumber,
-          channel: "ONLINE",
-          status: "PENDING",
+      if (existingTodayIssue) {
+        if (existingTodayIssue.warehouseId !== warehouseId) {
+          throw new ValidationError(
+            `Sales rep already has today's issue (${existingTodayIssue.number}) from another warehouse`
+          );
+        }
+        if (existingTodayIssue.status === "DRAFT") {
+          throw new ValidationError(
+            `Sales rep has an unfinalized draft issue (${existingTodayIssue.number}) today. Finalize or cancel it first.`
+          );
+        }
+      }
+
+      const nextReloadNumber = existingTodayIssue
+        ? existingTodayIssue.items
+            .filter((i) => !i.isDraft)
+            .reduce((max, i) => Math.max(max, i.reloadNumber), 0) + 1
+        : 0;
+
+      const issueItemsData: Array<{
+        productId: string;
+        productUnitId: string;
+        batchId: string;
+        quantity: number;
+        unitCost: Prisma.Decimal;
+        unitPrice: Prisma.Decimal;
+        reloadNumber: number;
+        isDraft: boolean;
+      }> = [];
+
+      for (const item of order.items) {
+        const qty = item.confirmedQuantity ?? item.quantity;
+        if (qty <= 0) continue;
+
+        const baseQty = qty * item.productUnit.factor;
+        const unitPriceBase = new Prisma.Decimal(item.unitPrice)
+          .div(item.productUnit.factor)
+          .toDecimalPlaces(4);
+
+        const allocations = await allocateFefoForLocation(tx, {
           warehouseId,
-          customerId: order.customerId,
-          salesOrderId: order.id,
-          soldById: salesRep.id,
-          subtotal: order.subtotal,
-          vatAmount: order.vatAmount,
-          deliveryFee: order.deliveryFee,
-          total: order.total,
-          paymentMethod: order.paymentMethod,
-          amountPaid: isBankVerified ? order.total : new Prisma.Decimal(0),
-          amountDue: isBankVerified ? new Prisma.Decimal(0) : order.total,
-          verification: order.paymentVerification,
-          proofUrl: order.paymentProofUrl,
-          idempotencyKey: `ORDER-${order.id}`,
-          items: { create: saleItemsData },
-        },
-        select: { id: true, number: true },
-      });
+          productId: item.productId,
+          baseQuantity: baseQty,
+        });
+
+        for (const alloc of allocations) {
+          issueItemsData.push({
+            productId: item.productId,
+            productUnitId: item.productUnitId,
+            batchId: alloc.batchId,
+            quantity: alloc.quantity,
+            unitCost: new Prisma.Decimal(alloc.unitCost),
+            unitPrice: unitPriceBase,
+            reloadNumber: nextReloadNumber,
+            isDraft: false,
+          });
+        }
+      }
+
+      let issueId: string;
+      let issueNumber: string;
+
+      if (existingTodayIssue) {
+        await tx.stockIssueItem.createMany({
+          data: issueItemsData.map((item) => ({
+            ...item,
+            issueId: existingTodayIssue.id,
+          })),
+        });
+        await tx.stockIssue.update({
+          where: { id: existingTodayIssue.id },
+          data: { status: "PENDING_APPROVAL" },
+        });
+        issueId = existingTodayIssue.id;
+        issueNumber = existingTodayIssue.number;
+      } else {
+        issueNumber = await getNextSequenceNumber(tx, {
+          warehouseId,
+          branchCode: warehouseCode,
+          docType: "ISS",
+        });
+
+        const createdIssue = await tx.stockIssue.create({
+          data: {
+            number: issueNumber,
+            warehouseId,
+            vanWarehouseId: van.id,
+            salesUserId: salesRep.id,
+            purpose: "VAN_LOAD",
+            status: "PENDING_APPROVAL",
+            createdById: ctx.user.id,
+            approvedById: ctx.user.id,
+            approvedAt: new Date(),
+            items: { create: issueItemsData },
+          },
+          select: { id: true },
+        });
+        issueId = createdIssue.id;
+      }
 
       await tx.salesOrder.update({
         where: { id: order.id },
         data: {
-          status: "DISPATCHED",
-          dispatchedAt: new Date(),
+          status: "PENDING_DISPATCH",
           dispatchedById: ctx.user.id,
           assignedSalesUserId: salesRep.id,
           deliveryPersonName: salesRep.name,
-          saleId: createdSale.id,
+          stockIssueId: issueId,
+          stockIssueReloadNumber: nextReloadNumber,
         },
       });
 
-      return createdSale;
+      return {
+        issueId,
+        issueNumber,
+        isReload: Boolean(existingTodayIssue),
+      };
     }, { maxWait: 10000, timeout: 25000 });
-
-    await notifyOrderCustomer(order.id, "DISPATCHED");
 
     revalidatePath("/orders");
     revalidatePath(`/orders/${order.id}`);
-    revalidatePath(`/account/orders/${order.id}`);
-    revalidatePath("/sales");
     revalidatePath("/inventory/issues");
-    revalidatePath("/inventory/van-stock");
-    return { success: true, saleId: sale.id, saleNumber: sale.number };
+    revalidatePath(`/inventory/issues/${result.issueId}`);
+    return {
+      success: true,
+      issueId: result.issueId,
+      issueNumber: result.issueNumber,
+      isReload: result.isReload,
+    };
   });
 
 async function completePendingOrderSale(
@@ -712,7 +675,6 @@ export const cancelPendingSaleAction = permissionAction("sale:create")
           select: {
             id: true,
             number: true,
-            stockIssue: { select: { id: true } },
           },
         },
       },
@@ -759,18 +721,6 @@ export const cancelPendingSaleAction = permissionAction("sale:create")
           data: {
             status: "CANCELLED",
             cancelReason: parsedInput.reason,
-          },
-        });
-      }
-
-      if (sale.salesOrder?.stockIssue) {
-        await tx.stockIssue.update({
-          where: { id: sale.salesOrder.stockIssue.id },
-          data: {
-            status: "CANCELLED",
-            resolvedById: ctx.user.id,
-            resolvedAt: new Date(),
-            resolutionNote: parsedInput.reason,
           },
         });
       }

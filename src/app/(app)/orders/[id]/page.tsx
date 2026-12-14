@@ -24,6 +24,7 @@ export default async function OrderDetailPage({
       warehouses={data.warehouses}
       salesReps={data.salesReps}
       stockMap={data.stockMap}
+      todayIssueBySalesRep={data.todayIssueBySalesRep}
       permissions={{
         canConfirm: can(user.role, "order:confirm"),
         canDispatch: can(user.role, "order:dispatch"),

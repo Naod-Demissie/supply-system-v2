@@ -130,6 +130,7 @@ export function OrdersListClient({
             { value: "ALL", label: "All Statuses" },
             { value: "PENDING", label: "Pending" },
             { value: "CONFIRMED", label: "Confirmed" },
+            { value: "PENDING_DISPATCH", label: "Pending Dispatch" },
             { value: "DISPATCHED", label: "Dispatched" },
             { value: "DELIVERED", label: "Delivered" },
             { value: "CANCELLED", label: "Cancelled" },
@@ -166,7 +167,7 @@ export function OrdersListClient({
                       {order.customer.businessName} Â· {order.customer.phone}
                     </div>
                   </div>
-                  <Badge variant="outline">{order.status}</Badge>
+                  <Badge variant="outline">{order.status.replace("_", " ")}</Badge>
                 </div>
                 <div className="flex items-center justify-between gap-3 border-t border-border pt-2 text-xs text-muted-foreground">
                   <span>
@@ -265,7 +266,7 @@ export function OrdersListClient({
                         </Badge>
                       </td>
                       <td className="px-4 py-3">
-                        <Badge variant="outline">{order.status}</Badge>
+                        <Badge variant="outline">{order.status.replace("_", " ")}</Badge>
                       </td>
                       <td className="px-4 py-3 text-right font-semibold">
                         {Number(order.total).toFixed(2)} ETB

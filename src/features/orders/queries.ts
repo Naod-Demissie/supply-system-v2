@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { OrderStatus, VerificationStatus, Prisma } from "@prisma/client";
+import { getAddisAbabaTodayRange } from "@/lib/calendar/date-utils";
 import type { SortDirection } from "@/lib/table-sorting";
 
 export const ONLINE_ORDER_SORT_FIELDS = [
@@ -110,6 +111,7 @@ export async function getOnlineOrderDetail(id: string) {
       assignedSalesUser: { select: { id: true, name: true } },
       paymentVerifiedBy: { select: { id: true, name: true } },
       sale: { select: { id: true, number: true } },
+      stockIssue: { select: { id: true, number: true, status: true } },
       items: {
         include: {
           product: {
@@ -171,5 +173,37 @@ export async function getOnlineOrderDetail(id: string) {
     stockMap[r.warehouseId][r.productId] = r._sum.quantityOnHand ?? 0;
   }
 
-  return { order, warehouses, salesReps, stockMap };
+  const { start, end } = getAddisAbabaTodayRange();
+  const todayIssues =
+    salesReps.length > 0
+      ? await db.stockIssue.findMany({
+          where: {
+            salesUserId: { in: salesReps.map((r) => r.id) },
+            status: { not: "CANCELLED" },
+            createdAt: { gte: start, lt: end },
+          },
+          select: {
+            id: true,
+            number: true,
+            status: true,
+            warehouseId: true,
+            salesUserId: true,
+          },
+        })
+      : [];
+
+  const todayIssueBySalesRep: Record<
+    string,
+    { id: string; number: string; status: string; warehouseId: string }
+  > = {};
+  for (const issue of todayIssues) {
+    todayIssueBySalesRep[issue.salesUserId] = {
+      id: issue.id,
+      number: issue.number,
+      status: issue.status,
+      warehouseId: issue.warehouseId,
+    };
+  }
+
+  return { order, warehouses, salesReps, stockMap, todayIssueBySalesRep };
 }

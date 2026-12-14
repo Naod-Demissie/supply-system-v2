@@ -43,10 +43,6 @@ const verifyReconciliationSchema = z.object({
   notes: z.string().trim().max(1000).optional(),
 });
 
-const reopenReconciliationSchema = z.object({
-  reconciliationId: z.string().min(1),
-});
-
 export async function createSalesCashReconciliation(raw: unknown) {
   const parsed = createReconciliationSchema.safeParse(raw);
   if (!parsed.success) return { error: "Invalid reconciliation details." };
@@ -235,60 +231,4 @@ export async function verifyAndCloseReconciliation(raw: unknown) {
     }
     throw error;
   }
-}
-
-export async function reopenSalesCashReconciliation(raw: unknown) {
-  const parsed = reopenReconciliationSchema.safeParse(raw);
-  if (!parsed.success) {
-    return { error: "Invalid reconciliation ID." };
-  }
-
-  const actor = await requireActiveUser();
-  if (actor.role !== Role.ADMIN && actor.role !== Role.SYSTEM_ADMIN) {
-    throw new ForbiddenError("Only administrators can reopen a closed reconciliation.");
-  }
-
-  const existing = await db.salesCashReconciliation.findUnique({
-    where: { id: parsed.data.reconciliationId },
-    select: { id: true, date: true, warehouseId: true, status: true },
-  });
-  if (!existing) {
-    return { error: "Cash reconciliation record not found." };
-  }
-  if (existing.status === SalesReconciliationStatus.OPEN) {
-    return { error: "This reconciliation is already open." };
-  }
-
-  const dateStr = existing.date.toISOString().slice(0, 10);
-  const warehouseKeys = existing.warehouseId
-    ? [existing.warehouseId, "ALL"]
-    : ["ALL"];
-  const closedSummary = await db.dailySalesSummary.findFirst({
-    where: {
-      date: existing.date,
-      warehouseKey: { in: warehouseKeys },
-      status: DailySalesSummaryStatus.CLOSED,
-    },
-    select: { id: true },
-  });
-  if (closedSummary) {
-    return {
-      error: "Reopen the Daily Sales Summary for this date before reopening a rep reconciliation.",
-    };
-  }
-
-  await db.salesCashReconciliation.update({
-    where: { id: existing.id },
-    data: {
-      status: SalesReconciliationStatus.OPEN,
-      reconciledById: null,
-      reconciledAt: null,
-    },
-  });
-
-  revalidatePath("/sales/reconciliation");
-  revalidatePath(`/sales/reconciliation/${existing.id}`);
-  revalidatePath("/sales/summary");
-  revalidatePath(`/sales/summary/${dateStr}`);
-  return { success: true };
 }

@@ -44,6 +44,13 @@ export function getAddisAbabaTodayDateOnly(): string {
   return getAddisAbabaDateOnly(new Date());
 }
 
+export function getAddisAbabaTodayRange(): { start: Date; end: Date } {
+  const todayStr = getAddisAbabaTodayDateOnly();
+  const start = new Date(`${todayStr}T00:00:00+03:00`);
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  return { start, end };
+}
+
 /**
  * Formats a date-only field (e.g. expiryDate, expenseDate, prescriptionDate)
  * using its UTC date parts to strictly prevent timezone boundary shifts

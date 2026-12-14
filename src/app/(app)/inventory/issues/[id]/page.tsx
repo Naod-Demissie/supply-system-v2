@@ -35,10 +35,7 @@ export default async function StockIssueDetailPage({
   const canCreateOrReload = can(user.role, "issue:create");
   const isIssuedToday =
     getAddisAbabaDateOnly(issue.createdAt) === getAddisAbabaTodayDateOnly();
-  const canReload =
-    canCreateOrReload &&
-    isIssuedToday &&
-    issue.purpose !== "ONLINE_DISPATCH";
+  const canReload = canCreateOrReload && isIssuedToday;
 
   if (issue.status === "DRAFT" && canCreateOrReload) {
     const formOptions = await getStockIssueFormOptions();
@@ -100,9 +97,6 @@ export default async function StockIssueDetailPage({
               <PdfActions pdfHref={`/api/inventory/issues/${issue.id}/pdf`} />
             )}
             <Badge variant="outline">
-              {issue.purpose === "ONLINE_DISPATCH" ? "Online Order" : "Van Load"}
-            </Badge>
-            <Badge variant="outline">
               {issue.status === "PENDING_APPROVAL"
                 ? "Pending Approval"
                 : issue.status.replace("_", " ")}
@@ -118,17 +112,6 @@ export default async function StockIssueDetailPage({
               {issue.vanWarehouse.code}
             </span>
             {issue.request ? ` · Req: ${issue.request.number}` : ""}
-            {issue.salesOrder ? (
-              <>
-                {" · Order: "}
-                <Link
-                  href={`/orders/${issue.salesOrder.id}`}
-                  className="text-primary font-mono font-medium hover:underline"
-                >
-                  {issue.salesOrder.number}
-                </Link>
-              </>
-            ) : null}
           </p>
         </div>
       </RecordPageHeader>

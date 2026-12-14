@@ -130,7 +130,6 @@ export async function listStockIssues(dateFilter: WorkflowDateFilter = {}) {
       status: true,
       purpose: true,
       createdAt: true,
-      salesOrder: { select: { id: true, number: true } },
       warehouse: { select: { id: true, name: true, code: true } },
       vanWarehouse: { select: { id: true, name: true, code: true } },
       salesUser: { select: { id: true, name: true, image: true } },
@@ -249,7 +248,6 @@ export async function getStockIssueById(id: string) {
       receivedBy: { select: { id: true, name: true } },
       resolvedBy: { select: { id: true, name: true } },
       request: { select: { number: true } },
-      salesOrder: { select: { id: true, number: true, status: true } },
       items: {
         orderBy: [{ reloadNumber: "asc" }, { createdAt: "asc" }],
         include: {
