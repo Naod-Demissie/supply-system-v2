@@ -82,6 +82,33 @@ export async function GET() {
     }),
   ]);
 
+  const lastCompletedReturn = await db.stockReturn.findFirst({
+    where: { salesUserId: user.id, status: "COMPLETED" },
+    orderBy: { completedAt: "desc" },
+    select: { completedAt: true },
+  });
+
+  const soldRows = van
+    ? await db.saleItem.groupBy({
+        by: ["batchId", "productId"],
+        where: {
+          sale: {
+            warehouseId: van.id,
+            status: "COMPLETED",
+            ...(lastCompletedReturn?.completedAt
+              ? { soldAt: { gt: lastCompletedReturn.completedAt } }
+              : {}),
+          },
+        },
+        _sum: { baseQuantity: true },
+      })
+    : [];
+
+  const soldByBatch = new Map<string, number>();
+  for (const row of soldRows) {
+    soldByBatch.set(row.batchId, row._sum.baseQuantity ?? 0);
+  }
+
   return NextResponse.json({
     van: van
       ? {
@@ -98,6 +125,7 @@ export async function GET() {
             batchNumber: b.batchNumber,
             expiryDate: b.expiryDate.toISOString(),
             quantityOnHand: b.quantityOnHand,
+            soldQuantity: soldByBatch.get(b.id) ?? 0,
             unitCost: b.unitCost.toString(),
           })),
         }

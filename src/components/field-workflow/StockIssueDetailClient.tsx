@@ -361,17 +361,17 @@ export function StockIssueDetailClient({
   return (
     <div className="space-y-6">
       <Card className="gap-0 overflow-hidden py-0">
-        <CardHeader className="bg-muted/40 flex flex-row flex-wrap items-center justify-between gap-3 border-b px-6 py-4">
-          <div className="flex items-center gap-2">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <ClipboardList className="text-primary size-4" />
-              <span>Stock Loaded Voucher Items</span>
-            </CardTitle>
-            {draftReloadItems.length > 0 && (
-              <Badge variant="secondary">Reload Draft Saved</Badge>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+        <CardHeader className="bg-muted/40 flex flex-col gap-3 border-b px-6 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <ClipboardList className="text-primary size-4" />
+                <span>Stock Loaded Voucher Items</span>
+              </CardTitle>
+              {draftReloadItems.length > 0 && (
+                <Badge variant="secondary">Reload Draft Saved</Badge>
+              )}
+            </div>
             {canShowReloadButton && (
               <Button
                 type="button"
@@ -383,12 +383,15 @@ export function StockIssueDetailClient({
                 Reload
               </Button>
             )}
-            {reloadMode && (
-              <>
+          </div>
+          {reloadMode && (
+            <div className="w-full space-y-2">
+              <div className="grid w-full grid-cols-2 gap-2">
                 <Button
                   type="button"
                   size="sm"
-                  variant="ghost"
+                  variant="outline"
+                  className="w-full"
                   disabled={isPending}
                   onClick={() => setReloadMode(false)}
                 >
@@ -398,24 +401,26 @@ export function StockIssueDetailClient({
                   type="button"
                   size="sm"
                   variant="outline"
+                  className="w-full"
                   disabled={isPending}
                   onClick={() => submitReload(true)}
                 >
                   <Save className="mr-1.5 h-4 w-4" />
                   Save Draft
                 </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={isPending}
-                  onClick={() => submitReload(false)}
-                >
-                  <RefreshCw className="mr-1.5 h-4 w-4" />
-                  {isPending ? "Reloading..." : "Confirm Reload"}
-                </Button>
-              </>
-            )}
-          </div>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                className="w-full"
+                disabled={isPending}
+                onClick={() => submitReload(false)}
+              >
+                <RefreshCw className="mr-1.5 h-4 w-4" />
+                {isPending ? "Reloading..." : "Confirm Reload"}
+              </Button>
+            </div>
+          )}
         </CardHeader>
 
         <CardContent className="p-0">

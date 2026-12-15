@@ -81,9 +81,9 @@ export default async function CustomerAccountOverviewPage() {
       </div>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-col items-start gap-3">
           <CardTitle className="text-base">Recent Orders</CardTitle>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Link
               href="/account/orders"
               className={buttonVariants({ variant: "outline", size: "sm" })}

@@ -13,12 +13,31 @@ const ALLOWED_FOLDERS = new Set([
   "avatars",
 ]);
 
-const ALLOWED_MIME_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "application/pdf",
+const ALLOWED_IMAGE_EXTS = new Set([
+  "jpg",
+  "jpeg",
+  "png",
+  "webp",
+  "gif",
+  "bmp",
+  "heic",
+  "heif",
+  "avif",
+  "tiff",
+  "tif",
 ]);
+
+function isSupportedUploadType(mime: string, filename: string): string | null {
+  const lower = mime.toLowerCase().trim();
+  if (lower === "image/jpg") return "image/jpeg";
+  if (lower.startsWith("image/")) return lower;
+  if (lower === "application/pdf") return "application/pdf";
+  const ext = filename.split(".").pop()?.toLowerCase() ?? "";
+  if (ALLOWED_IMAGE_EXTS.has(ext)) {
+    return ext === "jpg" ? "image/jpeg" : `image/${ext}`;
+  }
+  return null;
+}
 
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 
@@ -39,7 +58,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Forbidden folder for customer" }, { status: 403 });
     }
 
-    if (!(file instanceof File) || file.size === 0) {
+    if (!(file instanceof Blob) || file.size === 0) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
     if (file.size > MAX_BYTES) {
@@ -48,11 +67,12 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    const normalizedType =
-      file.type === "image/jpg" ? "image/jpeg" : file.type;
-    if (!ALLOWED_MIME_TYPES.has(normalizedType)) {
+    const fileName =
+      file instanceof File && file.name ? file.name : `upload-${Date.now()}.jpg`;
+    const normalizedType = isSupportedUploadType(file.type || "", fileName);
+    if (!normalizedType) {
       return NextResponse.json(
-        { error: "Unsupported file type. Allowed: JPEG, PNG, WebP, PDF." },
+        { error: "Unsupported file type. Please upload an image or PDF." },
         { status: 400 }
       );
     }
@@ -65,7 +85,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
     const blob = await put(`${folder}/${Date.now()}-${safeName}`, file, {
       access: "public",
       token: env.BLOB_READ_WRITE_TOKEN,

@@ -1,7 +1,10 @@
 import { requireActiveUser } from "@/lib/auth/session";
 import { ForbiddenError, requirePermission } from "@/lib/rbac/guards";
 import { can, canAny } from "@/lib/rbac/permissions";
-import { listStockReturns } from "@/features/field-workflow/queries";
+import {
+  listStockReturns,
+  listWorkflowSalesReps,
+} from "@/features/field-workflow/queries";
 import { getActiveWarehouseId } from "@/features/inventory/warehouse-helper";
 import { getWarehouseInventoryOverview } from "@/features/inventory/queries";
 import { IssuesReturnsClient } from "@/components/field-workflow/IssuesReturnsClient";
@@ -11,6 +14,7 @@ interface StockReturnsPageProps {
   searchParams: Promise<{
     from?: string;
     to?: string;
+    salesRep?: string;
   }>;
 }
 
@@ -44,20 +48,24 @@ export default async function StockReturnsPage({
   const toExclusive = validRange?.to
     ? new Date(validRange.to.getTime() + 24 * 60 * 60 * 1000)
     : undefined;
+  const salesUserId =
+    user.role !== Role.SALES ? params.salesRep?.trim() || undefined : undefined;
   const dateFilter = {
     from: validRange?.from,
     toExclusive,
+    salesUserId,
   };
 
   const canReadStock = can(user.role, "stock:read");
   if (canReadStock) requirePermission(user, "stock:read");
   const warehouseId = canReadStock ? await getActiveWarehouseId(user) : "";
 
-  const [returns, summary] = await Promise.all([
+  const [returns, summary, salesReps] = await Promise.all([
     listStockReturns(dateFilter),
     canReadStock
       ? getWarehouseInventoryOverview(warehouseId, user.role === Role.SALES)
       : Promise.resolve(null),
+    listWorkflowSalesReps(),
   ]);
 
   return (
@@ -82,6 +90,8 @@ export default async function StockReturnsPage({
       canCountReturns={can(user.role, "return:count")}
       canAcknowledgeReturns={can(user.role, "return:acknowledge")}
       initialTab="returns"
+      salesReps={salesReps}
+      initialSalesRepId={salesUserId ?? ""}
       initialDateRange={{
         from: validRange?.from?.toISOString().slice(0, 10),
         to: validRange?.to?.toISOString().slice(0, 10),

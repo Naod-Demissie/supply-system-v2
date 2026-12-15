@@ -4,6 +4,7 @@ import { can } from "@/lib/rbac/permissions";
 import {
   listStockRequests,
   listStockIssues,
+  listWorkflowSalesReps,
 } from "@/features/field-workflow/queries";
 import { getActiveWarehouseId } from "@/features/inventory/warehouse-helper";
 import { getWarehouseInventoryOverview } from "@/features/inventory/queries";
@@ -15,6 +16,7 @@ interface StockIssuesPageProps {
     from?: string;
     to?: string;
     tab?: string;
+    salesRep?: string;
   }>;
 }
 
@@ -40,9 +42,12 @@ export default async function StockIssuesPage({
   const toExclusive = validRange?.to
     ? new Date(validRange.to.getTime() + 24 * 60 * 60 * 1000)
     : undefined;
+  const salesUserId =
+    user.role !== Role.SALES ? params.salesRep?.trim() || undefined : undefined;
   const dateFilter = {
     from: validRange?.from,
     toExclusive,
+    salesUserId,
   };
   const canCreateIssue = can(user.role, "issue:create");
   const canCreateRequest =
@@ -52,7 +57,7 @@ export default async function StockIssuesPage({
   if (canReadStock) requirePermission(user, "stock:read");
   const warehouseId = canReadStock ? await getActiveWarehouseId(user) : "";
 
-  const [issues, requests, summary] = await Promise.all([
+  const [issues, requests, summary, salesReps] = await Promise.all([
     listStockIssues(dateFilter),
     canCreateRequest || canManageRequests
       ? listStockRequests(dateFilter, true)
@@ -60,6 +65,7 @@ export default async function StockIssuesPage({
     canReadStock
       ? getWarehouseInventoryOverview(warehouseId, user.role === Role.SALES)
       : Promise.resolve(null),
+    listWorkflowSalesReps(),
   ]);
 
   return (
@@ -85,6 +91,8 @@ export default async function StockIssuesPage({
       canCountReturns={false}
       canAcknowledgeReturns={false}
       initialTab="issues"
+      salesReps={salesReps}
+      initialSalesRepId={salesUserId ?? ""}
       initialDateRange={{
         from: validRange?.from?.toISOString().slice(0, 10),
         to: validRange?.to?.toISOString().slice(0, 10),

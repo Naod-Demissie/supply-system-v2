@@ -14,6 +14,19 @@ import { getProfilePhotoRouteUrl } from "@/lib/staff/profile-photo";
 export interface WorkflowDateFilter {
   from?: Date;
   toExclusive?: Date;
+  salesUserId?: string;
+}
+
+export async function listWorkflowSalesReps() {
+  const user = await requireActiveUser();
+  if (user.role === Role.SALES) {
+    return [];
+  }
+  return db.user.findMany({
+    where: { role: Role.SALES, isActive: true },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
+  });
 }
 
 export async function listStockRequests(
@@ -28,9 +41,12 @@ export async function listStockRequests(
   const where: Prisma.StockRequestWhereInput = {
     ...(user.role === Role.SALES
       ? { salesUserId: user.id, status: { not: "CONVERTED" } }
-      : pendingOnly
-        ? { status: "PENDING" }
-        : {}),
+      : {
+          ...(pendingOnly ? { status: "PENDING" } : {}),
+          ...(dateFilter.salesUserId
+            ? { salesUserId: dateFilter.salesUserId }
+            : {}),
+        }),
     ...(dateFilter.from || dateFilter.toExclusive
       ? {
           createdAt: {
@@ -108,9 +124,12 @@ export async function listStockIssues(dateFilter: WorkflowDateFilter = {}) {
   const where: Prisma.StockIssueWhereInput = {
     ...(user.role === Role.SALES
       ? { salesUserId: user.id }
-      : scope.all
-        ? {}
-        : { warehouseId: { in: scope.warehouseIds } }),
+      : {
+          ...(scope.all ? {} : { warehouseId: { in: scope.warehouseIds } }),
+          ...(dateFilter.salesUserId
+            ? { salesUserId: dateFilter.salesUserId }
+            : {}),
+        }),
     ...(dateFilter.from || dateFilter.toExclusive
       ? {
           createdAt: {
@@ -300,9 +319,12 @@ export async function listStockReturns(dateFilter: WorkflowDateFilter = {}) {
   const where: Prisma.StockReturnWhereInput = {
     ...(user.role === Role.SALES
       ? { salesUserId: user.id }
-      : scope.all
-        ? {}
-        : { warehouseId: { in: scope.warehouseIds } }),
+      : {
+          ...(scope.all ? {} : { warehouseId: { in: scope.warehouseIds } }),
+          ...(dateFilter.salesUserId
+            ? { salesUserId: dateFilter.salesUserId }
+            : {}),
+        }),
     ...(dateFilter.from || dateFilter.toExclusive
       ? {
           submittedAt: {

@@ -23,6 +23,13 @@ import { StaffAvatar } from "@/components/shared/StaffAvatar";
 import { useCalendarPreference } from "@/components/shared/useCalendarPreference";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import {
   acknowledgeStockReturnAction,
@@ -93,6 +100,8 @@ interface IssuesReturnsClientProps {
   canCountReturns: boolean;
   canAcknowledgeReturns: boolean;
   initialTab: "issues" | "returns";
+  salesReps?: Array<{ id: string; name: string }>;
+  initialSalesRepId?: string;
   initialDateRange: DateRangePickerValue;
 }
 
@@ -112,12 +121,15 @@ export function IssuesReturnsClient({
   canCountReturns,
   canAcknowledgeReturns,
   initialTab,
+  salesReps = [],
+  initialSalesRepId = "",
   initialDateRange,
 }: IssuesReturnsClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const calendarPreference = useCalendarPreference();
   const [dateRange, setDateRange] = useState(initialDateRange);
+  const [selectedSalesRepId, setSelectedSalesRepId] = useState(initialSalesRepId);
   const [isAcknowledging, startAcknowledgement] = useTransition();
   const [isRejecting, setIsRejecting] = useState(false);
   const [requestToReject, setRequestToReject] = useState<RequestRow | null>(
@@ -163,11 +175,32 @@ export function IssuesReturnsClient({
     updateQuery({
       from: value?.from,
       to: value?.to,
+      page: "1",
+    });
+  };
+
+  const handleSalesRepChange = (value: string) => {
+    const nextValue = value === "ALL" ? "" : value;
+    setSelectedSalesRepId(nextValue);
+    updateQuery({
+      salesRep: nextValue || undefined,
+      page: "1",
+    });
+  };
+
+  const handleClearFilters = () => {
+    setDateRange({});
+    setSelectedSalesRepId("");
+    updateQuery({
+      from: undefined,
+      to: undefined,
+      salesRep: undefined,
+      page: "1",
     });
   };
 
   const renderDateFilter = () => (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
       <DateRangePicker
         value={dateRange}
         onChange={handleDateRangeChange}
@@ -175,13 +208,39 @@ export function IssuesReturnsClient({
         placeholder={"Filter by date"}
         className="w-full sm:w-80"
       />
-      {(dateRange.from || dateRange.to) && (
+      {!isCashier && salesReps.length > 0 && (
+        <Select
+          value={selectedSalesRepId || "ALL"}
+          onValueChange={(value) => handleSalesRepChange(value ?? "ALL")}
+        >
+          <SelectTrigger
+            aria-label="Filter by sales rep"
+            className="w-full sm:w-60"
+          >
+            <SelectValue placeholder="All sales reps">
+              {selectedSalesRepId
+                ? (salesReps.find((rep) => rep.id === selectedSalesRepId)?.name ??
+                  "All sales reps")
+                : "All sales reps"}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">All sales reps</SelectItem>
+            {salesReps.map((rep) => (
+              <SelectItem key={rep.id} value={rep.id}>
+                {rep.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+      {(dateRange.from || dateRange.to || selectedSalesRepId) && (
         <Button
           type="button"
           variant="ghost"
           size="sm"
           className="w-full sm:w-auto"
-          onClick={() => handleDateRangeChange(undefined)}
+          onClick={handleClearFilters}
         >
           {"Clear filters"}
         </Button>
