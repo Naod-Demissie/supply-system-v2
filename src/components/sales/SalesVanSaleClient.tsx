@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createFieldSaleAction } from "@/features/field/actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -33,11 +34,9 @@ import { CustomerSource } from "@prisma/client";
 import { toast } from "sonner";
 import {
   Banknote,
-  CheckCircle2,
   CreditCard,
   Landmark,
   Plus,
-  Share2,
   ShoppingBag,
   Trash2,
   Upload,
@@ -77,6 +76,7 @@ interface SaleLine {
   productId: string;
   productUnitId: string;
   quantity: number;
+  quantityInput?: string;
 }
 
 function availableInUnit(
@@ -122,6 +122,7 @@ export function SalesVanSaleClient({
   initialCustomerId?: string;
   visitId?: string;
 }) {
+  const router = useRouter();
   const locale = "en";
   const [customerList, setCustomerList] = useState<FieldCustomer[]>(customers);
   const [createCustomerOpen, setCreateCustomerOpen] = useState(false);
@@ -143,10 +144,6 @@ export function SalesVanSaleClient({
   const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
-  const [saleResult, setSaleResult] = useState<{
-    id: string;
-    number: string;
-  } | null>(null);
 
   const selectedCustomer = customerList.find(
     (customer) => customer.id === customerId
@@ -270,6 +267,11 @@ export function SalesVanSaleClient({
       return;
     }
 
+    if (lines.some((line) => line.quantity < 1)) {
+      toast.error("Quantity must be at least 1 for every item.");
+      return;
+    }
+
     const requestKey = idempotencyKey ?? crypto.randomUUID();
     setIdempotencyKey(requestKey);
     setBusy(true);
@@ -298,8 +300,9 @@ export function SalesVanSaleClient({
         return;
       }
       if (res?.data?.id && res.data.number) {
-        setSaleResult({ id: res.data.id, number: res.data.number });
-        toast.success("Sale recorded");
+        toast.success(`Sale recorded (${res.data.number})`);
+        router.push("/sales");
+        router.refresh();
       }
     } catch {
       toast.error("Could not record the sale. Please try again.");
@@ -307,73 +310,6 @@ export function SalesVanSaleClient({
       setBusy(false);
     }
   };
-
-  const shareInvoice = async () => {
-    if (!saleResult) return;
-    const invoiceUrl = new URL(
-      `/api/sales/${saleResult.id}/pdf`,
-      window.location.origin
-    ).toString();
-    if (navigator.share) {
-      await navigator.share({
-        title: "Sales invoice",
-        text: `Sales invoice ${saleResult.number}`,
-        url: invoiceUrl,
-      });
-      return;
-    }
-    await navigator.clipboard.writeText(invoiceUrl);
-    toast.success("Invoice link copied.");
-  };
-
-  if (saleResult) {
-    return (
-      <Card className="border-primary/20 overflow-hidden">
-        <div className="bg-primary/5 px-5 py-6 text-center">
-          <CheckCircle2 className="text-primary mx-auto h-12 w-12" />
-          <h1 className="mt-3 text-xl font-bold">{"Sale recorded"}</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            {`Invoice ${saleResult.number}`}
-          </p>
-        </div>
-        <CardContent className="grid gap-3 p-5 sm:grid-cols-2">
-          <a
-            className={buttonVariants({ className: "h-11 w-full" })}
-            href={`/api/sales/${saleResult.id}/pdf`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {"Download invoice"}
-          </a>
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 w-full"
-            onClick={() => void shareInvoice()}
-          >
-            <Share2 className="mr-2 h-4 w-4" />
-            {"Share invoice"}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-11 sm:col-span-2"
-            onClick={() => {
-              setSaleResult(null);
-              setLines(getDefaultVanLines(products));
-              setProofUrl("");
-              setProofName("");
-              setReference("");
-              setNotes("");
-              setIdempotencyKey(null);
-            }}
-          >
-            {"Start another sale"}
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
 
   return (
     <>
@@ -740,20 +676,47 @@ export function SalesVanSaleClient({
                         type="number"
                         min={1}
                         max={Math.max(1, maxQuantity)}
-                        value={line.quantity}
+                        value={line.quantityInput ?? String(line.quantity)}
                         onChange={(e) => {
-                          const parsed = Number(e.target.value) || 1;
-                          const clamped = Math.min(
-                            Math.max(1, parsed),
+                          const raw = e.target.value;
+                          const next = [...lines];
+                          if (raw === "") {
+                            next[idx] = {
+                              ...line,
+                              quantity: 0,
+                              quantityInput: "",
+                            };
+                          } else {
+                            const parsed = Math.floor(Number(raw));
+                            if (Number.isNaN(parsed)) return;
+                            const clamped = Math.min(
+                              Math.max(0, parsed),
+                              Math.max(1, maxQuantity)
+                            );
+                            next[idx] = {
+                              ...line,
+                              quantity: clamped,
+                              quantityInput:
+                                parsed > Math.max(1, maxQuantity)
+                                  ? String(clamped)
+                                  : raw,
+                            };
+                          }
+                          setLines(next);
+                          invalidateRequest();
+                        }}
+                        onBlur={() => {
+                          const normalized = Math.min(
+                            Math.max(1, line.quantity || 1),
                             Math.max(1, maxQuantity)
                           );
                           const next = [...lines];
                           next[idx] = {
                             ...line,
-                            quantity: clamped,
+                            quantity: normalized,
+                            quantityInput: undefined,
                           };
                           setLines(next);
-                          invalidateRequest();
                         }}
                         className="bg-card h-9 font-mono"
                       />

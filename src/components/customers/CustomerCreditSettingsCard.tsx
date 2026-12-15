@@ -69,23 +69,35 @@ export function CustomerCreditSettingsCard({
             <Label htmlFor="creditEnabled">Credit Enabled</Label>
           </div>
           <div className="space-y-1.5">
-            <Label>Credit Limit (ETB)</Label>
+            <Label
+              htmlFor="creditLimit"
+              className={!creditEnabled ? "text-muted-foreground" : undefined}
+            >
+              Credit Limit (ETB)
+            </Label>
             <Input
+              id="creditLimit"
               type="number"
               min={0}
               step="0.01"
-              disabled={!canEdit}
+              disabled={!canEdit || !creditEnabled}
               value={creditLimit}
               onChange={(e) => setCreditLimit(e.target.value)}
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Terms (Days)</Label>
+            <Label
+              htmlFor="creditTermsDays"
+              className={!creditEnabled ? "text-muted-foreground" : undefined}
+            >
+              Terms (Days)
+            </Label>
             <Input
+              id="creditTermsDays"
               type="number"
               min={0}
               max={365}
-              disabled={!canEdit}
+              disabled={!canEdit || !creditEnabled}
               value={creditTermsDays}
               onChange={(e) => setCreditTermsDays(e.target.value)}
             />

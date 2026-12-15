@@ -36,6 +36,7 @@ export function StockIssueReceiptClient({
     }
     return m;
   });
+  const [qtyInputs, setQtyInputs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const productGroups = groupItemsByProduct(issue.items);
 
@@ -92,13 +93,29 @@ export function StockIssueReceiptClient({
                       <Input
                         type="number"
                         min={0}
-                        value={qtys[item.id] ?? item.quantity}
-                        onChange={(e) =>
-                          setQtys({
-                            ...qtys,
-                            [item.id]: Math.max(0, Number(e.target.value) || 0),
-                          })
-                        }
+                        value={qtyInputs[item.id] ?? String(qtys[item.id] ?? item.quantity)}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          setQtyInputs((prev) => ({ ...prev, [item.id]: raw }));
+                          if (raw === "") {
+                            setQtys((prev) => ({ ...prev, [item.id]: 0 }));
+                          } else {
+                            const parsed = Math.floor(Number(raw));
+                            if (!Number.isNaN(parsed)) {
+                              setQtys((prev) => ({
+                                ...prev,
+                                [item.id]: Math.max(0, parsed),
+                              }));
+                            }
+                          }
+                        }}
+                        onBlur={() => {
+                          setQtyInputs((prev) => {
+                            const next = { ...prev };
+                            delete next[item.id];
+                            return next;
+                          });
+                        }}
                         className="w-24 text-right"
                       />
                     ) : (

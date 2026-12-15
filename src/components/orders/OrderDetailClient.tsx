@@ -88,6 +88,7 @@ export function OrderDetailClient({
     }
     return map;
   });
+  const [qtyInputs, setQtyInputs] = useState<Record<string, string>>({});
   const [cancelReason, setCancelReason] = useState("");
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [dispatchDialogOpen, setDispatchDialogOpen] = useState(false);
@@ -240,19 +241,45 @@ export function OrderDetailClient({
                                 type="number"
                                 min={0}
                                 max={item.quantity}
-                                value={qtys[item.id] ?? item.quantity}
-                                onChange={(e) =>
-                                  setQtys({
-                                    ...qtys,
-                                    [item.id]: Math.max(
-                                      0,
-                                      Math.min(
-                                        item.quantity,
-                                        Number(e.target.value) || 0
-                                      )
-                                    ),
-                                  })
+                                value={
+                                  qtyInputs[item.id] ??
+                                  String(qtys[item.id] ?? item.quantity)
                                 }
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  if (raw === "") {
+                                    setQtyInputs((prev) => ({
+                                      ...prev,
+                                      [item.id]: "",
+                                    }));
+                                    setQtys((prev) => ({ ...prev, [item.id]: 0 }));
+                                  } else {
+                                    const parsed = Math.floor(Number(raw));
+                                    if (Number.isNaN(parsed)) return;
+                                    const clamped = Math.max(
+                                      0,
+                                      Math.min(item.quantity, parsed)
+                                    );
+                                    setQtyInputs((prev) => ({
+                                      ...prev,
+                                      [item.id]:
+                                        parsed > item.quantity
+                                          ? String(clamped)
+                                          : raw,
+                                    }));
+                                    setQtys((prev) => ({
+                                      ...prev,
+                                      [item.id]: clamped,
+                                    }));
+                                  }
+                                }}
+                                onBlur={() => {
+                                  setQtyInputs((prev) => {
+                                    const next = { ...prev };
+                                    delete next[item.id];
+                                    return next;
+                                  });
+                                }}
                                 className="ml-auto w-20 text-right"
                               />
                             ) : (
@@ -333,19 +360,45 @@ export function OrderDetailClient({
                               type="number"
                               min={0}
                               max={item.quantity}
-                              value={qtys[item.id] ?? item.quantity}
-                              onChange={(e) =>
-                                setQtys({
-                                  ...qtys,
-                                  [item.id]: Math.max(
-                                    0,
-                                    Math.min(
-                                      item.quantity,
-                                      Number(e.target.value) || 0
-                                    )
-                                  ),
-                                })
+                              value={
+                                qtyInputs[item.id] ??
+                                String(qtys[item.id] ?? item.quantity)
                               }
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                if (raw === "") {
+                                  setQtyInputs((prev) => ({
+                                    ...prev,
+                                    [item.id]: "",
+                                  }));
+                                  setQtys((prev) => ({ ...prev, [item.id]: 0 }));
+                                } else {
+                                  const parsed = Math.floor(Number(raw));
+                                  if (Number.isNaN(parsed)) return;
+                                  const clamped = Math.max(
+                                    0,
+                                    Math.min(item.quantity, parsed)
+                                  );
+                                  setQtyInputs((prev) => ({
+                                    ...prev,
+                                    [item.id]:
+                                      parsed > item.quantity
+                                        ? String(clamped)
+                                        : raw,
+                                  }));
+                                  setQtys((prev) => ({
+                                    ...prev,
+                                    [item.id]: clamped,
+                                  }));
+                                }
+                              }}
+                              onBlur={() => {
+                                setQtyInputs((prev) => {
+                                  const next = { ...prev };
+                                  delete next[item.id];
+                                  return next;
+                                });
+                              }}
                               className="mt-1 h-8 w-full text-right"
                             />
                           ) : (
