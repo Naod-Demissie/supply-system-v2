@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +19,7 @@ import {
   AlertCircle,
   AlertTriangle,
   Loader2,
+  Package,
   XCircle,
 } from "lucide-react";
 import { RecordPageHeader } from "@/components/shared/RecordPageHeader";
@@ -44,10 +46,13 @@ interface CountLine {
     expiryDate: Date | string;
     product: {
       id: string;
-      genericName: string;
+      name?: string;
+      genericName?: string;
       brandName: string | null;
-      strength: string | null;
+      size?: string | null;
+      strength?: string | null;
       baseUnitName: string;
+      imageUrl?: string | null;
       units?: Array<{
         id: string;
         name: string;
@@ -254,7 +259,13 @@ export function StockCountWorksheet({
     if (!search) return true;
     const q = search.toLowerCase();
     const matchesBatch = l.batch.batchNumber.toLowerCase().includes(q);
-    const matchesGeneric = l.batch.product.genericName.toLowerCase().includes(q);
+    const matchesGeneric = (
+      l.batch.product.name ??
+      l.batch.product.genericName ??
+      ""
+    )
+      .toLowerCase()
+      .includes(q);
     const matchesBrand = Boolean(
       l.batch.product.brandName &&
         l.batch.product.brandName.toLowerCase().includes(q)
@@ -451,16 +462,45 @@ export function StockCountWorksheet({
               return (
                 <tr key={line.id} className="hover:bg-muted/20">
                   <td className="px-4 py-3">
-                    <div className="text-foreground font-semibold">
-                      {line.batch.product.genericName}
-                    </div>
-                    <div className="text-muted-foreground flex gap-1.5 text-xs">
-                      {line.batch.product.strength && (
-                        <span>{line.batch.product.strength}</span>
-                      )}
-                      {line.batch.product.brandName && (
-                        <span>• {line.batch.product.brandName}</span>
-                      )}
+                    <div className="flex items-center gap-3">
+                      <div className="bg-muted/40 relative size-10 shrink-0 overflow-hidden rounded-md">
+                        {line.batch.product.imageUrl ? (
+                          <Image
+                            src={line.batch.product.imageUrl}
+                            alt={
+                              line.batch.product.name ??
+                              line.batch.product.genericName ??
+                              "Product"
+                            }
+                            fill
+                            unoptimized
+                            sizes="40px"
+                            className="object-cover"
+                          />
+                        ) : (
+                          <div className="text-muted-foreground flex h-full w-full items-center justify-center">
+                            <Package className="size-4 opacity-40" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-foreground font-semibold">
+                          {line.batch.product.name ??
+                            line.batch.product.genericName}
+                        </div>
+                        <div className="text-muted-foreground flex gap-1.5 text-xs">
+                          {(line.batch.product.size ??
+                            line.batch.product.strength) && (
+                            <span>
+                              {line.batch.product.size ??
+                                line.batch.product.strength}
+                            </span>
+                          )}
+                          {line.batch.product.brandName && (
+                            <span>• {line.batch.product.brandName}</span>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </td>
 
@@ -591,17 +631,44 @@ export function StockCountWorksheet({
             return (
               <div key={line.id} className="p-3 space-y-2.5 bg-card">
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="font-semibold text-sm text-foreground">
-                      {line.batch.product.genericName}
-                    </h3>
-                    <div className="text-muted-foreground text-xs flex gap-1 mt-0.5">
-                      {line.batch.product.strength && (
-                        <span>{line.batch.product.strength}</span>
+                  <div className="flex min-w-0 items-start gap-3">
+                    <div className="bg-muted/40 relative size-12 shrink-0 overflow-hidden rounded-md">
+                      {line.batch.product.imageUrl ? (
+                        <Image
+                          src={line.batch.product.imageUrl}
+                          alt={
+                            line.batch.product.name ??
+                            line.batch.product.genericName ??
+                            "Product"
+                          }
+                          fill
+                          unoptimized
+                          sizes="48px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="text-muted-foreground flex h-full w-full items-center justify-center">
+                          <Package className="size-5 opacity-40" />
+                        </div>
                       )}
-                      {line.batch.product.brandName && (
-                        <span>• {line.batch.product.brandName}</span>
-                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="font-semibold text-sm text-foreground">
+                        {line.batch.product.name ??
+                          line.batch.product.genericName}
+                      </h3>
+                      <div className="text-muted-foreground text-xs flex gap-1 mt-0.5">
+                        {(line.batch.product.size ??
+                          line.batch.product.strength) && (
+                          <span>
+                            {line.batch.product.size ??
+                              line.batch.product.strength}
+                          </span>
+                        )}
+                        {line.batch.product.brandName && (
+                          <span>• {line.batch.product.brandName}</span>
+                        )}
+                      </div>
                     </div>
                   </div>
                   <Badge variant="outline" className="font-mono text-xs">

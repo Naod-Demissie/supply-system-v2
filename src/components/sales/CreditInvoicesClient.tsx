@@ -5,8 +5,11 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { DateFilterDropdown } from "@/components/shared/DateFilterDropdown";
 import { TableEmptyState } from "@/components/shared/TableEmptyState";
+import { TableFilterToolbar } from "@/components/shared/TableFilterToolbar";
 import { TablePagination } from "@/components/shared/TablePagination";
+import { TableSelectFilter } from "@/components/shared/TableSelectFilter";
 import { TableSortHeader } from "@/components/shared/TableSortHeader";
 import { formatETB } from "@/lib/money";
 
@@ -36,6 +39,9 @@ interface CreditInvoicesClientProps {
   totalCount: number;
   page: number;
   pageSize: number;
+  accessibleWarehouses: Array<{ id: string; name: string; code: string }>;
+  salesReps: Array<{ id: string; name: string }>;
+  canFilterSoldBy: boolean;
 }
 
 export function CreditInvoicesClient({
@@ -43,23 +49,60 @@ export function CreditInvoicesClient({
   totalCount,
   page,
   pageSize,
+  accessibleWarehouses,
+  salesReps,
+  canFilterSoldBy,
 }: CreditInvoicesClientProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
+  const search = searchParams.get("search") ?? "";
+  const filterWarehouse = searchParams.get("warehouseId") ?? "ALL";
+  const filterSoldBy = searchParams.get("soldById") ?? "ALL";
+  const filterStatus = searchParams.get("invoiceStatus") ?? "ALL";
+  const filterDate = searchParams.get("date") ?? "";
+  const filterDateFrom = searchParams.get("dateFrom") ?? "";
+  const filterDateTo = searchParams.get("dateTo") ?? "";
   const sortBy = searchParams.get("sortBy") ?? "soldAt";
   const sortDirection = searchParams.get("sortDirection") ?? "desc";
+
+  const updateFilters = (updates: Record<string, string | null>) => {
+    const params = new URLSearchParams(searchParams.toString());
+    Object.entries(updates).forEach(([key, value]) => {
+      if (value) params.set(key, value);
+      else params.delete(key);
+    });
+    params.set("page", "1");
+    startTransition(() => router.replace(`${pathname}?${params.toString()}`));
+  };
+
+  const resetFilters = () => {
+    const params = new URLSearchParams(searchParams.toString());
+    [
+      "search",
+      "warehouseId",
+      "soldById",
+      "invoiceStatus",
+      "date",
+      "dateFrom",
+      "dateTo",
+      "page",
+      "sortBy",
+      "sortDirection",
+    ].forEach((key) => params.delete(key));
+    startTransition(() =>
+      router.replace(
+        params.size ? `${pathname}?${params.toString()}` : pathname
+      )
+    );
+  };
 
   const changeSort = (field: string) => {
     const direction =
       sortBy === field && sortDirection === "asc" ? "desc" : "asc";
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("sortBy", field);
-    params.set("sortDirection", direction);
-    params.set("page", "1");
-    startTransition(() => router.replace(`${pathname}?${params.toString()}`));
+    updateFilters({ sortBy: field, sortDirection: direction });
   };
 
   const changePage = (nextPage: number) => {
@@ -77,16 +120,84 @@ export function CreditInvoicesClient({
 
   return (
     <div className="space-y-4">
-      {invoices.length === 0 ? (
-        <section className="bg-card overflow-hidden rounded-xl border">
+      <TableFilterToolbar
+        search={search}
+        onSearchChange={(value) =>
+          updateFilters({ search: value.trim() || null })
+        }
+        searchPlaceholder="Search invoice # or customer..."
+        isFiltered={Boolean(
+          search ||
+            filterWarehouse !== "ALL" ||
+            filterSoldBy !== "ALL" ||
+            filterStatus !== "ALL" ||
+            filterDate ||
+            filterDateFrom ||
+            filterDateTo
+        )}
+        resetLabel="Clear filters"
+        onReset={resetFilters}
+        isLoading={isPending}
+      >
+        {accessibleWarehouses.length > 1 && (
+          <TableSelectFilter
+            label="Warehouse"
+            value={filterWarehouse}
+            options={[
+              { value: "ALL", label: "All Warehouses" },
+              ...accessibleWarehouses.map((warehouse) => ({
+                value: warehouse.id,
+                label: `${warehouse.name} (${warehouse.code})`,
+              })),
+            ]}
+            onValueChange={(value) =>
+              updateFilters({ warehouseId: value === "ALL" ? null : value })
+            }
+          />
+        )}
+        {canFilterSoldBy && salesReps.length > 0 && (
+          <TableSelectFilter
+            label="Sold By"
+            value={filterSoldBy}
+            options={[
+              { value: "ALL", label: "All Sales Reps" },
+              ...salesReps.map((rep) => ({ value: rep.id, label: rep.name })),
+            ]}
+            onValueChange={(value) =>
+              updateFilters({ soldById: value === "ALL" ? null : value })
+            }
+          />
+        )}
+        <TableSelectFilter
+          label="Status"
+          value={filterStatus}
+          options={[
+            { value: "ALL", label: "All Statuses" },
+            { value: "UNPAID", label: "Unpaid" },
+            { value: "PARTIAL", label: "Partial" },
+            { value: "OVERDUE", label: "Overdue" },
+            { value: "PAID", label: "Paid" },
+            { value: "VOIDED", label: "Voided" },
+          ]}
+          onValueChange={(value) =>
+            updateFilters({ invoiceStatus: value === "ALL" ? null : value })
+          }
+        />
+        <DateFilterDropdown
+          date={filterDate}
+          dateFrom={filterDateFrom}
+          dateTo={filterDateTo}
+          onChange={updateFilters}
+        />
+      </TableFilterToolbar>
+
+      <section className="bg-card overflow-hidden rounded-xl border">
+        {invoices.length === 0 ? (
           <div className="p-6">
             <TableEmptyState title="No credit invoices found." />
           </div>
-        </section>
-      ) : (
-        <>
-          <section className="bg-card hidden overflow-hidden rounded-xl border md:block">
-            <div className="overflow-x-auto">
+        ) : (
+          <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] text-sm">
               <thead className="bg-muted/40 text-muted-foreground border-b text-left text-xs font-semibold uppercase">
                 <tr>
@@ -223,81 +334,8 @@ export function CreditInvoicesClient({
               </tbody>
             </table>
           </div>
-          </section>
-          <div className="space-y-3 md:hidden">
-            {invoices.map((inv) => {
-              const statusLabel =
-                inv.status !== "COMPLETED"
-                  ? "Voided"
-                  : inv.amountDue <= 0
-                    ? "Paid"
-                    : inv.isOverdue
-                      ? "Overdue"
-                      : inv.amountPaid > 0
-                        ? "Partial"
-                        : "Unpaid";
-              const statusVariant =
-                inv.status !== "COMPLETED" || inv.isOverdue
-                  ? "destructive"
-                  : inv.amountDue <= 0
-                    ? "secondary"
-                    : "outline";
-
-              return (
-                <Link
-                  key={inv.id}
-                  href={`/sales/${inv.id}`}
-                  className="bg-card hover:bg-muted/30 block space-y-2.5 rounded-lg border p-4 shadow-xs transition-colors"
-                >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-primary inline-flex items-center gap-1.5 font-mono text-sm font-bold">
-                          <FileText className="h-4 w-4" />
-                          {inv.number}
-                        </span>
-                        <Badge variant={statusVariant}>{statusLabel}</Badge>
-                      </div>
-                      <div className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs">
-                        <span className="font-medium text-foreground">
-                          {inv.customer.businessName}
-                        </span>
-                        <span>· {inv.soldBy.name}</span>
-                        <span>· {inv.soldAt.slice(0, 10)}</span>
-                        {inv.dueDate && (
-                          <span>· Due {inv.dueDate.slice(0, 10)}</span>
-                        )}
-                      </div>
-                      <div className="grid grid-cols-3 gap-2 border-t pt-2 text-xs">
-                        <div>
-                          <span className="text-muted-foreground block">
-                            Total
-                          </span>
-                          <span className="font-mono font-medium">
-                            {formatETB(inv.total)}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground block">
-                            Paid
-                          </span>
-                          <span className="font-mono text-emerald-600 dark:text-emerald-400">
-                            {formatETB(inv.amountPaid)}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground block">
-                            Due
-                          </span>
-                          <span className="font-mono font-bold">
-                            {formatETB(inv.amountDue)}
-                          </span>
-                        </div>
-                      </div>
-                  </Link>
-                );
-              })}
-          </div>
-        </>
-      )}
+        )}
+      </section>
 
       <TablePagination
         page={page}

@@ -16,6 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { CollectPaymentDialog } from "./CollectPaymentDialog";
+import type { BankAccountSelectItem } from "@/components/sales/BankAccountSelect";
 import { EditCreditCustomerDialog } from "./EditCreditCustomerDialog";
 import { CreateCustomerDialog } from "@/components/sales/CreateCustomerDialog";
 import { TableFilterToolbar } from "@/components/shared/TableFilterToolbar";
@@ -45,6 +46,7 @@ export interface CreditAccountListViewProps {
   totalOutstanding: string;
   accountCount: number;
   accountsWithDebt: number;
+  bankAccounts?: BankAccountSelectItem[];
   locale?: "en" | "am";
 }
 
@@ -57,6 +59,7 @@ export function CreditAccountListView({
   totalOutstanding,
   accountCount,
   accountsWithDebt,
+  bankAccounts = [],
   locale = "en",
 }: CreditAccountListViewProps) {
   const router = useRouter();
@@ -357,6 +360,7 @@ export function CreditAccountListView({
           open={!!collectAccount}
           onOpenChange={(open) => !open && setCollectAccount(null)}
           account={collectAccount}
+          bankAccounts={bankAccounts}
           onSuccess={() => router.refresh()}
         />
       )}

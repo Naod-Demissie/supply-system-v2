@@ -23,6 +23,7 @@ export default async function OrderDetailPage({
       order={serializeForClient(data.order)}
       warehouses={data.warehouses}
       salesReps={data.salesReps}
+      bankAccounts={data.bankAccounts}
       stockMap={data.stockMap}
       todayIssueBySalesRep={data.todayIssueBySalesRep}
       permissions={{

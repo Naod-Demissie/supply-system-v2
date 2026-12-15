@@ -192,8 +192,26 @@ export const collectCreditPaymentAction = permissionAction("customer:collect")
           customerId: account.id,
           amount: paymentAmount,
           method: parsedInput.method,
+          bankAccountId:
+            parsedInput.method === "BANK_TRANSFER" && parsedInput.bankAccountId
+              ? parsedInput.bankAccountId
+              : null,
           reference: parsedInput.reference || null,
           notes: parsedInput.notes || null,
+          verification:
+            parsedInput.method === "BANK_TRANSFER" && parsedInput.chekiVerified
+              ? "VERIFIED"
+              : parsedInput.method === "BANK_TRANSFER"
+                ? "PENDING"
+                : "NOT_REQUIRED",
+          verifiedById:
+            parsedInput.method === "BANK_TRANSFER" && parsedInput.chekiVerified
+              ? ctx.user.id
+              : null,
+          verifiedAt:
+            parsedInput.method === "BANK_TRANSFER" && parsedInput.chekiVerified
+              ? new Date()
+              : null,
           receivedById: ctx.user.id,
         },
       });

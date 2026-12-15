@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { PhoneInput } from "@/components/shared/PhoneInput";
 import { DatePicker } from "@/components/shared/DatePicker";
 import { BankLogo } from "@/components/sales/BankAccountSelect";
+import { resolveChekiBankForAccount } from "@/lib/constants/supplier-accounts";
 import { ETHIOPIAN_REGIONS } from "@/lib/constants/ethiopia";
 import { Copy, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -67,6 +68,10 @@ export function CheckoutClient({
   });
 
   const [paymentMethod, setPaymentMethod] = useState<"CASH" | "BANK_TRANSFER">("CASH");
+  const [selectedBankAccountId, setSelectedBankAccountId] = useState<string>(
+    bankAccounts[0]?.id ?? ""
+  );
+  const [paymentReference, setPaymentReference] = useState("");
   const [paymentProofUrl, setPaymentProofUrl] = useState("");
   const [uploadingProof, setUploadingProof] = useState(false);
   const [customerNote, setCustomerNote] = useState("");
@@ -134,6 +139,14 @@ export function CheckoutClient({
         res = await placeOnlineOrderAction({
           addressId: selectedAddressId,
           paymentMethod,
+          bankAccountId:
+            paymentMethod === "BANK_TRANSFER"
+              ? selectedBankAccountId || undefined
+              : undefined,
+          paymentReference:
+            paymentMethod === "BANK_TRANSFER"
+              ? paymentReference.trim() || undefined
+              : undefined,
           paymentProofUrl,
           customerNote,
           requestedDeliveryDate,
@@ -314,43 +327,88 @@ export function CheckoutClient({
             {paymentMethod === "BANK_TRANSFER" && (
               <div className="space-y-4 rounded-lg border bg-muted/30 p-4 text-xs">
                 <p className="text-muted-foreground">
-                  Transfer on delivery confirmation or in advance, then upload the receipt screenshot.
+                  Select the account you transferred to, enter your transaction reference (if available), and upload the receipt screenshot.
                 </p>
                 {bankAccounts.length > 0 && (
                   <div className="space-y-2">
-                    {bankAccounts.map((acc) => (
-                      <div
-                        key={acc.id}
-                        className="flex items-center justify-between rounded border bg-card p-2.5"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <BankLogo bankName={acc.bankName || acc.name} size="md" />
-                          <div className="min-w-0">
-                            <p className="font-semibold truncate">
-                              {acc.bankName || acc.name}
-                            </p>
-                            <p className="font-mono text-muted-foreground truncate">
-                              {acc.accountNumber} ({acc.name})
-                            </p>
-                          </div>
-                        </div>
-                        {acc.accountNumber && (
-                          <Button
-                            type="button"
-                            size="icon-xs"
-                            variant="ghost"
-                            onClick={() => {
-                              navigator.clipboard.writeText(acc.accountNumber!);
-                              toast.success("Copied account number");
+                    <Label className="text-xs font-medium">Transfer Destination Account</Label>
+                    <div className="space-y-2">
+                      {bankAccounts.map((acc) => {
+                        const isSelected = selectedBankAccountId === acc.id;
+                        return (
+                          <div
+                            key={acc.id}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => setSelectedBankAccountId(acc.id)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                setSelectedBankAccountId(acc.id);
+                              }
                             }}
+                            className={`flex cursor-pointer items-center justify-between rounded-lg border bg-card p-2.5 transition-colors ${
+                              isSelected
+                                ? "border-primary ring-1 ring-primary/40 bg-primary/5"
+                                : "hover:border-primary/40"
+                            }`}
                           >
-                            <Copy className="h-3.5 w-3.5" />
-                          </Button>
-                        )}
-                      </div>
-                    ))}
+                            <div className="flex items-center gap-3 min-w-0">
+                              <input
+                                type="radio"
+                                name="checkout-bank-account"
+                                checked={isSelected}
+                                onChange={() => setSelectedBankAccountId(acc.id)}
+                                className="h-3.5 w-3.5 accent-primary"
+                              />
+                              <BankLogo bankName={acc.bankName || acc.name} size="md" />
+                              <div className="min-w-0">
+                                <p className="font-semibold truncate">
+                                  {acc.bankName || acc.name}
+                                </p>
+                                <p className="font-mono text-muted-foreground truncate">
+                                  {acc.accountNumber} ({acc.name})
+                                </p>
+                              </div>
+                            </div>
+                            {acc.accountNumber && (
+                              <Button
+                                type="button"
+                                size="icon-xs"
+                                variant="ghost"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigator.clipboard.writeText(acc.accountNumber!);
+                                  toast.success("Copied account number");
+                                }}
+                              >
+                                <Copy className="h-3.5 w-3.5" />
+                              </Button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="checkout-payment-ref" className="text-xs font-medium">
+                    Transaction Reference / Receipt ID (Recommended)
+                  </Label>
+                  <Input
+                    id="checkout-payment-ref"
+                    value={paymentReference}
+                    onChange={(e) => setPaymentReference(e.target.value)}
+                    placeholder={
+                      resolveChekiBankForAccount(
+                        bankAccounts.find((a) => a.id === selectedBankAccountId)?.bankName ||
+                          bankAccounts.find((a) => a.id === selectedBankAccountId)?.name
+                      ).refPlaceholder
+                    }
+                    className="h-9 bg-card font-mono text-xs"
+                  />
+                </div>
 
                 <div className="space-y-2">
                   <Label>Payment Screenshot / Receipt *</Label>

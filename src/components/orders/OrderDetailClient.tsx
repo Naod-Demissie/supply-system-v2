@@ -32,8 +32,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Check, X, Truck, Package, PackageCheck } from "lucide-react";
+import { Check, X, Truck, Package, PackageCheck, CheckCircle2, ExternalLink } from "lucide-react";
 import { PdfActions } from "@/components/shared/PdfActions";
+import {
+  BankAccountSelect,
+  BankLogo,
+  type BankAccountSelectItem,
+} from "@/components/sales/BankAccountSelect";
+import { ChekiVerifyCard } from "@/components/payments/ChekiVerifyCard";
+import type { ChekiVerifyResult } from "@/lib/cheki";
 
 interface OrderDetailProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -44,6 +51,7 @@ interface OrderDetailProps {
     name: string;
     ownedVanWarehouse: { id: string; name: string; code: string } | null;
   }>;
+  bankAccounts: BankAccountSelectItem[];
   stockMap: Record<string, Record<string, number>>;
   todayIssueBySalesRep: Record<
     string,
@@ -61,6 +69,7 @@ export function OrderDetailClient({
   order,
   warehouses,
   salesReps,
+  bankAccounts,
   stockMap,
   todayIssueBySalesRep,
   permissions,
@@ -85,7 +94,32 @@ export function OrderDetailClient({
   const [codCollected, setCodCollected] = useState(
     order.paymentMethod === "CASH"
   );
+  const [selectedBankAccountId, setSelectedBankAccountId] = useState<string>(
+    order.bankAccountId || bankAccounts[0]?.id || ""
+  );
+  const [paymentReference, setPaymentReference] = useState<string>(
+    order.paymentReference || ""
+  );
+  const [chekiResult, setChekiResult] = useState<ChekiVerifyResult | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const selectedBankAccount =
+    bankAccounts.find((a) => a.id === selectedBankAccountId) ||
+    order.bankAccount ||
+    null;
+  const savedVerifiedData = order.paymentVerifiedData as
+    | {
+        verified?: boolean;
+        bank?: string;
+        reference?: string;
+        amount?: number;
+        currency?: string;
+        senderName?: string;
+        receiverName?: string;
+        date?: string;
+        sourceUrl?: string;
+      }
+    | null;
 
   const addr = order.addressSnapshot as Record<string, string> | null;
 
@@ -526,6 +560,26 @@ export function OrderDetailClient({
                   <span className="text-muted-foreground">Method:</span>{" "}
                   {order.paymentMethod.replace("_", " ")}
                 </p>
+                {order.bankAccount && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <BankLogo
+                      bankName={order.bankAccount.bankName || order.bankAccount.name}
+                      size="sm"
+                    />
+                    <span className="text-xs font-medium">
+                      {order.bankAccount.bankName || order.bankAccount.name}{" "}
+                      <span className="font-mono text-muted-foreground">
+                        ({order.bankAccount.accountNumber || order.bankAccount.name})
+                      </span>
+                    </span>
+                  </div>
+                )}
+                {order.paymentReference && (
+                  <p>
+                    <span className="text-muted-foreground">Reference:</span>{" "}
+                    <span className="font-mono text-xs">{order.paymentReference}</span>
+                  </p>
+                )}
                 {order.assignedSalesUser && (
                   <p>
                     <span className="text-muted-foreground">Sales Rep:</span>{" "}
@@ -552,43 +606,128 @@ export function OrderDetailClient({
                 </div>
               )}
 
+              {order.paymentVerification === "VERIFIED" && savedVerifiedData?.verified && (
+                <div className="mt-2 space-y-1.5 rounded-lg border border-emerald-300 bg-emerald-50/70 p-2.5 text-xs dark:border-emerald-800 dark:bg-emerald-950/30">
+                  <div className="flex items-center gap-1.5 font-semibold text-emerald-800 dark:text-emerald-300">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                    Cheki.et Verified Receipt
+                  </div>
+                  {typeof savedVerifiedData.amount === "number" && (
+                    <p className="font-mono text-[11px]">
+                      Confirmed: {savedVerifiedData.currency || "ETB"}{" "}
+                      {savedVerifiedData.amount.toFixed(2)}
+                    </p>
+                  )}
+                  {savedVerifiedData.senderName && (
+                    <p className="text-[11px] text-muted-foreground">
+                      Sender: <span className="text-foreground">{savedVerifiedData.senderName}</span>
+                    </p>
+                  )}
+                  {savedVerifiedData.date && (
+                    <p className="text-[11px] text-muted-foreground">
+                      Date: <span className="text-foreground">{savedVerifiedData.date}</span>
+                    </p>
+                  )}
+                  {savedVerifiedData.sourceUrl && (
+                    <a
+                      href={savedVerifiedData.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                    >
+                      Official Receipt <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
+              )}
+
               {order.paymentMethod === "BANK_TRANSFER" &&
                 order.paymentVerification !== "VERIFIED" &&
                 permissions.canVerifyPayment && (
-                  <div className="flex gap-2 pt-3">
-                    <Button
-                      size="sm"
-                      disabled={busy}
-                      onClick={() =>
-                        runAction(
-                          () =>
-                            verifyOrderPaymentAction({
-                              orderId: order.id,
-                              approved: true,
-                            }),
-                          "Payment verified"
-                        )
-                      }
-                    >
-                      Verify Payment
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      disabled={busy}
-                      onClick={() =>
-                        runAction(
-                          () =>
-                            verifyOrderPaymentAction({
-                              orderId: order.id,
-                              approved: false,
-                            }),
-                          "Payment rejected"
-                        )
-                      }
-                    >
-                      Reject
-                    </Button>
+                  <div className="space-y-3 pt-3 border-t">
+                    {bankAccounts.length > 0 && (
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-medium">
+                          Receiving Bank Account
+                        </Label>
+                        <BankAccountSelect
+                          accounts={bankAccounts}
+                          value={selectedBankAccountId}
+                          onValueChange={(v) => {
+                            setSelectedBankAccountId(v);
+                            setChekiResult(null);
+                          }}
+                        />
+                      </div>
+                    )}
+
+                    <ChekiVerifyCard
+                      bankAccount={selectedBankAccount}
+                      reference={paymentReference}
+                      onReferenceChange={setPaymentReference}
+                      expectedAmount={Number(order.total)}
+                      defaultPhone={order.customer?.phone || ""}
+                      result={chekiResult}
+                      onResultChange={setChekiResult}
+                    />
+
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        size="sm"
+                        className="flex-1"
+                        disabled={busy}
+                        onClick={() =>
+                          runAction(
+                            () =>
+                              verifyOrderPaymentAction({
+                                orderId: order.id,
+                                approved: true,
+                                bankAccountId: selectedBankAccountId || undefined,
+                                paymentReference: paymentReference.trim() || undefined,
+                                chekiVerification: chekiResult?.verified
+                                  ? {
+                                      verified: true,
+                                      bank: chekiResult.bank,
+                                      bankCode: chekiResult.bankCode,
+                                      reference: chekiResult.reference,
+                                      amount: chekiResult.amount,
+                                      currency: chekiResult.currency,
+                                      senderName: chekiResult.senderName,
+                                      receiverName: chekiResult.receiverName,
+                                      receiverAccount: chekiResult.receiverAccount,
+                                      date: chekiResult.date,
+                                      sourceUrl: chekiResult.sourceUrl,
+                                    }
+                                  : undefined,
+                              }),
+                            "Payment verified"
+                          )
+                        }
+                      >
+                        <Check className="mr-1 h-3.5 w-3.5" />
+                        {chekiResult?.verified ? "Approve Verified Payment" : "Verify Payment"}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={busy}
+                        onClick={() =>
+                          runAction(
+                            () =>
+                              verifyOrderPaymentAction({
+                                orderId: order.id,
+                                approved: false,
+                                bankAccountId: selectedBankAccountId || undefined,
+                                paymentReference: paymentReference.trim() || undefined,
+                              }),
+                            "Payment rejected"
+                          )
+                        }
+                      >
+                        <X className="mr-1 h-3.5 w-3.5" />
+                        Reject
+                      </Button>
+                    </div>
                   </div>
                 )}
             </CardContent>

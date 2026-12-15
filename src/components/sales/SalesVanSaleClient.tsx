@@ -19,6 +19,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label, RequiredMark } from "@/components/ui/label";
 import { BankAccountSelect } from "./BankAccountSelect";
+import { ChekiVerifyCard } from "@/components/payments/ChekiVerifyCard";
+import type { ChekiVerifyResult } from "@/lib/cheki";
 import { Badge } from "@/components/ui/badge";
 import { compressAndUploadFile } from "@/lib/upload-client";
 import { formatETB, formatNumber } from "@/lib/money";
@@ -134,6 +136,7 @@ export function SalesVanSaleClient({
     useState<FieldPaymentMethod>("CASH");
   const [bankAccountId, setBankAccountId] = useState(bankAccounts[0]?.id ?? "");
   const [reference, setReference] = useState("");
+  const [chekiResult, setChekiResult] = useState<ChekiVerifyResult | null>(null);
   const [proofUrl, setProofUrl] = useState("");
   const [proofName, setProofName] = useState("");
   const [notes, setNotes] = useState("");
@@ -531,69 +534,69 @@ export function SalesVanSaleClient({
           )}
 
           {paymentMethod === "BANK_TRANSFER" && (
-            <div className="grid gap-4 rounded-lg border p-4 sm:grid-cols-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="field-bank-account">
-                  Deposit Account <RequiredMark />
-                </Label>
-                <BankAccountSelect
-                  id="field-bank-account"
-                  accounts={bankAccounts}
-                  value={bankAccountId}
-                  onValueChange={(v) => {
-                    setBankAccountId(v);
-                    invalidateRequest();
-                  }}
-                />
-                {!bankAccounts.length && (
-                  <p className="text-destructive text-xs">
-                    No active bank accounts are configured.
-                  </p>
-                )}
+            <div className="space-y-4 rounded-lg border p-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="field-bank-account">
+                    Deposit Account <RequiredMark />
+                  </Label>
+                  <BankAccountSelect
+                    id="field-bank-account"
+                    accounts={bankAccounts}
+                    value={bankAccountId}
+                    onValueChange={(v) => {
+                      setBankAccountId(v);
+                      setChekiResult(null);
+                      invalidateRequest();
+                    }}
+                  />
+                  {!bankAccounts.length && (
+                    <p className="text-destructive text-xs">
+                      No active bank accounts are configured.
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="field-transfer-proof">
+                    Transfer Screenshot / Proof <RequiredMark />
+                  </Label>
+                  <Input
+                    id="field-transfer-proof"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
+                    className="file:bg-primary/10 file:text-primary h-9 cursor-pointer file:mr-3 file:rounded-md file:border-0 file:px-2.5 file:py-0.5 file:text-xs file:font-medium"
+                    onChange={(event) =>
+                      void uploadProof(event.target.files?.[0])
+                    }
+                    disabled={uploading}
+                    required={!proofUrl}
+                  />
+                  {uploading && (
+                    <p className="text-muted-foreground text-xs">
+                      Uploading proof…
+                    </p>
+                  )}
+                  {proofName && (
+                    <p className="text-primary flex items-center gap-1.5 text-xs">
+                      <Upload className="h-3.5 w-3.5" />
+                      <span className="truncate">{proofName}</span>
+                    </p>
+                  )}
+                </div>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="field-transfer-reference">
-                  Transfer Reference ID
-                </Label>
-                <Input
-                  id="field-transfer-reference"
-                  placeholder="e.g. bank slip / receipt ref"
-                  value={reference}
-                  onChange={(event) => {
-                    setReference(event.target.value);
-                    invalidateRequest();
-                  }}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="field-transfer-proof">
-                  Transfer Screenshot / Proof <RequiredMark />
-                </Label>
-                <Input
-                  id="field-transfer-proof"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,application/pdf"
-                  className="file:bg-primary/10 file:text-primary h-9 cursor-pointer file:mr-3 file:rounded-md file:border-0 file:px-2.5 file:py-0.5 file:text-xs file:font-medium"
-                  onChange={(event) =>
-                    void uploadProof(event.target.files?.[0])
-                  }
-                  disabled={uploading}
-                  required={!proofUrl}
-                />
-                {uploading && (
-                  <p className="text-muted-foreground text-xs">
-                    Uploading proof…
-                  </p>
-                )}
-                {proofName && (
-                  <p className="text-primary flex items-center gap-1.5 text-xs">
-                    <Upload className="h-3.5 w-3.5" />
-                    <span className="truncate">{proofName}</span>
-                  </p>
-                )}
-              </div>
+              <ChekiVerifyCard
+                bankAccount={bankAccounts.find((a) => a.id === bankAccountId) ?? null}
+                reference={reference}
+                onReferenceChange={(val) => {
+                  setReference(val);
+                  invalidateRequest();
+                }}
+                expectedAmount={totals.totalCents / 100}
+                result={chekiResult}
+                onResultChange={setChekiResult}
+              />
             </div>
           )}
 

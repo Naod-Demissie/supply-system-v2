@@ -19,6 +19,7 @@ import {
 import { TableFilterToolbar } from "@/components/shared/TableFilterToolbar";
 import { TableSelectFilter } from "@/components/shared/TableSelectFilter";
 import { CollectPaymentDialog } from "./CollectPaymentDialog";
+import type { BankAccountSelectItem } from "@/components/sales/BankAccountSelect";
 import { EditCreditCustomerDialog } from "./EditCreditCustomerDialog";
 import { formatDateOnly } from "@/lib/calendar/date-utils";
 import { useCalendarPreference } from "@/components/shared/useCalendarPreference";
@@ -56,11 +57,13 @@ export interface CreditAccountDetailProps {
       receivedBy: { name: string };
     }>;
   };
+  bankAccounts?: BankAccountSelectItem[];
   locale?: "en" | "am";
 }
 
 export function CreditAccountDetailView({
   account,
+  bankAccounts = [],
   locale = "en",
 }: CreditAccountDetailProps) {
   const router = useRouter();
@@ -568,6 +571,7 @@ export function CreditAccountDetailView({
         open={collectModalOpen}
         onOpenChange={setCollectModalOpen}
         account={account}
+        bankAccounts={bankAccounts}
         onSuccess={() => router.refresh()}
       />
 

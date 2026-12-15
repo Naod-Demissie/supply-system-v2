@@ -1,9 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useHasMultipleWarehouses } from "@/components/shared/CurrentUserContext";
-import { Eye, Truck, Plus } from "lucide-react";
+import { Eye, Package, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TableRowActions } from "@/components/shared/TableRowActions";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -24,6 +24,7 @@ interface LowStockItem {
     brandName: string | null;
     strength: string | null;
     baseUnitName: string;
+    imageUrl?: string | null;
   };
   reorderLevel: number;
   totalOnHand: number;
@@ -43,7 +44,6 @@ export function LowStockMonitorView({
   isCashier,
 }: LowStockMonitorViewProps) {
   const router = useRouter();
-  const hasMultipleWarehouses = useHasMultipleWarehouses();
 
   const lowStockSortResolvers = {
     product: (item: LowStockItem) => item.product.genericName,
@@ -157,17 +157,37 @@ export function LowStockMonitorView({
                     {pageRows.map((item) => (
                       <tr key={item.product.id} className="hover:bg-muted/20">
                         <td className="px-4 py-3">
-                          <Link
-                            href={`/inventory/${item.product.id}`}
-                            className="text-foreground font-semibold hover:text-primary transition-colors block"
-                          >
-                            {item.product.genericName}
-                          </Link>
-                          {item.product.strength && (
-                            <div className="text-muted-foreground text-xs">
-                              {item.product.strength}
+                          <div className="flex items-center gap-3">
+                            <div className="bg-muted/40 relative size-10 shrink-0 overflow-hidden rounded-md">
+                              {item.product.imageUrl ? (
+                                <Image
+                                  src={item.product.imageUrl}
+                                  alt={item.product.genericName}
+                                  fill
+                                  unoptimized
+                                  sizes="40px"
+                                  className="object-cover"
+                                />
+                              ) : (
+                                <div className="text-muted-foreground flex h-full w-full items-center justify-center">
+                                  <Package className="size-4 opacity-40" />
+                                </div>
+                              )}
                             </div>
-                          )}
+                            <div className="min-w-0">
+                              <Link
+                                href={`/inventory/${item.product.id}`}
+                                className="text-foreground font-semibold hover:text-primary transition-colors block"
+                              >
+                                {item.product.genericName}
+                              </Link>
+                              {item.product.strength && (
+                                <div className="text-muted-foreground text-xs">
+                                  {item.product.strength}
+                                </div>
+                              )}
+                            </div>
+                          </div>
                         </td>
                         <td className="px-4 py-3 text-right font-mono">
                           {formatNumber(item.reorderLevel)} {item.product.baseUnitName}
@@ -215,18 +235,36 @@ export function LowStockMonitorView({
                     className="bg-card space-y-3 rounded-lg border p-4 shadow-xs"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <Link
-                          href={`/inventory/${item.product.id}`}
-                          className="font-bold text-base hover:text-primary transition-colors block"
-                        >
-                          {item.product.genericName}
-                        </Link>
-                        {item.product.strength && (
-                          <div className="text-muted-foreground text-xs">
-                            {item.product.strength}
-                          </div>
-                        )}
+                      <div className="flex min-w-0 items-start gap-3">
+                        <div className="bg-muted/40 relative size-12 shrink-0 overflow-hidden rounded-md">
+                          {item.product.imageUrl ? (
+                            <Image
+                              src={item.product.imageUrl}
+                              alt={item.product.genericName}
+                              fill
+                              unoptimized
+                              sizes="48px"
+                              className="object-cover"
+                            />
+                          ) : (
+                            <div className="text-muted-foreground flex h-full w-full items-center justify-center">
+                              <Package className="size-5 opacity-40" />
+                            </div>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <Link
+                            href={`/inventory/${item.product.id}`}
+                            className="font-bold text-base hover:text-primary transition-colors block"
+                          >
+                            {item.product.genericName}
+                          </Link>
+                          {item.product.strength && (
+                            <div className="text-muted-foreground text-xs">
+                              {item.product.strength}
+                            </div>
+                          )}
+                        </div>
                       </div>
                       <TableRowActions>
                         <DropdownMenuItem

@@ -5,7 +5,7 @@ import { requireMobileSalesUser } from "@/lib/auth/mobile";
 import { getNextSequenceNumber } from "@/lib/sequences";
 
 const createReturnSchema = z.object({
-  warehouseId: z.string().min(1),
+  warehouseId: z.string().min(1).optional(),
   notes: z.string().trim().optional(),
   items: z
     .array(
@@ -31,20 +31,43 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const [van, destWh] = await Promise.all([
+  const [van, explicitWh, latestIssue] = await Promise.all([
     db.warehouse.findFirst({
       where: { kind: "VAN", ownerUserId: user.id, isActive: true },
       select: { id: true, code: true },
     }),
-    db.warehouse.findFirst({
-      where: {
-        id: parsed.data.warehouseId,
-        kind: "WAREHOUSE",
-        isActive: true,
-      },
-      select: { id: true },
-    }),
+    parsed.data.warehouseId
+      ? db.warehouse.findFirst({
+          where: {
+            id: parsed.data.warehouseId,
+            kind: "WAREHOUSE",
+            isActive: true,
+          },
+          select: { id: true },
+        })
+      : Promise.resolve(null),
+    !parsed.data.warehouseId
+      ? db.stockIssue.findFirst({
+          where: { salesUserId: user.id },
+          orderBy: { createdAt: "desc" },
+          select: { warehouseId: true },
+        })
+      : Promise.resolve(null),
   ]);
+
+  const destWh =
+    explicitWh ??
+    (latestIssue
+      ? await db.warehouse.findFirst({
+          where: { id: latestIssue.warehouseId, kind: "WAREHOUSE", isActive: true },
+          select: { id: true },
+        })
+      : null) ??
+    (await db.warehouse.findFirst({
+      where: { kind: "WAREHOUSE", isActive: true },
+      orderBy: { createdAt: "asc" },
+      select: { id: true },
+    }));
 
   if (!van) {
     return NextResponse.json(

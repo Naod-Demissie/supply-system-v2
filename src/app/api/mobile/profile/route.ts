@@ -17,6 +17,7 @@ export async function GET() {
       phone: true,
       locale: true,
       calendarPref: true,
+      image: true,
     },
   });
 
@@ -28,6 +29,7 @@ const updateProfileSchema = z.object({
   phone: z.string().trim().optional().nullable(),
   locale: z.enum(["en", "am", "om"]).optional(),
   calendarPref: z.enum(["ETHIOPIAN", "GREGORIAN"]).optional(),
+  image: z.string().trim().max(2_000_000).optional().nullable(),
 });
 
 export async function PATCH(request: NextRequest) {
@@ -53,6 +55,7 @@ export async function PATCH(request: NextRequest) {
       ...(parsed.data.calendarPref !== undefined
         ? { calendarPref: parsed.data.calendarPref }
         : {}),
+      ...(parsed.data.image !== undefined ? { image: parsed.data.image } : {}),
     },
     select: {
       id: true,
@@ -61,6 +64,7 @@ export async function PATCH(request: NextRequest) {
       phone: true,
       locale: true,
       calendarPref: true,
+      image: true,
     },
   });
 

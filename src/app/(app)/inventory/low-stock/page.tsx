@@ -34,6 +34,7 @@ export default async function LowStockPage() {
           brandName: product.brandName,
           strength: product.size || null,
           baseUnitName: product.baseUnitName,
+          imageUrl: product.imageUrl ?? null,
         },
       }))}
     />

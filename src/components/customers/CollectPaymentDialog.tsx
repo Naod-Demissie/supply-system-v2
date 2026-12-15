@@ -25,6 +25,12 @@ import {
   Building,
 } from "lucide-react";
 import { collectCreditPaymentAction } from "@/features/customers/actions";
+import {
+  BankAccountSelect,
+  type BankAccountSelectItem,
+} from "@/components/sales/BankAccountSelect";
+import { ChekiVerifyCard } from "@/components/payments/ChekiVerifyCard";
+import type { ChekiVerifyResult } from "@/lib/cheki";
 
 export interface CollectPaymentDialogProps {
   open: boolean;
@@ -34,6 +40,7 @@ export interface CollectPaymentDialogProps {
     name: string;
     balance: string | number;
   };
+  bankAccounts?: BankAccountSelectItem[];
   onSuccess: () => void;
 }
 
@@ -41,6 +48,7 @@ export function CollectPaymentDialog({
   open,
   onOpenChange,
   account,
+  bankAccounts = [],
   onSuccess,
 }: CollectPaymentDialogProps) {
 
@@ -48,7 +56,11 @@ export function CollectPaymentDialog({
     Number(account.balance).toFixed(2)
   );
   const [method, setMethod] = useState<PaymentMethod>(PaymentMethod.CASH);
+  const [bankAccountId, setBankAccountId] = useState<string>(
+    bankAccounts[0]?.id ?? ""
+  );
   const [reference, setReference] = useState<string>("");
+  const [chekiResult, setChekiResult] = useState<ChekiVerifyResult | null>(null);
   const [notes, setNotes] = useState<string>("");
   const [isPending, startTransition] = useTransition();
 
@@ -64,6 +76,12 @@ export function CollectPaymentDialog({
         creditAccountId: account.id,
         amount: numAmount,
         method: method as "CASH" | "BANK_TRANSFER",
+        bankAccountId:
+          method === "BANK_TRANSFER" && bankAccountId
+            ? bankAccountId
+            : undefined,
+        chekiVerified:
+          method === "BANK_TRANSFER" ? Boolean(chekiResult?.verified) : undefined,
         reference: reference.trim() || undefined,
         notes: notes.trim() || undefined,
       });
@@ -132,14 +150,48 @@ export function CollectPaymentDialog({
           </div>
 
           {method === "BANK_TRANSFER" && (
-            <div>
-              <Label className="text-xs" required>{"Payment Reference / Receipt #"}</Label>
-              <Input
-                placeholder="e.g. CBE Transaction Ref"
-                value={reference}
-                onChange={(e) => setReference(e.target.value)}
-                className="mt-1 h-9 font-mono text-xs"
-              />
+            <div className="space-y-3">
+              {bankAccounts.length > 0 ? (
+                <>
+                  <div>
+                    <Label className="text-xs" required>
+                      {"Receiving Bank Account"}
+                    </Label>
+                    <div className="mt-1">
+                      <BankAccountSelect
+                        accounts={bankAccounts}
+                        value={bankAccountId}
+                        onValueChange={(v) => {
+                          setBankAccountId(v);
+                          setChekiResult(null);
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <ChekiVerifyCard
+                    bankAccount={
+                      bankAccounts.find((a) => a.id === bankAccountId) ?? null
+                    }
+                    reference={reference}
+                    onReferenceChange={setReference}
+                    expectedAmount={parseFloat(amount) || undefined}
+                    result={chekiResult}
+                    onResultChange={setChekiResult}
+                    referenceLabel="Payment Reference / Receipt # *"
+                    compact
+                  />
+                </>
+              ) : (
+                <div>
+                  <Label className="text-xs" required>{"Payment Reference / Receipt #"}</Label>
+                  <Input
+                    placeholder="e.g. CBE Transaction Ref"
+                    value={reference}
+                    onChange={(e) => setReference(e.target.value)}
+                    className="mt-1 h-9 font-mono text-xs"
+                  />
+                </div>
+              )}
             </div>
           )}
 

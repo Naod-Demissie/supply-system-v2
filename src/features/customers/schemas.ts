@@ -42,6 +42,8 @@ export const collectCreditPaymentSchema = z
         "Amount cannot have more than 2 decimal places"
       ),
     method: z.enum(["CASH", "BANK_TRANSFER"]),
+    bankAccountId: z.string().trim().optional(),
+    chekiVerified: z.boolean().optional(),
     reference: z.string().trim().optional().or(z.literal("")),
     notes: z.string().trim().optional().or(z.literal("")),
     withholdingAmount: z.coerce.number().min(0).optional().default(0),

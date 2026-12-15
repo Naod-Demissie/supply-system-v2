@@ -55,6 +55,9 @@ import {
 } from "@/components/ui/table";
 import { formatDateOnly, formatEatDateTime } from "@/lib/calendar/date-utils";
 import { useCalendarPreference } from "@/components/shared/useCalendarPreference";
+import { BankAccountSelect } from "./BankAccountSelect";
+import { ChekiVerifyCard } from "@/components/payments/ChekiVerifyCard";
+import type { ChekiVerifyResult } from "@/lib/cheki";
 import { RecordPageHeader } from "@/components/shared/RecordPageHeader";
 import { resolvePaymentMethodInfo } from "@/lib/constants/payment-methods";
 
@@ -191,6 +194,7 @@ export function SaleDetailView({
   const [codCollected, setCodCollected] = useState(initialMethod === "CASH");
   const [bankAccountId, setBankAccountId] = useState(bankAccounts[0]?.id ?? "");
   const [bankReference, setBankReference] = useState(sale.payments[0]?.reference ?? "");
+  const [chekiResult, setChekiResult] = useState<ChekiVerifyResult | null>(null);
   const [cancelReason, setCancelReason] = useState("");
   const [pendingBusy, setPendingBusy] = useState(false);
 
@@ -354,35 +358,29 @@ export function SaleDetailView({
               )}
 
               {pendingMethod === "BANK_TRANSFER" && !isPreVerifiedBankOrder && (
-                <>
+                <div className="space-y-3 sm:col-span-2">
                   <div className="space-y-1.5">
                     <Label>Receiving Bank Account</Label>
-                    <Select
+                    <BankAccountSelect
+                      accounts={bankAccounts}
                       value={bankAccountId}
-                      onValueChange={(v) => setBankAccountId(v ?? "")}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select bank account" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {bankAccounts.map((acc) => (
-                          <SelectItem key={acc.id} value={acc.id}>
-                            {(acc.bankName || acc.name) +
-                              (acc.accountNumber ? ` (${acc.accountNumber})` : "")}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Transfer Reference (Optional)</Label>
-                    <Input
-                      value={bankReference}
-                      onChange={(e) => setBankReference(e.target.value)}
-                      placeholder="Reference / TT #"
+                      onValueChange={(v) => {
+                        setBankAccountId(v);
+                        setChekiResult(null);
+                      }}
                     />
                   </div>
-                </>
+                  <ChekiVerifyCard
+                    bankAccount={
+                      bankAccounts.find((a) => a.id === bankAccountId) ?? null
+                    }
+                    reference={bankReference}
+                    onReferenceChange={setBankReference}
+                    expectedAmount={Number(sale.total)}
+                    result={chekiResult}
+                    onResultChange={setChekiResult}
+                  />
+                </div>
               )}
 
               {isPreVerifiedBankOrder && (

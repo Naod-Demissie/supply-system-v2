@@ -6,6 +6,7 @@ import { getCreditAccountById } from "@/features/customers/queries";
 import { CreditAccountDetailView } from "@/components/customers/CreditAccountDetailView";
 import { CustomerCreditSettingsCard } from "@/components/customers/CustomerCreditSettingsCard";
 import { can } from "@/lib/rbac/permissions";
+import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,14 @@ export default async function CreditAccountDetailPage({
   requirePermission(user, "customer:read");
 
   const { locale, id } = await params;
-  const account = await getCreditAccountById(id);
+  const [account, bankAccounts] = await Promise.all([
+    getCreditAccountById(id),
+    db.bankAccount.findMany({
+      where: { isActive: true, type: "BANK" },
+      orderBy: [{ bankName: "asc" }, { name: "asc" }],
+      select: { id: true, name: true, bankName: true, accountNumber: true },
+    }),
+  ]);
 
   if (!account) {
     notFound();
@@ -61,6 +69,7 @@ export default async function CreditAccountDetailPage({
             amount: p.amount.toString(),
           })),
         }}
+        bankAccounts={bankAccounts}
         locale={locale}
       />
       <CustomerCreditSettingsCard

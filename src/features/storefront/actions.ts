@@ -219,6 +219,8 @@ const placeOrderSchema = z
   .object({
     addressId: z.string().min(1, "Shipping address is required"),
     paymentMethod: z.enum(["CASH", "BANK_TRANSFER"]),
+    bankAccountId: z.string().trim().optional().or(z.literal("")),
+    paymentReference: z.string().trim().optional().or(z.literal("")),
     paymentProofUrl: z.string().trim().optional().or(z.literal("")),
     customerNote: z.string().trim().optional().or(z.literal("")),
     requestedDeliveryDate: z.string().optional().or(z.literal("")),
@@ -362,6 +364,14 @@ export async function placeOnlineOrderAction(raw: z.infer<typeof placeOrderSchem
         },
         status: "PENDING",
         paymentMethod: input.paymentMethod,
+        bankAccountId:
+          input.paymentMethod === "BANK_TRANSFER" && input.bankAccountId
+            ? input.bankAccountId
+            : null,
+        paymentReference:
+          input.paymentMethod === "BANK_TRANSFER" && input.paymentReference
+            ? input.paymentReference.trim()
+            : null,
         paymentProofUrl: input.paymentProofUrl || null,
         paymentVerification:
           input.paymentMethod === "BANK_TRANSFER" ? "PENDING" : "NOT_REQUIRED",

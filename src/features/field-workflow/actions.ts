@@ -924,7 +924,7 @@ export const resolveStockIssueDiscrepancyAction = permissionAction(
 // Stock Returns (Van -> Warehouse)
 // ---------------------------------------------------------------------------
 const createReturnSchema = z.object({
-  warehouseId: z.string().min(1),
+  warehouseId: z.string().min(1).optional(),
   notes: z.string().trim().optional(),
   items: z
     .array(
@@ -945,20 +945,47 @@ export const createStockReturnAction = permissionAction("return:create")
       );
     }
 
-    const [van, destWh] = await Promise.all([
+    const [van, explicitWh, latestIssue] = await Promise.all([
       db.warehouse.findFirst({
         where: { kind: "VAN", ownerUserId: ctx.user.id, isActive: true },
         select: { id: true, code: true },
       }),
-      db.warehouse.findFirst({
-        where: {
-          id: parsedInput.warehouseId,
-          kind: "WAREHOUSE",
-          isActive: true,
-        },
-        select: { id: true },
-      }),
+      parsedInput.warehouseId
+        ? db.warehouse.findFirst({
+            where: {
+              id: parsedInput.warehouseId,
+              kind: "WAREHOUSE",
+              isActive: true,
+            },
+            select: { id: true },
+          })
+        : Promise.resolve(null),
+      !parsedInput.warehouseId
+        ? db.stockIssue.findFirst({
+            where: { salesUserId: ctx.user.id },
+            orderBy: { createdAt: "desc" },
+            select: { warehouseId: true },
+          })
+        : Promise.resolve(null),
     ]);
+
+    const destWh =
+      explicitWh ??
+      (latestIssue
+        ? await db.warehouse.findFirst({
+            where: {
+              id: latestIssue.warehouseId,
+              kind: "WAREHOUSE",
+              isActive: true,
+            },
+            select: { id: true },
+          })
+        : null) ??
+      (await db.warehouse.findFirst({
+        where: { kind: "WAREHOUSE", isActive: true },
+        orderBy: { createdAt: "asc" },
+        select: { id: true },
+      }));
 
     if (!van)
       throw new ValidationError("No active van assigned to your account");

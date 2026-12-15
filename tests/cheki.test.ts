@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { verifyChekiReceipt } from "@/lib/cheki";
+import { resolveChekiBankForAccount } from "@/lib/constants/supplier-accounts";
 
 describe("Cheki Receipt Verification Service", () => {
   beforeEach(() => {
@@ -27,7 +28,7 @@ describe("Cheki Receipt Verification Service", () => {
       amount: 1250.5,
       currency: "ETB",
       senderName: "ABEBE KEBEDE",
-      receiverName: "FOOD SUPPLY ACCOUNT",
+      receiverName: "COMPANY ACCOUNT",
       date: "2026-11-12",
       cached: false,
     };
@@ -84,7 +85,48 @@ describe("Cheki Receipt Verification Service", () => {
 
     expect(res.success).toBe(false);
     expect(res.verified).toBe(false);
-    expect(res.fallbackUrl).toBe("https://transactioninfo.ethiotelecom.et/receipt/DET0SAMPLE");
+    expect(res.fallbackUrl).toBe(
+      "https://transactioninfo.ethiotelecom.et/receipt/DET0SAMPLE"
+    );
   });
 });
 
+describe("resolveChekiBankForAccount", () => {
+  it("resolves CBE and extracts last 8 account digits", () => {
+    const res = resolveChekiBankForAccount(
+      "Commercial Bank of Ethiopia (CBE)",
+      "1000123456789"
+    );
+    expect(res.isSupported).toBe(true);
+    expect(res.chekiBank).toBe("cbe");
+    expect(res.defaultAccountDigits).toBe("23456789");
+  });
+
+  it("resolves BOA and requires last 5 account digits", () => {
+    const res = resolveChekiBankForAccount(
+      "Bank of Abyssinia (BOA)",
+      "1234561711"
+    );
+    expect(res.isSupported).toBe(true);
+    expect(res.chekiBank).toBe("boa");
+    expect(res.requiresAccount).toBe(true);
+    expect(res.defaultAccountDigits).toBe("61711");
+  });
+
+  it("resolves Telebirr and CBE Birr", () => {
+    const tb = resolveChekiBankForAccount("Telebirr", "0911223344");
+    expect(tb.isSupported).toBe(true);
+    expect(tb.chekiBank).toBe("telebirr");
+
+    const cb = resolveChekiBankForAccount("CBE Birr", "0911223344");
+    expect(cb.isSupported).toBe(true);
+    expect(cb.chekiBank).toBe("cbebirr");
+    expect(cb.requiresPhone).toBe(true);
+  });
+
+  it("marks unsupported banks as manual verify", () => {
+    const res = resolveChekiBankForAccount("Hibret Bank", "123456789");
+    expect(res.isSupported).toBe(false);
+    expect(res.chekiBank).toBeUndefined();
+  });
+});

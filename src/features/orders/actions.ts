@@ -163,6 +163,23 @@ export const cancelOnlineOrderAction = permissionAction("order:confirm")
 const verifyPaymentSchema = z.object({
   orderId: z.string().min(1),
   approved: z.boolean(),
+  bankAccountId: z.string().trim().optional(),
+  paymentReference: z.string().trim().optional(),
+  chekiVerification: z
+    .object({
+      verified: z.boolean(),
+      bank: z.string().optional(),
+      bankCode: z.string().optional(),
+      reference: z.string().optional(),
+      amount: z.number().optional(),
+      currency: z.string().optional(),
+      senderName: z.string().optional(),
+      receiverName: z.string().optional(),
+      receiverAccount: z.string().optional(),
+      date: z.string().optional(),
+      sourceUrl: z.string().optional(),
+    })
+    .optional(),
 });
 
 export const verifyOrderPaymentAction = permissionAction("order:verifyPayment")
@@ -177,6 +194,12 @@ export const verifyOrderPaymentAction = permissionAction("order:verifyPayment")
       throw new ValidationError("Only Bank Transfer orders require verification");
     }
 
+    const nextBankAccountId = parsedInput.bankAccountId ?? order.bankAccountId;
+    const nextReference =
+      parsedInput.paymentReference !== undefined
+        ? parsedInput.paymentReference || null
+        : order.paymentReference;
+
     await db.$transaction(async (tx) => {
       const nextStatus = parsedInput.approved ? "VERIFIED" : "REJECTED";
       await tx.salesOrder.update({
@@ -185,6 +208,11 @@ export const verifyOrderPaymentAction = permissionAction("order:verifyPayment")
           paymentVerification: nextStatus,
           paymentVerifiedAt: new Date(),
           paymentVerifiedById: ctx.user.id,
+          bankAccountId: nextBankAccountId,
+          paymentReference: nextReference,
+          ...(parsedInput.chekiVerification
+            ? { paymentVerifiedData: parsedInput.chekiVerification }
+            : {}),
         },
       });
 
@@ -194,6 +222,8 @@ export const verifyOrderPaymentAction = permissionAction("order:verifyPayment")
           data: {
             amountPaid: order.total,
             amountDue: new Prisma.Decimal(0),
+            bankAccountId: nextBankAccountId ?? undefined,
+            reference: nextReference ?? undefined,
             verification: "VERIFIED",
             verifiedById: ctx.user.id,
             verifiedAt: new Date(),

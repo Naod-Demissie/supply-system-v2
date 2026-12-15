@@ -521,6 +521,7 @@ export async function getStockCountById(id: string) {
                   brandName: true,
                   size: true,
                   baseUnitName: true,
+                  imageUrl: true,
                   units: {
                     select: {
                       id: true,

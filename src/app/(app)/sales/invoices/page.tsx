@@ -6,6 +6,7 @@ import { requireActiveUser } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/rbac/guards";
 import { can } from "@/lib/rbac/permissions";
 import { getActiveWarehouseId } from "@/features/inventory/warehouse-helper";
+import { getSalesFilterOptions } from "@/features/sales/queries";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SalesNavTabs } from "@/components/sales/SalesNavTabs";
 import { CreditInvoicesClient } from "@/components/sales/CreditInvoicesClient";
@@ -21,6 +22,13 @@ export const metadata = {
 
 interface CreditInvoicesPageProps {
   searchParams: Promise<{
+    warehouseId?: string;
+    soldById?: string;
+    search?: string;
+    invoiceStatus?: string;
+    date?: string;
+    dateFrom?: string;
+    dateTo?: string;
     page?: string;
     pageSize?: string;
     sortBy?: string;
@@ -39,19 +47,27 @@ export default async function CreditInvoicesPage({
   const queryParams = await searchParams;
 
   let targetWarehouseId: string | undefined = undefined;
-  if (headerWarehouseCookie) {
+  if (queryParams.warehouseId) {
+    targetWarehouseId = queryParams.warehouseId;
+  } else if (headerWarehouseCookie) {
     targetWarehouseId = headerWarehouseCookie;
   } else if (
     user.role !== Role.SYSTEM_ADMIN &&
     user.role !== Role.ADMIN &&
-    user.role !== Role.ACCOUNTANT
+    user.role !== Role.ACCOUNTANT &&
+    user.role !== Role.SALES
   ) {
     targetWarehouseId = await getActiveWarehouseId(user);
     if (!targetWarehouseId) redirect("/dashboard");
   }
 
   const canReadAll = can(user.role, "sale:read");
-  const { page, pageSize } = parseTablePagination(queryParams);
+  const [{ accessibleWarehouses, salesReps }, { page, pageSize }] =
+    await Promise.all([
+      getSalesFilterOptions(),
+      Promise.resolve(parseTablePagination(queryParams)),
+    ]);
+
   const sortBy = parseSortField(
     queryParams.sortBy,
     ["number", "soldAt", "dueDate", "total", "amountPaid", "amountDue"] as const,
@@ -59,13 +75,72 @@ export default async function CreditInvoicesPage({
   );
   const sortDirection = parseSortDirection(queryParams.sortDirection, "desc");
 
+  let parsedDateFrom: Date | undefined = undefined;
+  let parsedDateTo: Date | undefined = undefined;
+  if (queryParams.date && /^\d{4}-\d{2}-\d{2}$/.test(queryParams.date)) {
+    parsedDateFrom = new Date(`${queryParams.date}T00:00:00.000Z`);
+    parsedDateTo = new Date(`${queryParams.date}T23:59:59.999Z`);
+  } else {
+    if (queryParams.dateFrom && /^\d{4}-\d{2}-\d{2}$/.test(queryParams.dateFrom)) {
+      parsedDateFrom = new Date(`${queryParams.dateFrom}T00:00:00.000Z`);
+    }
+    if (queryParams.dateTo && /^\d{4}-\d{2}-\d{2}$/.test(queryParams.dateTo)) {
+      parsedDateTo = new Date(`${queryParams.dateTo}T23:59:59.999Z`);
+    }
+  }
+
+  const now = new Date();
   const where: Prisma.SaleWhereInput = {
     paymentMethod: PaymentMethod.CREDIT,
     ...(targetWarehouseId ? { warehouseId: targetWarehouseId } : {}),
-    ...(!canReadAll ? { soldById: user.id } : {}),
+    ...(!canReadAll
+      ? { soldById: user.id }
+      : queryParams.soldById && queryParams.soldById !== "ALL"
+        ? { soldById: queryParams.soldById }
+        : {}),
+    ...(parsedDateFrom || parsedDateTo
+      ? {
+          soldAt: {
+            ...(parsedDateFrom ? { gte: parsedDateFrom } : {}),
+            ...(parsedDateTo ? { lte: parsedDateTo } : {}),
+          },
+        }
+      : {}),
+    ...(queryParams.search?.trim()
+      ? {
+          OR: [
+            { number: { contains: queryParams.search.trim(), mode: "insensitive" } },
+            {
+              customer: {
+                businessName: {
+                  contains: queryParams.search.trim(),
+                  mode: "insensitive",
+                },
+              },
+            },
+          ],
+        }
+      : {}),
   };
 
-  const now = new Date();
+  if (queryParams.invoiceStatus === "VOIDED") {
+    where.status = SaleStatus.VOIDED;
+  } else if (queryParams.invoiceStatus === "PAID") {
+    where.status = SaleStatus.COMPLETED;
+    where.amountDue = { lte: 0 };
+  } else if (queryParams.invoiceStatus === "OVERDUE") {
+    where.status = SaleStatus.COMPLETED;
+    where.amountDue = { gt: 0 };
+    where.dueDate = { lt: now };
+  } else if (queryParams.invoiceStatus === "PARTIAL") {
+    where.status = SaleStatus.COMPLETED;
+    where.amountDue = { gt: 0 };
+    where.amountPaid = { gt: 0 };
+  } else if (queryParams.invoiceStatus === "UNPAID") {
+    where.status = SaleStatus.COMPLETED;
+    where.amountDue = { gt: 0 };
+    where.amountPaid = { lte: 0 };
+  }
 
   const [invoices, totalCount, agg, overdueCount] = await Promise.all([
     db.sale.findMany({
@@ -162,6 +237,9 @@ export default async function CreditInvoicesPage({
         totalCount={totalCount}
         page={page}
         pageSize={pageSize}
+        accessibleWarehouses={accessibleWarehouses}
+        salesReps={salesReps}
+        canFilterSoldBy={canReadAll}
       />
     </div>
   );

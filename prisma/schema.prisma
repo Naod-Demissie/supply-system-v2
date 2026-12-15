@@ -1066,10 +1066,13 @@ model SalesOrder {
   addressSnapshot       Json
   status                OrderStatus        @default(PENDING)
   paymentMethod         PaymentMethod
+  bankAccountId         String?
+  paymentReference      String?
   paymentProofUrl       String?
   paymentVerification   VerificationStatus @default(NOT_REQUIRED)
   paymentVerifiedById   String?
   paymentVerifiedAt     DateTime?
+  paymentVerifiedData   Json?
   subtotal              Decimal            @db.Decimal(14, 2)
   vatAmount             Decimal            @db.Decimal(14, 2)
   deliveryFee           Decimal            @default(0) @db.Decimal(14, 2)
@@ -1101,6 +1104,7 @@ model SalesOrder {
   deliveredBy       User?            @relation("OrderDeliveredBy", fields: [deliveredById], references: [id], onDelete: SetNull)
   assignedSalesUser User?            @relation("OrderAssignedSales", fields: [assignedSalesUserId], references: [id], onDelete: SetNull)
   paymentVerifiedBy User?            @relation("OrderPaymentVerifiedBy", fields: [paymentVerifiedById], references: [id], onDelete: SetNull)
+  bankAccount       BankAccount?     @relation(fields: [bankAccountId], references: [id], onDelete: SetNull)
   sale              Sale?            @relation("OrderSale")
   stockIssue        StockIssue?      @relation("IssueOrders", fields: [stockIssueId], references: [id], onDelete: SetNull)
   items             SalesOrderItem[]
@@ -1660,6 +1664,7 @@ model BankAccount {
   updatedAt        DateTime        @updatedAt
 
   sales            Sale[]
+  salesOrders      SalesOrder[]
   customerPayments CustomerPayment[]
   remittances      CashRemittance[]
   supplierPayments SupplierPayment[]

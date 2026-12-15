@@ -10,6 +10,7 @@ const ALLOWED_FOLDERS = new Set([
   "remittances",
   "visits",
   "expenses",
+  "avatars",
 ]);
 
 const ALLOWED_MIME_TYPES = new Set([
@@ -47,7 +48,9 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    if (!ALLOWED_MIME_TYPES.has(file.type)) {
+    const normalizedType =
+      file.type === "image/jpg" ? "image/jpeg" : file.type;
+    if (!ALLOWED_MIME_TYPES.has(normalizedType)) {
       return NextResponse.json(
         { error: "Unsupported file type. Allowed: JPEG, PNG, WebP, PDF." },
         { status: 400 }
@@ -58,7 +61,7 @@ export async function POST(req: NextRequest) {
       const buffer = Buffer.from(await file.arrayBuffer());
       const base64 = buffer.toString("base64");
       return NextResponse.json({
-        url: `data:${file.type};base64,${base64}`,
+        url: `data:${normalizedType};base64,${base64}`,
       });
     }
 

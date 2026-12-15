@@ -110,6 +110,7 @@ export async function getOnlineOrderDetail(id: string) {
       deliveredBy: { select: { id: true, name: true } },
       assignedSalesUser: { select: { id: true, name: true } },
       paymentVerifiedBy: { select: { id: true, name: true } },
+      bankAccount: { select: { id: true, name: true, bankName: true, accountNumber: true } },
       sale: { select: { id: true, number: true } },
       stockIssue: { select: { id: true, number: true, status: true } },
       items: {
@@ -135,7 +136,7 @@ export async function getOnlineOrderDetail(id: string) {
 
   if (!order) return null;
 
-  const [warehouses, salesReps] = await Promise.all([
+  const [warehouses, salesReps, bankAccounts] = await Promise.all([
     db.warehouse.findMany({
       where: { kind: "WAREHOUSE", isActive: true },
       orderBy: { name: "asc" },
@@ -153,6 +154,11 @@ export async function getOnlineOrderDetail(id: string) {
         name: true,
         ownedVanWarehouse: { select: { id: true, name: true, code: true } },
       },
+    }),
+    db.bankAccount.findMany({
+      where: { isActive: true, type: "BANK" },
+      orderBy: [{ bankName: "asc" }, { name: "asc" }],
+      select: { id: true, name: true, bankName: true, accountNumber: true },
     }),
   ]);
 
@@ -205,5 +211,5 @@ export async function getOnlineOrderDetail(id: string) {
     };
   }
 
-  return { order, warehouses, salesReps, stockMap, todayIssueBySalesRep };
+  return { order, warehouses, salesReps, bankAccounts, stockMap, todayIssueBySalesRep };
 }

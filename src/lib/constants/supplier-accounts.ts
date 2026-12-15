@@ -4,6 +4,14 @@ export interface SupplierBankOption {
   shortName: string;
   svg?: string;
   isWallet?: boolean;
+  chekiBank?: string;
+  refPlaceholder?: string;
+  requiresAccount?: boolean;
+  accountLabel?: string;
+  accountPlaceholder?: string;
+  accountSuffixLength?: number;
+  requiresPhone?: boolean;
+  phoneLabel?: string;
 }
 
 export interface SupplierBankAccount {
@@ -22,36 +30,85 @@ export const SUPPLIER_BANK_OPTIONS: SupplierBankOption[] = [
     name: "Commercial Bank of Ethiopia (CBE)",
     shortName: "CBE",
     svg: "/assets/cbe-BY5svjxI.svg",
+    chekiBank: "cbe",
+    refPlaceholder: "Receipt ID, mbreciept link, or FT reference",
+    requiresAccount: false,
+    accountLabel: "Last 8 Digits of Account (Legacy FT only)",
+    accountPlaceholder: "e.g. 10000000",
+    accountSuffixLength: 8,
+  },
+  {
+    id: "TELEBIRR",
+    name: "Telebirr",
+    shortName: "Telebirr",
+    svg: "/assets/telebirr.svg",
+    isWallet: true,
+    chekiBank: "telebirr",
+    refPlaceholder: "e.g. DET0SAMPLE or Transaction number",
+  },
+  {
+    id: "CBE_BIRR",
+    name: "CBE Birr",
+    shortName: "CBE Birr",
+    svg: "/assets/cbebirr-D7MJQ01Z.svg",
+    isWallet: true,
+    chekiBank: "cbebirr",
+    refPlaceholder: "TID / Receipt Number (e.g. CHK0000001)",
+    requiresPhone: true,
+    phoneLabel: "Payer Phone Number",
+  },
+  {
+    id: "MPESA",
+    name: "M-Pesa Ethiopia",
+    shortName: "M-Pesa",
+    svg: "/assets/mpesa.svg",
+    isWallet: true,
+    chekiBank: "mpesa",
+    refPlaceholder: "Transaction Number (e.g. SE12345678)",
   },
   {
     id: "BOA",
     name: "Bank of Abyssinia (BOA)",
     shortName: "BOA",
     svg: "/assets/boa-Bw4aZFEa.svg",
+    chekiBank: "boa",
+    refPlaceholder: "Slip Reference or slip link",
+    requiresAccount: true,
+    accountLabel: "Last 5 Digits of Receiving Account",
+    accountPlaceholder: "e.g. 61711",
+    accountSuffixLength: 5,
   },
   {
     id: "AWASH",
     name: "Awash Bank",
     shortName: "Awash",
     svg: "/assets/awash.svg",
+    chekiBank: "awash",
+    refPlaceholder: "Share link from SMS or Ref #",
   },
   {
     id: "DASHEN",
     name: "Dashen Bank",
     shortName: "Dashen",
     svg: "/assets/dashen-Wr_EtxQS.svg",
+    chekiBank: "dashen",
+    refPlaceholder: "16-char FT Ref (e.g. B22WDTI00SAMPLE1)",
   },
   {
     id: "SIINQEE",
     name: "Siinqee Bank",
     shortName: "Siinqee",
     svg: "/assets/siinqee-BFlg8baw.svg",
+    chekiBank: "siinqee",
+    refPlaceholder: "eBirr receipt link or token",
   },
   {
     id: "COOP",
     name: "Cooperative Bank of Oromia",
     shortName: "Coop Bank",
     svg: "/assets/coopayebirr-hIpZW18b.svg",
+    chekiBank: "ebirr",
+    refPlaceholder: "Receipt link or token",
   },
   {
     id: "KAAFI",
@@ -59,6 +116,8 @@ export const SUPPLIER_BANK_OPTIONS: SupplierBankOption[] = [
     shortName: "Kaafi",
     svg: "/assets/kaafiebirr-DzC0ZMLN.svg",
     isWallet: true,
+    chekiBank: "ebirr",
+    refPlaceholder: "Receipt link or token",
   },
   {
     id: "HIBRET",
@@ -253,5 +312,63 @@ export function serializeOwnerBankAccounts(
   accounts: OwnerBankAccount[]
 ): string {
   return JSON.stringify(accounts);
+}
+
+export interface ResolvedChekiBankConfig {
+  bankOption: SupplierBankOption | undefined;
+  chekiBank: string | undefined;
+  isSupported: boolean;
+  refPlaceholder: string;
+  requiresAccount: boolean;
+  accountLabel?: string;
+  accountPlaceholder?: string;
+  defaultAccountDigits?: string;
+  requiresPhone: boolean;
+  phoneLabel?: string;
+}
+
+/**
+ * Resolves Cheki.et verification configuration for a linked Settings BankAccount.
+ * Automatically extracts trailing account digits (e.g. last 5 for BOA, last 8 for CBE)
+ * from the linked accountNumber.
+ */
+export function resolveChekiBankForAccount(
+  bankName: string | null | undefined,
+  accountNumber?: string | null
+): ResolvedChekiBankConfig {
+  const q = (bankName || "").trim().toLowerCase();
+  const bankOption = q
+    ? SUPPLIER_BANK_OPTIONS.find(
+        (opt) =>
+          opt.name.toLowerCase() === q ||
+          opt.shortName.toLowerCase() === q ||
+          opt.id.toLowerCase() === q ||
+          (opt.chekiBank && q === opt.chekiBank.toLowerCase())
+      ) ??
+      SUPPLIER_BANK_OPTIONS.find((opt) =>
+        q.includes(opt.shortName.toLowerCase())
+      )
+    : undefined;
+
+  const digitsOnly = (accountNumber || "").replace(/\D/g, "");
+  const suffixLen = bankOption?.accountSuffixLength;
+  const defaultAccountDigits =
+    suffixLen && digitsOnly.length >= suffixLen
+      ? digitsOnly.slice(-suffixLen)
+      : accountNumber?.trim() || undefined;
+
+  return {
+    bankOption,
+    chekiBank: bankOption?.chekiBank,
+    isSupported: Boolean(bankOption?.chekiBank),
+    refPlaceholder:
+      bankOption?.refPlaceholder || "Enter transaction reference or receipt ID",
+    requiresAccount: Boolean(bankOption?.requiresAccount),
+    accountLabel: bankOption?.accountLabel,
+    accountPlaceholder: bankOption?.accountPlaceholder,
+    defaultAccountDigits,
+    requiresPhone: Boolean(bankOption?.requiresPhone),
+    phoneLabel: bankOption?.phoneLabel,
+  };
 }
 
