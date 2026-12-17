@@ -11,7 +11,7 @@ export async function GET(
   props: { params: Promise<{ id: string }> }
 ) {
   try {
-    const ctx = await getPdfRequestContext(request, "sale:readOwn");
+    const ctx = await getPdfRequestContext(request, "reconciliation:read");
     if ("error" in ctx) return ctx.error;
 
     const { id } = await props.params;
@@ -28,7 +28,8 @@ export async function GET(
     const canViewAll =
       ctx.user.role === Role.ADMIN ||
       ctx.user.role === Role.SYSTEM_ADMIN ||
-      ctx.user.role === Role.ACCOUNTANT;
+      ctx.user.role === Role.ACCOUNTANT ||
+      ctx.user.role === Role.STORE_KEEPER;
     if (!canViewAll && rec.salesRepId !== ctx.user.id) {
       return new NextResponse("Forbidden", { status: 403 });
     }

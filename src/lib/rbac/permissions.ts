@@ -66,6 +66,8 @@ export const PERMISSIONS = [
   "sale:read",
   "sale:readOwn",
   "sale:void",
+  "reconciliation:read",
+  "reconciliation:verify",
 
   // Customers & Collections
   "customer:read",
@@ -107,7 +109,12 @@ export const PERMISSIONS = [
 export type Permission = (typeof PERMISSIONS)[number];
 
 const ADMIN_PERMISSIONS = PERMISSIONS.filter(
-  (p) => p !== "sale:create" && p !== "issue:create" && p !== "return:create"
+  (p) =>
+    p !== "sale:create" &&
+    p !== "issue:create" &&
+    p !== "return:create" &&
+    p !== "return:count" &&
+    p !== "reconciliation:verify"
 );
 
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
@@ -132,6 +139,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "sale:read",
     "sale:readOwn",
     "sale:void",
+    "reconciliation:read",
     "customer:read",
     "customer:creditSettings",
     "customer:collect",
@@ -162,6 +170,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "issue:resolve",
     "request:manage",
     "return:count",
+    "reconciliation:read",
+    "reconciliation:verify",
     "supplier:read",
     "purchase:read",
     "purchase:receive",
@@ -183,6 +193,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "return:acknowledge",
     "sale:create",
     "sale:readOwn",
+    "reconciliation:read",
     "customer:read",
     "customer:create",
     "customer:collect",

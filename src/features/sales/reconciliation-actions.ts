@@ -34,12 +34,19 @@ const createReconciliationSchema = z.object({
     }),
 });
 
+const declareCashSchema = z.object({
+  reconciliationId: z.string().min(1),
+  declaredCash: z.coerce.number().min(0),
+  docRefNo: z.string().trim().max(100).optional(),
+  machineNo: z.string().trim().max(100).optional(),
+  notes: z.string().trim().max(1000).optional(),
+});
+
 const verifyReconciliationSchema = z.object({
   reconciliationId: z.string().min(1),
   countedCash: z.coerce.number().min(0),
   docRefNo: z.string().trim().max(100).optional(),
   machineNo: z.string().trim().max(100).optional(),
-  storeKeeperId: z.string().trim().optional(),
   notes: z.string().trim().max(1000).optional(),
 });
 
@@ -106,20 +113,14 @@ export async function createSalesCashReconciliation(raw: unknown) {
   }
 }
 
-export async function verifyAndCloseReconciliation(raw: unknown) {
-  const parsed = verifyReconciliationSchema.safeParse(raw);
+export async function submitCashDeclaration(raw: unknown) {
+  const parsed = declareCashSchema.safeParse(raw);
   if (!parsed.success) {
-    return { error: "Invalid verification details. Check counted cash amount." };
+    return { error: "Invalid cash declaration. Enter a valid amount." };
   }
 
   const actor = await requireActiveUser();
-  const canVerifyAny =
-    actor.role === Role.ADMIN ||
-    actor.role === Role.SYSTEM_ADMIN ||
-    actor.role === Role.ACCOUNTANT;
-  if (!canVerifyAny) {
-    requirePermission(actor, "sale:create");
-  }
+  requirePermission(actor, "sale:create");
 
   const existing = await db.salesCashReconciliation.findUnique({
     where: { id: parsed.data.reconciliationId },
@@ -134,8 +135,74 @@ export async function verifyAndCloseReconciliation(raw: unknown) {
   if (!existing) {
     return { error: "Cash reconciliation record not found." };
   }
-  if (!canVerifyAny && existing.salesRepId !== actor.id) {
-    throw new ForbiddenError("You can only verify your own reconciliation.");
+  if (existing.salesRepId !== actor.id) {
+    throw new ForbiddenError("You can only declare cash for your own reconciliation.");
+  }
+  if (existing.status === SalesReconciliationStatus.RECONCILED) {
+    return { error: "This reconciliation is already verified and closed." };
+  }
+
+  const dateStr = existing.date.toISOString().slice(0, 10);
+  const declaredCash = new Prisma.Decimal(parsed.data.declaredCash).toDecimalPlaces(2);
+
+  try {
+    await db.$transaction(async (tx) => {
+      const totals = await computeRepDaySalesTotals(tx, {
+        salesRepId: existing.salesRepId,
+        dateStr,
+      });
+
+      await tx.salesCashReconciliation.update({
+        where: { id: existing.id },
+        data: {
+          cashCollected: totals.cashCollected,
+          bankTransfers: totals.bankTransfers,
+          creditCollected: totals.creditCollected,
+          totalSales: totals.totalSales,
+          declaredCash,
+          submittedAt: new Date(),
+          status: SalesReconciliationStatus.SUBMITTED,
+          docRefNo: parsed.data.docRefNo || null,
+          machineNo: parsed.data.machineNo || null,
+          notes: parsed.data.notes || null,
+        },
+      });
+    });
+
+    revalidatePath("/sales/reconciliation");
+    revalidatePath(`/sales/reconciliation/${existing.id}`);
+    return { success: true, id: existing.id };
+  } catch (error) {
+    if (error instanceof Error) {
+      return { error: error.message };
+    }
+    throw error;
+  }
+}
+
+export async function verifyAndCloseReconciliation(raw: unknown) {
+  const parsed = verifyReconciliationSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { error: "Invalid verification details. Check counted cash amount." };
+  }
+
+  const actor = await requireActiveUser();
+  requirePermission(actor, "reconciliation:verify");
+
+  const existing = await db.salesCashReconciliation.findUnique({
+    where: { id: parsed.data.reconciliationId },
+    select: {
+      id: true,
+      salesRepId: true,
+      warehouseId: true,
+      date: true,
+      status: true,
+      docRefNo: true,
+      machineNo: true,
+    },
+  });
+  if (!existing) {
+    return { error: "Cash reconciliation record not found." };
   }
   if (existing.warehouseId) {
     await assertWarehouseAccess(actor, existing.warehouseId);
@@ -146,20 +213,6 @@ export async function verifyAndCloseReconciliation(raw: unknown) {
 
   const dateStr = existing.date.toISOString().slice(0, 10);
   const dateOnly = toDateOnlyUtc(dateStr);
-
-  if (parsed.data.storeKeeperId) {
-    const keeper = await db.user.findFirst({
-      where: {
-        id: parsed.data.storeKeeperId,
-        role: Role.STORE_KEEPER,
-        isActive: true,
-      },
-      select: { id: true },
-    });
-    if (!keeper) {
-      return { error: "Selected store keeper is unavailable." };
-    }
-  }
 
   try {
     await db.$transaction(async (tx) => {
@@ -200,6 +253,14 @@ export async function verifyAndCloseReconciliation(raw: unknown) {
         .sub(totals.totalSales)
         .toDecimalPlaces(2);
 
+      const hasVariance = variance.abs().gte(new Prisma.Decimal("0.01"));
+      const trimmedNote = parsed.data.notes?.trim() || "";
+      if (hasVariance && !trimmedNote) {
+        throw new Error(
+          "Please provide an explanation note when there is a cash shortage or overage."
+        );
+      }
+
       await tx.salesCashReconciliation.update({
         where: { id: existing.id },
         data: {
@@ -210,14 +271,28 @@ export async function verifyAndCloseReconciliation(raw: unknown) {
           status: SalesReconciliationStatus.RECONCILED,
           countedCash,
           variance,
-          docRefNo: parsed.data.docRefNo || null,
-          machineNo: parsed.data.machineNo || null,
-          storeKeeperId: parsed.data.storeKeeperId || null,
-          notes: parsed.data.notes || null,
+          docRefNo: parsed.data.docRefNo ?? existing.docRefNo ?? null,
+          machineNo: parsed.data.machineNo ?? existing.machineNo ?? null,
+          storeKeeperId: actor.id,
+          notes: trimmedNote || null,
           reconciledById: actor.id,
           reconciledAt: new Date(),
         },
       });
+
+      if (hasVariance) {
+        await tx.discrepancyRecord.create({
+          data: {
+            type: "CASH_VARIANCE",
+            salesUserId: existing.salesRepId,
+            refType: "SalesCashReconciliation",
+            refId: existing.id,
+            amount: variance,
+            note: trimmedNote,
+            recordedById: actor.id,
+          },
+        });
+      }
     });
 
     revalidatePath("/sales/reconciliation");

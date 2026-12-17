@@ -24,9 +24,20 @@ export interface ReconciliationListRow {
   bankTotal: number;
   creditCollected: number;
   totalSales: number;
-  status: "OPEN" | "RECONCILED";
+  status: "OPEN" | "SUBMITTED" | "RECONCILED";
+  declaredCash?: number | null;
   countedCash: number | null;
   variance: number | null;
+}
+
+function getReconciliationStatusBadge(status: ReconciliationListRow["status"]) {
+  if (status === "RECONCILED") {
+    return { variant: "default" as const, label: "Verified" };
+  }
+  if (status === "SUBMITTED") {
+    return { variant: "warning" as const, label: "Pending Verification" };
+  }
+  return { variant: "secondary" as const, label: "Open" };
 }
 
 export interface SalesRepOption {
@@ -307,11 +318,10 @@ export function ReconciliationListClient({
                       {formatETB(row.totalSales)}
                     </td>
                     <td className="px-4 py-3 text-center">
-                      <Badge
-                        variant={row.status === "RECONCILED" ? "default" : "secondary"}
-                      >
-                        {row.status === "RECONCILED" ? "Verified" : "Open"}
-                      </Badge>
+                      {(() => {
+                        const badge = getReconciliationStatusBadge(row.status);
+                        return <Badge variant={badge.variant}>{badge.label}</Badge>;
+                      })()}
                     </td>
                   </tr>
                 ))}
@@ -331,11 +341,10 @@ export function ReconciliationListClient({
                         {row.recNumber}
                       </span>
                       <div className="flex items-center gap-2">
-                        <Badge
-                          variant={row.status === "RECONCILED" ? "default" : "secondary"}
-                        >
-                          {row.status === "RECONCILED" ? "Verified" : "Open"}
-                        </Badge>
+                        {(() => {
+                          const badge = getReconciliationStatusBadge(row.status);
+                          return <Badge variant={badge.variant}>{badge.label}</Badge>;
+                        })()}
                         <span className="text-muted-foreground font-mono text-xs">
                           {row.date}
                         </span>

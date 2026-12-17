@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 import {
   createSalesCashReconciliation,
+  submitCashDeclaration,
   verifyAndCloseReconciliation,
 } from "@/features/sales/reconciliation-actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -90,7 +91,9 @@ export interface ReconciliationStaffOption {
 interface ReconciliationDetailClientProps {
   mode?: "create" | "view";
   reconciliationId?: string;
-  status?: "OPEN" | "RECONCILED";
+  status?: "OPEN" | "SUBMITTED" | "RECONCILED";
+  declaredCash?: number | null;
+  submittedAtIso?: string | null;
   countedCash?: number | null;
   docRefNo?: string;
   machineNo?: string;
@@ -98,6 +101,7 @@ interface ReconciliationDetailClientProps {
   notes?: string;
   reconciledByName?: string | null;
   reconciledAtIso?: string | null;
+  canDeclareCash?: boolean;
   canVerify?: boolean;
   selectedDate: string;
   salesRepId: string;
@@ -140,6 +144,8 @@ export function ReconciliationDetailClient({
   mode = "view",
   reconciliationId,
   status = "OPEN",
+  declaredCash = null,
+  submittedAtIso = null,
   countedCash = null,
   docRefNo: initialDocRefNo = "",
   machineNo: initialMachineNo = "",
@@ -147,6 +153,7 @@ export function ReconciliationDetailClient({
   notes: initialNotes = "",
   reconciledByName = null,
   reconciledAtIso = null,
+  canDeclareCash = false,
   canVerify = false,
   selectedDate,
   salesRepId,
@@ -170,10 +177,12 @@ export function ReconciliationDetailClient({
   const [isSaving, setIsSaving] = useState(false);
 
   const isLocked = mode === "view" && status === "RECONCILED";
+  const canEditFields =
+    mode === "create" || (!isLocked && (canDeclareCash || canVerify));
   const bankTotal = bankSummary.reduce((sum, b) => sum + b.amount, 0);
 
   const [actualCashInput, setActualCashInput] = useState<string>(
-    (countedCash ?? cashCollected).toFixed(2)
+    (countedCash ?? declaredCash ?? cashCollected).toFixed(2)
   );
   const [docRefNo, setDocRefNo] = useState<string>(initialDocRefNo);
   const [machineNo, setMachineNo] = useState<string>(initialMachineNo);
@@ -230,6 +239,32 @@ export function ReconciliationDetailClient({
     }
   };
 
+  const handleDeclareCash = async () => {
+    if (!reconciliationId) return;
+    setIsSaving(true);
+    try {
+      const res = await submitCashDeclaration({
+        reconciliationId,
+        declaredCash: actualCash,
+        docRefNo: docRefNo.trim() || undefined,
+        machineNo: machineNo.trim() || undefined,
+        notes: explanation.trim() || undefined,
+      });
+      if (res && "error" in res && res.error) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success("Cash declaration submitted for Store Keeper verification");
+      router.refresh();
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to submit cash declaration"
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const handleVerifyAndClose = async () => {
     if (!reconciliationId) return;
     setIsSaving(true);
@@ -239,7 +274,6 @@ export function ReconciliationDetailClient({
         countedCash: actualCash,
         docRefNo: docRefNo.trim() || undefined,
         machineNo: machineNo.trim() || undefined,
-        storeKeeperId: selectedStoreKeeper?.id || undefined,
         notes: explanation.trim() || undefined,
       });
       if (res && "error" in res && res.error) {
@@ -261,17 +295,39 @@ export function ReconciliationDetailClient({
     <div className="space-y-6 pb-10">
       {mode === "view" && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
-          <div className="flex items-center gap-2.5">
-            <Badge variant={isLocked ? "default" : "secondary"} className="gap-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Badge
+              variant={
+                isLocked
+                  ? "default"
+                  : status === "SUBMITTED"
+                    ? "warning"
+                    : "secondary"
+              }
+              className="gap-1"
+            >
               {isLocked ? (
                 <>
                   <Lock className="size-3" />
                   Verified &amp; Closed
                 </>
+              ) : status === "SUBMITTED" ? (
+                "Pending Store Keeper Verification"
               ) : (
                 "Open"
               )}
             </Badge>
+            {status === "SUBMITTED" && declaredCash != null && (
+              <span className="text-muted-foreground text-xs">
+                Rep declared{" "}
+                <strong className="font-mono text-foreground">
+                  {formatETB(declaredCash)}
+                </strong>
+                {submittedAtIso
+                  ? ` on ${new Date(submittedAtIso).toLocaleString()}`
+                  : ""}
+              </span>
+            )}
             {isLocked && reconciledByName && (
               <span className="text-muted-foreground text-xs">
                 Verified by {reconciledByName}
@@ -369,7 +425,7 @@ export function ReconciliationDetailClient({
               value={docRefNo}
               onChange={(e) => setDocRefNo(e.target.value)}
               placeholder="e.g. Z-0042 / Summary Ref"
-              disabled={isLocked || isSaving}
+              disabled={!canEditFields || isSaving}
             />
           </div>
 
@@ -382,7 +438,7 @@ export function ReconciliationDetailClient({
               value={machineNo}
               onChange={(e) => setMachineNo(e.target.value)}
               placeholder="e.g. REG-001"
-              disabled={isLocked || isSaving}
+              disabled={!canEditFields || isSaving}
             />
           </div>
 
@@ -403,7 +459,7 @@ export function ReconciliationDetailClient({
               <Select
                 value={selectedStoreKeeper?.id ?? ""}
                 onValueChange={(v) => setStoreKeeperId(v ?? "")}
-                disabled={isLocked || isSaving}
+                disabled={!canVerify || isSaving}
               >
                 <SelectTrigger id="recon-storekeeper" className="border-input !h-11 w-full rounded-full bg-transparent px-4 shadow-2xs">
                   <SelectValue placeholder="Select store keeper">
@@ -745,7 +801,9 @@ export function ReconciliationDetailClient({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="recon-actual-cash" className="text-xs">
-                Actual Physical Cash Handed Over (ETB)
+                {canDeclareCash
+                  ? "Cash You Are Handing Over (ETB)"
+                  : "Actual Physical Cash Counted (ETB)"}
               </Label>
               <Input
                 id="recon-actual-cash"
@@ -754,9 +812,17 @@ export function ReconciliationDetailClient({
                 min="0"
                 value={actualCashInput}
                 onChange={(e) => setActualCashInput(e.target.value)}
-                disabled={isLocked || isSaving}
+                disabled={!canEditFields || isSaving}
                 className="font-mono font-bold"
               />
+              {declaredCash != null && canVerify && (
+                <p className="text-muted-foreground text-[11px]">
+                  Sales rep declared:{" "}
+                  <span className="font-mono font-semibold text-foreground">
+                    {formatETB(declaredCash)}
+                  </span>
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -767,7 +833,7 @@ export function ReconciliationDetailClient({
                 id="recon-explanation"
                 value={explanation}
                 onChange={(e) => setExplanation(e.target.value)}
-                disabled={isLocked || isSaving}
+                disabled={!canEditFields || isSaving}
                 placeholder="Explain any cash variance, bank delay, or adjustment..."
               />
             </div>
@@ -836,6 +902,24 @@ export function ReconciliationDetailClient({
                 >
                   <Save className="size-4" />
                   {isSaving ? "Saving..." : "Save Reconciliation"}
+                </Button>
+              </div>
+            )}
+
+            {mode === "view" && !isLocked && canDeclareCash && (
+              <div className="flex justify-end border-t pt-4">
+                <Button
+                  type="button"
+                  onClick={handleDeclareCash}
+                  disabled={isSaving || isPending}
+                  className="gap-2"
+                >
+                  <Save className="size-4" />
+                  {isSaving
+                    ? "Submitting..."
+                    : status === "SUBMITTED"
+                      ? "Update Cash Declaration"
+                      : "Submit Cash Declaration"}
                 </Button>
               </div>
             )}

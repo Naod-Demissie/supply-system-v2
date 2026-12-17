@@ -33,6 +33,7 @@ export default async function StockReturnsPage({
   const user = await requireActiveUser();
   if (
     !canAny(user.role, [
+      "issue:read",
       "return:create",
       "return:count",
       "return:acknowledge",

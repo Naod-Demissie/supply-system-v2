@@ -3,6 +3,7 @@ import { PaymentMethod, Role, SaleStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireActiveUser } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/rbac/guards";
+import { can } from "@/lib/rbac/permissions";
 import { RecordPageHeader } from "@/components/shared/RecordPageHeader";
 import { PdfActions } from "@/components/shared/PdfActions";
 import { ReconciliationDetailClient } from "@/components/sales/ReconciliationDetailClient";
@@ -19,7 +20,7 @@ export default async function CashReconciliationDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const user = await requireActiveUser();
-  requirePermission(user, "sale:readOwn");
+  requirePermission(user, "reconciliation:read");
 
   const { id } = await params;
   const rec = await db.salesCashReconciliation.findUnique({
@@ -34,12 +35,17 @@ export default async function CashReconciliationDetailPage({
   const canViewAll =
     user.role === Role.ADMIN ||
     user.role === Role.SYSTEM_ADMIN ||
-    user.role === Role.ACCOUNTANT;
+    user.role === Role.ACCOUNTANT ||
+    user.role === Role.STORE_KEEPER;
   if (!canViewAll && rec.salesRepId !== user.id) {
     return notFound();
   }
+  const canDeclareCash =
+    user.role === Role.SALES &&
+    rec.salesRepId === user.id &&
+    rec.status !== "RECONCILED";
   const canVerify =
-    canViewAll || rec.salesRepId === user.id;
+    can(user.role, "reconciliation:verify") && rec.status !== "RECONCILED";
 
   const dateStr = rec.date.toISOString().slice(0, 10);
 
@@ -153,6 +159,8 @@ export default async function CashReconciliationDetailPage({
         mode="view"
         reconciliationId={rec.id}
         status={rec.status}
+        declaredCash={rec.declaredCash != null ? Number(rec.declaredCash) : null}
+        submittedAtIso={rec.submittedAt ? rec.submittedAt.toISOString() : null}
         countedCash={rec.countedCash != null ? Number(rec.countedCash) : null}
         docRefNo={rec.docRefNo ?? ""}
         machineNo={rec.machineNo ?? ""}
@@ -160,6 +168,7 @@ export default async function CashReconciliationDetailPage({
         notes={rec.notes ?? ""}
         reconciledByName={rec.reconciledBy?.name ?? null}
         reconciledAtIso={rec.reconciledAt ? rec.reconciledAt.toISOString() : null}
+        canDeclareCash={canDeclareCash}
         canVerify={canVerify}
         selectedDate={dateStr}
         salesRepId={rec.salesRep.id}

@@ -6,8 +6,8 @@ import { StockReturnCountClient } from "@/components/field-workflow/StockReturnC
 import { InventoryStockReturnFormClient } from "@/components/field-workflow/InventoryStockReturnFormClient";
 import { Badge } from "@/components/ui/badge";
 import { requireActiveUser } from "@/lib/auth/session";
-import { requirePermission } from "@/lib/rbac/guards";
-import { can } from "@/lib/rbac/permissions";
+import { ForbiddenError } from "@/lib/rbac/guards";
+import { can, canAny } from "@/lib/rbac/permissions";
 import {
   getInventoryReturnFormOptions,
   getStockReturnById,
@@ -19,8 +19,8 @@ export default async function StockReturnDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const user = await requireActiveUser();
-  if (user.role !== Role.SALES) {
-    requirePermission(user, "return:count");
+  if (user.role !== Role.SALES && !canAny(user.role, ["issue:read", "return:count"])) {
+    throw new ForbiddenError("Missing permission to view stock return");
   }
   const { id } = await params;
   const stockReturn = await getStockReturnById(id);

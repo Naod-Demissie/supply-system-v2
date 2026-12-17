@@ -13,6 +13,7 @@ import {
   Package,
   Truck,
   BarChart3,
+  ClipboardCheck,
   Wallet,
   Users2,
   UserCheck,
@@ -54,6 +55,12 @@ const NAV_ITEMS: NavItem[] = [
     permission: "order:read",
   },
   { key: "sales", href: "/sales", icon: Receipt, permission: "sale:readOwn" },
+  {
+    key: "cashReconciliation",
+    href: "/sales/reconciliation",
+    icon: ClipboardCheck,
+    permission: "reconciliation:verify",
+  },
   {
     key: "vanStock",
     href: "/inventory/van-stock",
@@ -133,7 +140,7 @@ export function AppSidebar({
   companyName = BRAND.name,
   logoDataUrl,
 }: AppSidebarProps) {
-const tMessages: Record<string, string> = {"dashboard":"Dashboard","pos":"Point of Sale","sales":"Sales","inventory":"Inventory","catalog":"Products","purchasing":"Purchasing","reports":"Reports","expenses":"Expenses","staff":"Staff","creditAccounts":"Credit Accounts","warehouses":"Warehouses","users":"Users","settings":"Settings","import":"Import","collapseSidebar":"Collapse sidebar","expandSidebar":"Expand sidebar","orders":"Orders","products":"Products","customers":"Customers","tracking":"Live Tracking","salesCollections":"Collections","salesDayCloses":"Day Closes","salesRemittances":"Remittances","vanStock":"Inventory","vanSale":"Van Sale","routeCustomers":"Route Customers","collectPayment":"Collect Payment","submitRemittance":"Submit Remittance","submitDayClose":"Day Close","myLeave":"My Leave","salesProfile":"Sales Profile","salesNavigation":"Sales navigation"};
+const tMessages: Record<string, string> = {"dashboard":"Dashboard","pos":"Point of Sale","sales":"Sales","inventory":"Inventory","catalog":"Products","purchasing":"Purchasing","reports":"Reports","expenses":"Expenses","staff":"Staff","creditAccounts":"Credit Accounts","warehouses":"Warehouses","users":"Users","settings":"Settings","import":"Import","collapseSidebar":"Collapse sidebar","expandSidebar":"Expand sidebar","orders":"Orders","products":"Products","customers":"Customers","tracking":"Live Tracking","salesCollections":"Collections","salesDayCloses":"Day Closes","salesRemittances":"Remittances","vanStock":"Inventory","vanSale":"Van Sale","routeCustomers":"Route Customers","collectPayment":"Collect Payment","submitRemittance":"Submit Remittance","submitDayClose":"Day Close","myLeave":"My Leave","salesProfile":"Sales Profile","salesNavigation":"Sales navigation","cashReconciliation":"Cash Reconciliation"};
 const t = (key: string) => tMessages[key] ?? key;
   const pathname = usePathname();
   const { isCollapsed: sidebarIsCollapsed } = useSidebarCollapse();

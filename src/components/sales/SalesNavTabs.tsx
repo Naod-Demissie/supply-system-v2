@@ -46,7 +46,7 @@ const TABS: SalesTab[] = [
     label: "Cash Reconciliation",
     href: "/sales/reconciliation",
     icon: ClipboardCheck,
-    permission: "sale:readOwn",
+    permission: "reconciliation:read",
   },
 ];
 

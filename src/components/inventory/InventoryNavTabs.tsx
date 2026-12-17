@@ -64,7 +64,7 @@ const t = (key: string) => tMessages[key] ?? key;
       key: "returns",
       href: "/inventory/returns",
       icon: RotateCcw,
-      permission: ["return:create", "return:count", "return:acknowledge"] satisfies Permission[],
+      permission: ["issue:read", "return:create", "return:count", "return:acknowledge"] satisfies Permission[],
       active: pathname.includes("/inventory/returns"),
     },
     {

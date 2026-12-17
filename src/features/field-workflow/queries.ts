@@ -502,8 +502,11 @@ export async function getInventoryReturnFormOptions() {
 
 export async function getStockReturnById(id: string) {
   const user = await requireActiveUser();
-  if (user.role !== Role.SALES) {
-    requirePermission(user, "return:count");
+  if (
+    user.role !== Role.SALES &&
+    !canAny(user.role, ["issue:read", "return:count"])
+  ) {
+    throw new ForbiddenError();
   }
   const stockReturn = await db.stockReturn.findUnique({
     where: { id },

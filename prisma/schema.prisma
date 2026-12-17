@@ -1575,6 +1575,7 @@ model DayClose {
 
 enum SalesReconciliationStatus {
   OPEN
+  SUBMITTED
   RECONCILED
 }
 
@@ -1594,6 +1595,8 @@ model SalesCashReconciliation {
   creditCollected Decimal                   @db.Decimal(14, 2)
   totalSales      Decimal                   @db.Decimal(14, 2)
   status          SalesReconciliationStatus @default(OPEN)
+  declaredCash    Decimal?                  @db.Decimal(14, 2)
+  submittedAt     DateTime?
   countedCash     Decimal?                  @db.Decimal(14, 2)
   variance        Decimal?                  @db.Decimal(14, 2)
   docRefNo        String?

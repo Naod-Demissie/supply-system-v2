@@ -37,7 +37,7 @@ export default async function CashReconciliationPage({
   searchParams,
 }: ReconciliationPageProps) {
   const user = await requireActiveUser();
-  requirePermission(user, "sale:readOwn");
+  requirePermission(user, "reconciliation:read");
 
   const cookieStore = await cookies();
   const headerWarehouseCookie = cookieStore.get("active_warehouse")?.value;
@@ -58,7 +58,8 @@ export default async function CashReconciliationPage({
   const canSwitchRep =
     user.role === Role.ADMIN ||
     user.role === Role.SYSTEM_ADMIN ||
-    user.role === Role.ACCOUNTANT;
+    user.role === Role.ACCOUNTANT ||
+    user.role === Role.STORE_KEEPER;
 
   let dateFrom: Date | undefined;
   let dateTo: Date | undefined;
@@ -134,6 +135,7 @@ export default async function CashReconciliationPage({
       creditCollected: Number(rec.creditCollected),
       totalSales: Number(rec.totalSales),
       status: rec.status,
+      declaredCash: rec.declaredCash != null ? Number(rec.declaredCash) : null,
       countedCash: rec.countedCash != null ? Number(rec.countedCash) : null,
       variance: rec.variance != null ? Number(rec.variance) : null,
     };
