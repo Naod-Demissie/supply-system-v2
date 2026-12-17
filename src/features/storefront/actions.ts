@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { auth } from "@/lib/auth/auth";
 import { requireUser } from "@/lib/auth/session";
-import { ForbiddenError, ValidationError } from "@/lib/rbac/guards";
+import { ForbiddenError } from "@/lib/rbac/guards";
 import { computeOrderTotals } from "@/server/services/order-totals.service";
 import { getNextSequenceNumber } from "@/lib/sequences";
 import { normalizeEthiopianPhone } from "@/lib/validation";
@@ -144,34 +144,80 @@ async function requireCustomerRecord() {
   if (user.role !== Role.CUSTOMER) {
     throw new ForbiddenError("Only customer accounts can perform this action.");
   }
-  const customer = await db.customer.findUnique({
+  let customer = await db.customer.findUnique({
     where: { userId: user.id },
   });
   if (!customer) {
-    throw new ValidationError("Customer profile not found.");
+    customer = await db.$transaction(async (tx) => {
+      const existing = await tx.customer.findUnique({
+        where: { userId: user.id },
+      });
+      if (existing) return existing;
+
+      const mainWh = await tx.warehouse.findFirst({
+        where: { kind: "WAREHOUSE", isActive: true },
+        select: { id: true, code: true },
+      });
+      const code = mainWh
+        ? await getNextSequenceNumber(tx, {
+            warehouseId: mainWh.id,
+            branchCode: mainWh.code,
+            docType: "CUS",
+          })
+        : `CUS-${Date.now().toString(36).toUpperCase()}`;
+
+      return tx.customer.create({
+        data: {
+          code,
+          businessName: user.name || "Customer",
+          businessType: BusinessType.RESTAURANT,
+          contactPerson: user.name || "Customer",
+          phone: normalizeEthiopianPhone(user.phone || "") || user.phone || "+251900000000",
+          email: user.email,
+          source: "ONLINE",
+          userId: user.id,
+        },
+      });
+    });
   }
   return { user, customer };
 }
 
 export async function saveCustomerAddressAction(raw: z.infer<typeof addressSchema>) {
-  const { customer } = await requireCustomerRecord();
-  const parsed = addressSchema.safeParse(raw);
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message || "Invalid address" };
-  }
-  const d = parsed.data;
-
-  const address = await db.$transaction(async (tx) => {
-    if (d.isDefault) {
-      await tx.customerAddress.updateMany({
-        where: { customerId: customer.id },
-        data: { isDefault: false },
-      });
+  try {
+    const { customer } = await requireCustomerRecord();
+    const parsed = addressSchema.safeParse(raw);
+    if (!parsed.success) {
+      return { error: parsed.error.issues[0]?.message || "Invalid address" };
     }
-    if (d.id) {
-      return tx.customerAddress.update({
-        where: { id: d.id, customerId: customer.id },
+    const d = parsed.data;
+
+    const address = await db.$transaction(async (tx) => {
+      if (d.isDefault) {
+        await tx.customerAddress.updateMany({
+          where: { customerId: customer.id },
+          data: { isDefault: false },
+        });
+      }
+      if (d.id) {
+        return tx.customerAddress.update({
+          where: { id: d.id, customerId: customer.id },
+          data: {
+            label: d.label,
+            recipientName: d.recipientName,
+            phone: d.phone,
+            region: d.region,
+            city: d.city,
+            subcity: d.subcity || null,
+            woreda: d.woreda || null,
+            streetAddress: d.streetAddress,
+            isDefault: d.isDefault,
+          },
+        });
+      }
+      return tx.customerAddress.create({
         data: {
+          customerId: customer.id,
           label: d.label,
           recipientName: d.recipientName,
           phone: d.phone,
@@ -183,26 +229,16 @@ export async function saveCustomerAddressAction(raw: z.infer<typeof addressSchem
           isDefault: d.isDefault,
         },
       });
-    }
-    return tx.customerAddress.create({
-      data: {
-        customerId: customer.id,
-        label: d.label,
-        recipientName: d.recipientName,
-        phone: d.phone,
-        region: d.region,
-        city: d.city,
-        subcity: d.subcity || null,
-        woreda: d.woreda || null,
-        streetAddress: d.streetAddress,
-        isDefault: d.isDefault,
-      },
     });
-  });
 
-  revalidatePath("/account/addresses");
-  revalidatePath("/checkout");
-  return { success: true, address };
+    revalidatePath("/account/addresses");
+    revalidatePath("/checkout");
+    return { success: true, address };
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error.message : "Failed to save address",
+    };
+  }
 }
 
 export async function deleteCustomerAddressAction(addressId: string) {

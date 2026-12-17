@@ -577,6 +577,49 @@ async function main() {
         create: { userId: user.id, warehouseId: whMain.id },
       });
     }
+
+    if (u.role === Role.CUSTOMER) {
+      const customerPhone = u.phone ?? "+251911000001";
+      const customer = await prisma.customer.upsert({
+        where: { userId: user.id },
+        update: {
+          businessName: u.name,
+          contactPerson: u.name,
+          phone: customerPhone,
+          email: u.email,
+        },
+        create: {
+          code: "CUS-DEMO-001",
+          businessName: u.name,
+          contactPerson: u.name,
+          phone: customerPhone,
+          email: u.email,
+          source: "ONLINE",
+          userId: user.id,
+        },
+        select: { id: true },
+      });
+
+      const existingAddress = await prisma.customerAddress.findFirst({
+        where: { customerId: customer.id },
+        select: { id: true },
+      });
+      if (!existingAddress) {
+        await prisma.customerAddress.create({
+          data: {
+            customerId: customer.id,
+            label: "Main Branch",
+            recipientName: u.name,
+            phone: customerPhone,
+            region: "Addis Ababa",
+            city: "Addis Ababa",
+            subcity: "Bole",
+            streetAddress: "Bole Medhanialem, Demo Street",
+            isDefault: true,
+          },
+        });
+      }
+    }
   }
 
   for (let i = 0; i < CATEGORIES.length; i++) {

@@ -76,6 +76,7 @@ export function CheckoutClient({
   const [uploadingProof, setUploadingProof] = useState(false);
   const [customerNote, setCustomerNote] = useState("");
   const [requestedDeliveryDate, setRequestedDeliveryDate] = useState("");
+  const [savingAddress, setSavingAddress] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [idempotencyKey] = useState(() =>
     typeof crypto !== "undefined" && crypto.randomUUID
@@ -85,18 +86,25 @@ export function CheckoutClient({
 
   const handleSaveNewAddress = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await saveCustomerAddressAction({
-      ...newAddr,
-      isDefault: addresses.length === 0,
-    });
-    if (res.error || !res.address) {
-      toast.error(res.error || "Failed to save address");
-      return;
+    setSavingAddress(true);
+    try {
+      const res = await saveCustomerAddressAction({
+        ...newAddr,
+        isDefault: addresses.length === 0,
+      });
+      if (res.error || !res.address) {
+        toast.error(res.error || "Failed to save address");
+        return;
+      }
+      setAddresses((prev) => [...prev, res.address]);
+      setSelectedAddressId(res.address.id);
+      setAddingAddress(false);
+      toast.success("Address saved");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to save address");
+    } finally {
+      setSavingAddress(false);
     }
-    setAddresses((prev) => [...prev, res.address]);
-    setSelectedAddressId(res.address.id);
-    setAddingAddress(false);
-    toast.success("Address saved");
   };
 
   const handleProofUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -227,64 +235,97 @@ export function CheckoutClient({
             ))}
 
             {addingAddress && (
-              <form onSubmit={handleSaveNewAddress} className="space-y-3 border-t pt-4">
+              <form onSubmit={handleSaveNewAddress} className="space-y-4 border-t pt-4">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <Input
-                    required
-                    placeholder="Label (e.g. Bole Branch)"
-                    value={newAddr.label}
-                    onChange={(e) => setNewAddr({ ...newAddr, label: e.target.value })}
-                  />
-                  <Input
-                    required
-                    placeholder="Recipient Name"
-                    value={newAddr.recipientName}
-                    onChange={(e) =>
-                      setNewAddr({ ...newAddr, recipientName: e.target.value })
-                    }
-                  />
-                  <PhoneInput
-                    id="checkout-addr-phone"
-                    ariaLabel="Phone"
-                    value={newAddr.phone}
-                    onChange={(val) => setNewAddr({ ...newAddr, phone: val })}
-                  />
-                  <Select
-                    value={newAddr.region}
-                    onValueChange={(val) => {
-                      if (val) setNewAddr({ ...newAddr, region: val });
-                    }}
-                  >
-                    <SelectTrigger aria-label="Region">
-                      <SelectValue placeholder="Select Ethiopian Region" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ETHIOPIAN_REGIONS.map((r) => (
-                        <SelectItem key={r.id} value={r.nameEn}>
-                          {r.nameEn}
-                          {r.isCity ? " (City)" : ""}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Input
-                    required
-                    placeholder="Subcity"
-                    value={newAddr.subcity}
-                    onChange={(e) => setNewAddr({ ...newAddr, subcity: e.target.value })}
-                  />
-                  <Input
-                    required
-                    placeholder="Street Address"
-                    className="sm:col-span-2"
-                    value={newAddr.streetAddress}
-                    onChange={(e) =>
-                      setNewAddr({ ...newAddr, streetAddress: e.target.value })
-                    }
-                  />
+                  <div className="space-y-1.5">
+                    <Label htmlFor="checkout-addr-label" className="text-xs">
+                      Address Label *
+                    </Label>
+                    <Input
+                      id="checkout-addr-label"
+                      required
+                      placeholder="e.g. Bole Branch"
+                      value={newAddr.label}
+                      onChange={(e) => setNewAddr({ ...newAddr, label: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="checkout-addr-recipient" className="text-xs">
+                      Recipient Name *
+                    </Label>
+                    <Input
+                      id="checkout-addr-recipient"
+                      required
+                      placeholder="Full name"
+                      value={newAddr.recipientName}
+                      onChange={(e) =>
+                        setNewAddr({ ...newAddr, recipientName: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="checkout-addr-phone" className="text-xs">
+                      Phone Number *
+                    </Label>
+                    <PhoneInput
+                      id="checkout-addr-phone"
+                      ariaLabel="Phone Number"
+                      value={newAddr.phone}
+                      onChange={(val) => setNewAddr({ ...newAddr, phone: val })}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="checkout-addr-region" className="text-xs">
+                      Region / City *
+                    </Label>
+                    <Select
+                      value={newAddr.region}
+                      onValueChange={(val) => {
+                        if (val) setNewAddr({ ...newAddr, region: val, city: val });
+                      }}
+                    >
+                      <SelectTrigger id="checkout-addr-region" aria-label="Region">
+                        <SelectValue placeholder="Select Ethiopian Region" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ETHIOPIAN_REGIONS.map((r) => (
+                          <SelectItem key={r.id} value={r.nameEn}>
+                            {r.nameEn}
+                            {r.isCity ? " (City)" : ""}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="checkout-addr-subcity" className="text-xs">
+                      Subcity *
+                    </Label>
+                    <Input
+                      id="checkout-addr-subcity"
+                      required
+                      placeholder="e.g. Bole"
+                      value={newAddr.subcity}
+                      onChange={(e) => setNewAddr({ ...newAddr, subcity: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label htmlFor="checkout-addr-street" className="text-xs">
+                      Street Address *
+                    </Label>
+                    <Input
+                      id="checkout-addr-street"
+                      required
+                      placeholder="e.g. Bole Medhanialem, House #123"
+                      value={newAddr.streetAddress}
+                      onChange={(e) =>
+                        setNewAddr({ ...newAddr, streetAddress: e.target.value })
+                      }
+                    />
+                  </div>
                 </div>
-                <Button type="submit" size="sm">
-                  Save Address
+                <Button type="submit" size="sm" disabled={savingAddress}>
+                  {savingAddress ? "Saving..." : "Save Address"}
                 </Button>
               </form>
             )}

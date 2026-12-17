@@ -113,6 +113,10 @@ export function CartDrawer() {
                                   ...prev,
                                   [item.productUnitId]: raw,
                                 }));
+                                const parsed = parseInt(raw, 10);
+                                if (Number.isFinite(parsed) && parsed >= 1) {
+                                  updateQuantity(item.productUnitId, parsed);
+                                }
                               }
                             }}
                             onBlur={() => commitQuantity(item.productUnitId, item.quantity)}

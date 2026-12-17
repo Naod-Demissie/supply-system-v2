@@ -138,12 +138,22 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
 
         {selectedUnit && (
           <div className="rounded-xl border bg-card p-4 space-y-1">
-            <p className="text-2xl font-bold text-primary">
-              ETB {Number(selectedUnit.defaultPrice).toFixed(2)}{" "}
-              <span className="text-sm font-normal text-muted-foreground">
-                / {selectedUnit.name}
-              </span>
-            </p>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p className="text-2xl font-bold text-primary">
+                ETB {Number(selectedUnit.defaultPrice).toFixed(2)}{" "}
+                <span className="text-sm font-normal text-muted-foreground">
+                  / {selectedUnit.name}
+                </span>
+              </p>
+              {parsedQuantity > 1 && (
+                <p className="text-sm font-semibold text-foreground">
+                  Total ({parsedQuantity} × {selectedUnit.name}):{" "}
+                  <span className="font-mono text-primary">
+                    ETB {(Number(selectedUnit.defaultPrice) * parsedQuantity).toFixed(2)}
+                  </span>
+                </p>
+              )}
+            </div>
             <p className="text-xs text-muted-foreground">
               Contains {selectedUnit.factor} {product.baseUnitName}
               {selectedUnit.factor > 1 ? "s" : ""}
@@ -227,7 +237,9 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
             disabled={!selectedUnit}
           >
             <ShoppingCart className="h-4 w-4" />
-            {"Add to Cart"}
+            {selectedUnit
+              ? `Add to Cart — ETB ${(Number(selectedUnit.defaultPrice) * parsedQuantity).toFixed(2)}`
+              : "Add to Cart"}
           </Button>
         </div>
 
