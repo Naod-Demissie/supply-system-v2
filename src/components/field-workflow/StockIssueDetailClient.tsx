@@ -361,8 +361,20 @@ export function StockIssueDetailClient({
   return (
     <div className="space-y-6">
       <Card className="gap-0 overflow-hidden py-0">
-        <CardHeader className="bg-muted/40 flex flex-col gap-3 border-b px-6 py-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <CardHeader className="bg-muted/40 flex flex-col gap-3 border-b px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-3">
+            {canShowReloadButton && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={startReload}
+                className="order-last sm:order-first"
+              >
+                <RefreshCw className="mr-1.5 h-4 w-4" />
+                Reload
+              </Button>
+            )}
             <div className="flex items-center gap-2">
               <CardTitle className="flex items-center gap-2 text-base">
                 <ClipboardList className="text-primary size-4" />
@@ -372,26 +384,15 @@ export function StockIssueDetailClient({
                 <Badge variant="secondary">Reload Draft Saved</Badge>
               )}
             </div>
-            {canShowReloadButton && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={startReload}
-              >
-                <RefreshCw className="mr-1.5 h-4 w-4" />
-                Reload
-              </Button>
-            )}
           </div>
           {reloadMode && (
-            <div className="w-full space-y-2">
-              <div className="grid w-full grid-cols-2 gap-2">
+            <div className="flex w-full flex-col gap-2 sm:ml-auto sm:w-auto sm:flex-row sm:items-center sm:justify-end">
+              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="w-full"
+                  className="w-full sm:w-auto"
                   disabled={isPending}
                   onClick={() => setReloadMode(false)}
                 >
@@ -401,7 +402,7 @@ export function StockIssueDetailClient({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="w-full"
+                  className="w-full sm:w-auto"
                   disabled={isPending}
                   onClick={() => submitReload(true)}
                 >
@@ -412,7 +413,7 @@ export function StockIssueDetailClient({
               <Button
                 type="button"
                 size="sm"
-                className="w-full"
+                className="w-full sm:w-auto"
                 disabled={isPending}
                 onClick={() => submitReload(false)}
               >

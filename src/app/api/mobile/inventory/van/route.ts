@@ -41,7 +41,19 @@ export async function GET() {
         warehouse: { select: { id: true, name: true } },
         items: {
           include: {
-            product: { select: { id: true, name: true, baseUnitName: true } },
+            product: {
+              select: {
+                id: true,
+                name: true,
+                baseUnitName: true,
+                imageUrl: true,
+                images: {
+                  orderBy: { sortOrder: "asc" },
+                  take: 1,
+                  select: { url: true },
+                },
+              },
+            },
             batch: { select: { batchNumber: true, expiryDate: true } },
           },
         },
@@ -56,7 +68,19 @@ export async function GET() {
         _count: { select: { items: true } },
         items: {
           include: {
-            product: { select: { id: true, name: true, baseUnitName: true } },
+            product: {
+              select: {
+                id: true,
+                name: true,
+                baseUnitName: true,
+                imageUrl: true,
+                images: {
+                  orderBy: { sortOrder: "asc" },
+                  take: 1,
+                  select: { url: true },
+                },
+              },
+            },
             batch: { select: { batchNumber: true, expiryDate: true } },
           },
         },
@@ -143,6 +167,8 @@ export async function GET() {
           id: item.id,
           productId: item.productId,
           productName: item.product.name,
+          productImageUrl:
+            item.product.imageUrl ?? item.product.images[0]?.url ?? null,
           baseUnitName: item.product.baseUnitName,
           batchNumber: item.batch?.batchNumber ?? "—",
           quantity: item.quantity,
@@ -163,6 +189,8 @@ export async function GET() {
         id: item.id,
         productId: item.productId,
         productName: item.product.name,
+        productImageUrl:
+          item.product.imageUrl ?? item.product.images[0]?.url ?? null,
         baseUnitName: item.product.baseUnitName,
         batchNumber: item.batch.batchNumber,
         declaredQty: item.declaredQty,

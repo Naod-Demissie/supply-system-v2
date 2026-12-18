@@ -137,9 +137,9 @@ export default async function AppShellLayout({
       hasMultipleWarehouses={hasMultipleWarehouses}
     >
       <SidebarCollapseProvider initialCollapsed={initialSidebarCollapsed}>
-        <div className="bg-background flex h-dvh w-full overflow-hidden print:h-auto print:overflow-visible">
+        <div className="bg-background flex min-h-dvh w-full print:h-auto print:overflow-visible">
           {/* Desktop collapsible sidebar */}
-          <div className="hidden shrink-0 p-2 transition-[width] duration-200 md:inset-y-0 md:flex md:w-fit md:flex-col print:hidden">
+          <div className="hidden shrink-0 p-2 transition-[width] duration-200 md:sticky md:top-0 md:flex md:h-dvh md:w-fit md:flex-col print:hidden">
             <AppSidebar
               userRole={user.role}
               userName={user.name}
@@ -152,8 +152,8 @@ export default async function AppShellLayout({
           </div>
 
           {/* Main content area */}
-          <div className="flex min-w-0 flex-1 flex-col overflow-hidden print:overflow-visible print:h-auto">
-            <div className="print:hidden">
+          <div className="flex min-w-0 flex-1 flex-col print:overflow-visible print:h-auto">
+            <div className="sticky top-0 z-30 print:hidden">
               <AppTopbar
                 warehouses={warehouses}
                 companyName={companyName}
@@ -172,7 +172,7 @@ export default async function AppShellLayout({
               />
             </div>
 
-            <main className="dashboard-ui flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 print:p-0 print:overflow-visible">
+            <main className="dashboard-ui flex-1 p-4 sm:p-6 lg:p-8 print:p-0 print:overflow-visible">
               <div className="mx-auto max-w-7xl">{children}</div>
             </main>
           </div>

@@ -17,6 +17,8 @@ interface StockIssuesPageProps {
     to?: string;
     tab?: string;
     salesRep?: string;
+    q?: string;
+    status?: string;
   }>;
 }
 
@@ -48,6 +50,8 @@ export default async function StockIssuesPage({
     from: validRange?.from,
     toExclusive,
     salesUserId,
+    q: params.q?.trim() || undefined,
+    status: params.status?.trim() || undefined,
   };
   const canCreateIssue = can(user.role, "issue:create");
   const canCreateRequest =

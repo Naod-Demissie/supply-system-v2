@@ -189,6 +189,7 @@ export default async function StockIssueDetailPage({
                 id: item.id,
                 productId: item.product.id,
                 productName: item.product.name,
+                imageUrl: item.product.imageUrl ?? null,
                 batchNumber: item.batch!.batchNumber,
                 quantity: item.quantity,
                 receivedQty: item.receivedQty,

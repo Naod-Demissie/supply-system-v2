@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowUpRight, Eye, PackagePlus, RotateCcw } from "lucide-react";
+import { ArrowUpRight, Eye, PackagePlus, RotateCcw, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -23,6 +23,7 @@ import { StaffAvatar } from "@/components/shared/StaffAvatar";
 import { useCalendarPreference } from "@/components/shared/useCalendarPreference";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -130,6 +131,10 @@ export function IssuesReturnsClient({
   const calendarPreference = useCalendarPreference();
   const [dateRange, setDateRange] = useState(initialDateRange);
   const [selectedSalesRepId, setSelectedSalesRepId] = useState(initialSalesRepId);
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("q") ?? "");
+  const [statusFilter, setStatusFilter] = useState(
+    searchParams.get("status") ?? "ALL"
+  );
   const [isAcknowledging, startAcknowledgement] = useTransition();
   const [isRejecting, setIsRejecting] = useState(false);
   const [requestToReject, setRequestToReject] = useState<RequestRow | null>(
@@ -191,23 +196,95 @@ export function IssuesReturnsClient({
   const handleClearFilters = () => {
     setDateRange({});
     setSelectedSalesRepId("");
+    setSearchQuery("");
+    setStatusFilter("ALL");
     updateQuery({
       from: undefined,
       to: undefined,
       salesRep: undefined,
+      q: undefined,
+      status: undefined,
       page: "1",
     });
   };
 
+  const issueStatusOptions = [
+    { value: "ALL", label: "All statuses" },
+    { value: "DRAFT", label: "Draft" },
+    { value: "PENDING_APPROVAL", label: "Pending Approval" },
+    { value: "RECEIVED", label: "Received" },
+    { value: "DISCREPANCY", label: "Discrepancy" },
+    { value: "RESOLVED", label: "Resolved" },
+    { value: "CANCELLED", label: "Cancelled" },
+  ];
+
+  const returnStatusOptions = [
+    { value: "ALL", label: "All statuses" },
+    { value: "DRAFT", label: "Draft" },
+    { value: "SUBMITTED", label: "Submitted" },
+    { value: "COUNTED", label: "Counted" },
+    { value: "DISCREPANCY", label: "Discrepancy" },
+    { value: "COMPLETED", label: "Completed" },
+    { value: "CANCELLED", label: "Cancelled" },
+  ];
+
+  const statusOptions =
+    initialTab === "returns" ? returnStatusOptions : issueStatusOptions;
+
   const renderDateFilter = () => (
     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+      <div className="relative w-full sm:w-64">
+        <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+        <Input
+          value={searchQuery}
+          onChange={(e) => {
+            const val = e.target.value;
+            setSearchQuery(val);
+            updateQuery({ q: val.trim() || undefined, page: "1" });
+          }}
+          placeholder={
+            initialTab === "returns"
+              ? "Search return # or product..."
+              : "Search issue #, rep, or product..."
+          }
+          className="pl-9"
+        />
+      </div>
       <DateRangePicker
         value={dateRange}
         onChange={handleDateRangeChange}
         ariaLabel={"Filter by date"}
         placeholder={"Filter by date"}
-        className="w-full sm:w-80"
+        className="w-full sm:w-72"
       />
+      <Select
+        value={statusFilter}
+        onValueChange={(value) => {
+          const nextStatus = value ?? "ALL";
+          setStatusFilter(nextStatus);
+          updateQuery({
+            status: nextStatus === "ALL" ? undefined : nextStatus,
+            page: "1",
+          });
+        }}
+      >
+        <SelectTrigger
+          aria-label="Filter by status"
+          className="w-full sm:w-44"
+        >
+          <SelectValue placeholder="All statuses">
+            {statusOptions.find((o) => o.value === statusFilter)?.label ??
+              "All statuses"}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {statusOptions.map((opt) => (
+            <SelectItem key={opt.value} value={opt.value}>
+              {opt.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       {!isCashier && salesReps.length > 0 && (
         <Select
           value={selectedSalesRepId || "ALL"}
@@ -215,7 +292,7 @@ export function IssuesReturnsClient({
         >
           <SelectTrigger
             aria-label="Filter by sales rep"
-            className="w-full sm:w-60"
+            className="w-full sm:w-52"
           >
             <SelectValue placeholder="All sales reps">
               {selectedSalesRepId
@@ -234,7 +311,11 @@ export function IssuesReturnsClient({
           </SelectContent>
         </Select>
       )}
-      {(dateRange.from || dateRange.to || selectedSalesRepId) && (
+      {(dateRange.from ||
+        dateRange.to ||
+        selectedSalesRepId ||
+        searchQuery.trim() ||
+        statusFilter !== "ALL") && (
         <Button
           type="button"
           variant="ghost"

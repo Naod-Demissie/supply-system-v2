@@ -15,6 +15,8 @@ interface StockReturnsPageProps {
     from?: string;
     to?: string;
     salesRep?: string;
+    q?: string;
+    status?: string;
   }>;
 }
 
@@ -55,6 +57,8 @@ export default async function StockReturnsPage({
     from: validRange?.from,
     toExclusive,
     salesUserId,
+    q: params.q?.trim() || undefined,
+    status: params.status?.trim() || undefined,
   };
 
   const canReadStock = can(user.role, "stock:read");

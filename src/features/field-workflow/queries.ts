@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { Role, type Prisma } from "@prisma/client";
+import { IssueStatus, ReturnStatus, Role, type Prisma } from "@prisma/client";
 import { requireActiveUser } from "@/lib/auth/session";
 import {
   assertWarehouseAccess,
@@ -15,6 +15,8 @@ export interface WorkflowDateFilter {
   from?: Date;
   toExclusive?: Date;
   salesUserId?: string;
+  q?: string;
+  status?: string;
 }
 
 export async function listWorkflowSalesReps() {
@@ -121,6 +123,7 @@ export async function listStockIssues(dateFilter: WorkflowDateFilter = {}) {
   const user = await requireActiveUser();
   requirePermission(user, "issue:read");
   const scope = await getWarehouseScope(user);
+  const q = dateFilter.q?.trim();
   const where: Prisma.StockIssueWhereInput = {
     ...(user.role === Role.SALES
       ? { salesUserId: user.id }
@@ -130,6 +133,24 @@ export async function listStockIssues(dateFilter: WorkflowDateFilter = {}) {
             ? { salesUserId: dateFilter.salesUserId }
             : {}),
         }),
+    ...(dateFilter.status
+      ? { status: dateFilter.status as IssueStatus }
+      : {}),
+    ...(q
+      ? {
+          OR: [
+            { number: { contains: q, mode: "insensitive" } },
+            { salesUser: { name: { contains: q, mode: "insensitive" } } },
+            {
+              items: {
+                some: {
+                  product: { name: { contains: q, mode: "insensitive" } },
+                },
+              },
+            },
+          ],
+        }
+      : {}),
     ...(dateFilter.from || dateFilter.toExclusive
       ? {
           createdAt: {
@@ -316,6 +337,7 @@ export async function listStockReturns(dateFilter: WorkflowDateFilter = {}) {
     throw new ForbiddenError();
   }
   const scope = await getWarehouseScope(user);
+  const q = dateFilter.q?.trim();
   const where: Prisma.StockReturnWhereInput = {
     ...(user.role === Role.SALES
       ? { salesUserId: user.id }
@@ -325,6 +347,24 @@ export async function listStockReturns(dateFilter: WorkflowDateFilter = {}) {
             ? { salesUserId: dateFilter.salesUserId }
             : {}),
         }),
+    ...(dateFilter.status
+      ? { status: dateFilter.status as ReturnStatus }
+      : {}),
+    ...(q
+      ? {
+          OR: [
+            { number: { contains: q, mode: "insensitive" } },
+            { salesUser: { name: { contains: q, mode: "insensitive" } } },
+            {
+              items: {
+                some: {
+                  product: { name: { contains: q, mode: "insensitive" } },
+                },
+              },
+            },
+          ],
+        }
+      : {}),
     ...(dateFilter.from || dateFilter.toExclusive
       ? {
           submittedAt: {

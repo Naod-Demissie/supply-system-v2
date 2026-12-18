@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { Package } from "lucide-react";
 import { confirmStockIssueReceiptAction } from "@/features/field-workflow/actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -22,6 +24,7 @@ export function StockIssueReceiptClient({
       id: string;
       productId: string;
       productName: string;
+      imageUrl?: string | null;
       batchNumber: string;
       quantity: number;
       receivedQty: number | null;
@@ -54,11 +57,11 @@ export function StockIssueReceiptClient({
         toast.error(res.serverError);
         return;
       }
-      toast.success("Handover confirmed");
+      toast.success("Receipt confirmed");
       router.push("/inventory/van-stock");
       router.refresh();
     } catch {
-      toast.error("Failed to confirm handover");
+      toast.error("Failed to confirm receipt");
     } finally {
       setBusy(false);
     }
@@ -66,10 +69,10 @@ export function StockIssueReceiptClient({
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
+      <CardHeader className="flex flex-row items-center justify-between gap-3">
         <div>
-          <CardTitle className="text-base">{issue.number}</CardTitle>
-          <p className="text-xs text-muted-foreground">From {issue.warehouseName}</p>
+          <CardTitle className="text-base">Confirm Stock Receipt</CardTitle>
+          <p className="text-xs text-muted-foreground">{issue.number}</p>
         </div>
         <Badge variant="outline">
           {issue.status === "PENDING_APPROVAL" ? "Pending Approval" : issue.status}
@@ -79,7 +82,25 @@ export function StockIssueReceiptClient({
         <div className="space-y-3 text-sm">
           {productGroups.map(({ productId, items }) => (
             <section key={productId} className="rounded-lg border p-3">
-              <p className="mb-2 font-semibold">{items[0].productName}</p>
+              <div className="mb-2 flex items-center gap-3">
+                <div className="bg-muted/40 relative size-10 shrink-0 overflow-hidden rounded-md border">
+                  {items[0].imageUrl ? (
+                    <Image
+                      src={items[0].imageUrl}
+                      alt={items[0].productName}
+                      fill
+                      unoptimized
+                      sizes="40px"
+                      className="object-cover"
+                    />
+                  ) : (
+                    <div className="text-muted-foreground flex h-full w-full items-center justify-center">
+                      <Package className="size-4" />
+                    </div>
+                  )}
+                </div>
+                <p className="font-semibold">{items[0].productName}</p>
+              </div>
               <div className="divide-y">
                 {items.map((item) => (
                   <div
@@ -87,7 +108,7 @@ export function StockIssueReceiptClient({
                     className="flex items-center justify-between gap-3 py-2.5"
                   >
                     <p className="text-xs text-muted-foreground">
-                      Batch {item.batchNumber} • Issued: {item.quantity}
+                      Issued: {item.quantity}
                     </p>
                     {issue.status === "PENDING_APPROVAL" ? (
                       <Input
@@ -131,9 +152,15 @@ export function StockIssueReceiptClient({
         </div>
 
         {issue.status === "PENDING_APPROVAL" && (
-          <Button onClick={handleConfirm} disabled={busy} className="w-full">
-            {busy ? "Confirming..." : "Confirm Handover"}
-          </Button>
+          <div className="flex justify-end pt-2">
+            <Button
+              onClick={handleConfirm}
+              disabled={busy}
+              className="w-full sm:w-auto"
+            >
+              {busy ? "Confirming..." : "Confirm Receipt"}
+            </Button>
+          </div>
         )}
       </CardContent>
     </Card>
